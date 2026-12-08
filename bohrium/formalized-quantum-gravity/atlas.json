@@ -1,0 +1,126 @@
+{
+  "schema": "field-atlas/1",
+  "field": "formalized quantum gravity",
+  "slug": "formalized-quantum-gravity",
+  "root": "C:\\Users\\phrixa\\Desktop\\第四期\\科研-2\\bohrium\\formalized-quantum-gravity",
+  "createdAt": "2026-12-08",
+  "corpus": {
+    "field": "formalized quantum gravity",
+    "query": "((abs:\"quantum gravity\" OR ti:\"quantum gravity\")) AND ((abs:\"formalization\" OR ti:\"formalization\") OR (abs:\"formalisation\" OR ti:\"formalisation\") OR (abs:\"formalized\" OR ti:\"formalized\") OR (abs:\"formalised\" OR ti:\"formalised\") OR (abs:\"formal verification\" OR ti:\"formal verification\") OR (abs:\"proof assistant\" OR ti:\"proof assistant\") OR (abs:\"automated theorem proving\" OR ti:\"automated theorem proving\") OR (abs:\"Lean\" OR ti:\"Lean\") OR (abs:\"Coq\" OR ti:\"Coq\") OR (abs:\"Isabelle\" OR ti:\"Isabelle\")) AND submittedDate:[202101010000 TO 202612082359]",
+    "concepts": [
+      "quantum gravity",
+      "formalization|formalisation|formalized|formalised|formal verification|proof assistant|automated theorem proving|Lean|Coq|Isabelle"
+    ],
+    "categories": [],
+    "from": "2021-01-01",
+    "to": "2026-12-08",
+    "requestedMax": 300,
+    "retrieved": 286,
+    "arxivTotal": 286,
+    "inspireMatched": 285,
+    "citationEdges": 121,
+    "fetchedAt": "2026-12-08T14:37:51.063Z",
+    "offline": true,
+    "requests": {
+      "arxiv": 3,
+      "inspire": 20
+    }
+  },
+  "tree": {
+    "rootId": "n000",
+    "nodes": 15,
+    "leaves": 11,
+    "maxDepth": 2,
+    "topK": 3,
+    "seed": 20261203
+  },
+  "analysis": {
+    "citationEdges": 121,
+    "crossClusterEdges": 41,
+    "citationCoverage": 0.997,
+    "citationLayer": "inspire",
+    "gaps": [
+      {
+        "kind": "boundary",
+        "a": "n008",
+        "b": "n009",
+        "score": 0.494,
+        "detail": "topic cosine 0.57; only 1/24 papers of the smaller side cite across"
+      },
+      {
+        "kind": "boundary",
+        "a": "n004",
+        "b": "n005",
+        "score": 0.471,
+        "detail": "topic cosine 0.47; only 0/29 papers of the smaller side cite across"
+      },
+      {
+        "kind": "boundary",
+        "a": "n003",
+        "b": "n004",
+        "score": 0.441,
+        "detail": "topic cosine 0.5; only 1/29 papers of the smaller side cite across"
+      },
+      {
+        "kind": "boundary",
+        "a": "n002",
+        "b": "n012",
+        "score": 0.415,
+        "detail": "topic cosine 0.41; only 0/28 papers of the smaller side cite across"
+      },
+      {
+        "kind": "rising",
+        "a": "n010",
+        "score": 0.857,
+        "detail": "\"general\" used in 4 recent vs 1 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n013",
+        "score": 0.574,
+        "detail": "\"framework\" used in 6 recent vs 3 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n003",
+        "score": 0.55,
+        "detail": "\"dimensional\" used in 6 recent vs 1 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n004",
+        "score": 0.532,
+        "detail": "\"symmetry\" used in 5 recent vs 4 earlier papers of this node"
+      }
+    ]
+  },
+  "labels": {
+    "applied": 14,
+    "total": 14,
+    "updatedAt": "2026-12-08T14:38:22.417Z"
+  },
+  "files": {
+    "corpus": "corpus.jsonl",
+    "tree": "tree.json",
+    "wiki": "wiki/index.md",
+    "figures": "wiki/figures/tree.svg",
+    "log": "run.log",
+    "review": "review.md",
+    "db": "atlas.db",
+    "directions": "directions.json",
+    "workbench": "workbench.html",
+    "llmLog": "llm-labels.jsonl"
+  },
+  "timings": {
+    "crawlMs": 17,
+    "enrichMs": 96,
+    "vectorizeMs": 40,
+    "clusterMs": 246,
+    "analyzeMs": 39,
+    "renderMs": 221,
+    "totalMs": 659,
+    "httpRequests": 0,
+    "httpCached": 23,
+    "peakInFlight": 0
+  }
+}

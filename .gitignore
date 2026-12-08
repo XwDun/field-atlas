@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+.credentials.yaml
+.credentials.yml
+.DS_Store
+Thumbs.db

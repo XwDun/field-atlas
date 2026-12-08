@@ -1,0 +1,9 @@
+# Field Atlas bundle patch.
+# Declared by package.json -> dsh.bundle.patch, so a profile that installs this
+# package with `dsh plugin --profile web add <path>` loads the plugin without a
+# separate --patch overlay. The entry name is the package name, resolved from the
+# profile's node_modules.
+- insert:
+    - id: field-atlas
+      name: dsh-field-atlas
+      config: {}

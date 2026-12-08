@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="960" height="560" fill="#fbfaf7"/>
+<text x="8" y="24" font-size="15" font-weight="600" fill="#222">formalized quantum gravity · 286 papers · treemap by sub-field</text>
+<g><title>量子引力形式体系 — 147 papers, growth 0</title>
+<rect x="8.0" y="36.0" width="483.2" height="514.0" fill="#2f6f9f" opacity="0.14" stroke="#2f6f9f" stroke-width="1.2"/>
+<rect x="10.0" y="38.0" width="267.4" height="235.3" fill="#2f6f9f" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="278.9" y="38.0" width="210.8" height="235.3" fill="#2f6f9f" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<rect x="10.0" y="274.8" width="175.1" height="273.7" fill="#2f6f9f" opacity="0.2" stroke="#fff" stroke-width="1"/>
+<rect x="186.6" y="274.8" width="175.1" height="273.7" fill="#2f6f9f" opacity="0.25" stroke="#fff" stroke-width="1"/>
+<rect x="363.3" y="274.8" width="126.4" height="273.7" fill="#2f6f9f" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<text x="14.0" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">量子引力形式体系</text>
+<text x="14.0" y="68.0" font-size="11" fill="#44586a">147 papers · 0.00</text>
+</g>
+<g><title>黑洞视界与量子修正 — 79 papers, growth 0.709</title>
+<rect x="493.2" y="36.0" width="456.8" height="291.3" fill="#c25e4c" opacity="0.14" stroke="#c25e4c" stroke-width="1.2"/>
+<rect x="495.2" y="38.0" width="251.8" height="287.8" fill="#c25e4c" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="748.5" y="38.0" width="200.0" height="196.9" fill="#c25e4c" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<rect x="748.5" y="236.4" width="200.0" height="89.4" fill="#c25e4c" opacity="0.2" stroke="#fff" stroke-width="1"/>
+<text x="499.2" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">黑洞视界与量子修正</text>
+<text x="499.2" y="68.0" font-size="11" fill="#44586a">79 papers · +0.71</text>
+</g>
+<g><title>量子引力时间与关系动力学 — 60 papers, growth -0.1</title>
+<rect x="493.2" y="329.3" width="456.8" height="220.7" fill="#5b8c5a" opacity="0.14" stroke="#5b8c5a" stroke-width="1.2"/>
+<rect x="495.2" y="331.3" width="210.7" height="217.2" fill="#5b8c5a" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="707.4" y="331.3" width="188.0" height="217.2" fill="#5b8c5a" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<rect x="896.9" y="331.3" width="51.6" height="217.2" fill="#5b8c5a" opacity="0.2" stroke="#fff" stroke-width="1"/>
+<text x="499.2" y="346.3" font-size="12" font-weight="600" fill="#1b2b3a">量子引力时间与关系动力学</text>
+<text x="499.2" y="361.3" font-size="11" fill="#44586a">60 papers · -0.10</text>
+</g>
+</svg>

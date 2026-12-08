@@ -1,0 +1,40 @@
+---
+name: field-atlas
+description: 给定研究方向与时间窗，用 Field Atlas 生成 arXiv 知识树、LLM wiki、可核对的细分方向、SQLite 本地库与一份人类可读综述，并为每个细分方向写出 open problem、判断与跨领域交叉。适用于进入新方向、写综述、判断某个子方向是否在升温。
+---
+
+# 领域测绘（Field Atlas）
+
+## 何时用
+
+- 进入一个不熟悉的方向，需要先知道「这个领域由哪几块组成」。
+- 写综述/立项书前，需要一份可回溯到论文的结构，而不是一堆标题。
+- 判断某个子方向是否在升温、哪些方向之间少有引用往来。
+
+不适用：只需要查几篇具体论文（直接用检索）；需要精读单篇（直接读 PDF）。
+
+## 流程
+
+1. **拆概念**。把方向拆成 2–3 个英文概念组，组间 AND，组内同义写法用 `|`。宁可少一组，也不要加入会把语料带偏的词（例如研究 `LLM for science` 时不要加 `autonomous agent`，会把机器人/多智能体系统带进来）。
+2. **建图**。`field_atlas_build`，`maxPapers` 取 300–600；时间窗至少 4 年，否则增长指标不可比。记录返回的 `atlas:` 路径。
+3. **读证据**。先看摘要里的一级结构；对最大簇、增长最快的簇、以及任何「名字和关键词不匹配」的簇调用 `field_atlas_inspect`，读三篇代表论文的摘要片段。不要在此步骤就下结论。
+4. **标注**。为每个非根节点写 `name`（<=20 字，专家能认出的子方向名）、`summary`（2–4 句：研究什么、用什么证据、与兄弟节点差在哪）、`note`（可选：该簇的已知异质性或阅读提醒）。名称不要照抄关键词三元组。
+5. **核对**。`field_atlas_verify` 加 `online: true`；任何 FAIL 先修数据，不要先写结论。检查 `inspire-join` 的 “retitled” 列表是否真的是改名而不是错配。
+6. **写方向分析**。对每个叶子节点调用 `field_atlas_directions`：open problems 写 2–4 条，每条要说明「什么证据能了结它」；`angles` 写 2–3 句张力与阅读顺序；`crossDomain` 写其它领域、桥接机制，以及本语料里承载证据的节点或 arXiv 编号；把握不足的标 `tentative`。工具会把它们写进 `atlas.db` 并重生成 `review.md`。
+7. **写备忘**（`survey.md`）。四块：结构读数（引用工具给的数字）、边界信号的可信度（逐条判断，说明哪条不可信及原因）、2–3 个候选选题（每条给证据、可检验的第一步、否证条件）、阅读路径（每方向 2–3 篇）。明确区分工具输出与自己的推断；「推断」要标出来。
+
+## 质量规则
+
+- 只写工具算出的数字，或自己核对过的数字；不要凭印象补数。
+- 边界信号只是候选：质心余弦会把共享 `model/data/analysis` 的异构论文拉近。判断前必须读代表论文。
+- INSPIRE 覆盖率 <25% 时工具会关闭引用层；此时不要在备忘里谈「引用耦合」。
+- 时间窗 ≤3 年时不要比较各簇的增长值。
+- 标注是假设：`verify` 只能查覆盖率与链接，语义正确性需要抽查代表论文。
+
+## 输出位置
+
+`<outDir>/<slug>/`：`atlas.json`、`tree.json`、`subdirections.json`、`graph.json`、`atlas.db`、`review.md`、`workbench.html`、`directions.json`、`wiki/index.md`、`wiki/nodes/*.md`、`wiki/papers/*.md`、`wiki/figures/*.svg`。备忘写在 `wiki/` 同级目录，文件名 `survey.md`。
+
+`review.md` 是工具生成的人类可读综述（每个细分方向含数据观察、open problems、思考、交叉），可以随时由 `field_atlas_directions` 重生成；`survey.md` 是研究者自己的判断，两者不要混写。需要取数时用 `field_atlas_query` 直接查 `atlas.db`（papers / nodes / citations / signals / directions / papers_fts）。
+
+`workbench.html` 是可离线打开的交互查看器：搜索方向、缩放/拖拽/折叠树、点选节点查看 open problems 与交叉、导出 SVG/PNG。DSH 0.2.x 中直接点击左侧 **Field Atlas 科研工作台**，再点 **生成图谱**，即可在同一主面板填写方向、概念组、时间窗与输出目录，查看进度、取消任务并自动打开生成结果；默认勾选自动 LLM 标注，为所有节点写名称与概述，模型请求/响应留在 `llm-labels.jsonl`。标注语义仍需抽查，未通过人工核对前不要把名称当作确定分类。；也可在首页打开已有 `atlasDir`。会话右栏的 **Field Atlas** 页面保留为备选视图。

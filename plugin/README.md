@@ -1,0 +1,185 @@
+# Field Atlas — DSH 插件
+
+把一个研究方向和一段时间窗变成**可核对的知识树**：arXiv 检索 → INSPIRE 引用增强 → 层次聚类 → LLM 标注 → 静态 wiki（含逐篇证据与 SVG 图）。
+
+## 环境
+
+| 项 | 要求 | 本机验证 |
+| --- | --- | --- |
+| DSH | 0.2.2-rc.5（当前最新） | 是：bundle 安装后 `[field-atlas] plugin loaded`，Web UI 带 token 返回 200 |
+| DSH（旧版） | 0.1.1-rc.2 | 是（`--patch` 覆盖层方式加载） |
+| Node | ≥ 22.6（`node:sqlite`；开发源码可直接用 Node 24 运行） | v24.19.0 |
+| 依赖 | 运行时无 npm 依赖；包内已带编译后的 `lib/` JavaScript，无需用户构建 | — |
+| 网络 | `export.arxiv.org`、`inspirehep.net` | 是 |
+
+arXiv 官方建议请求间隔 ≥3 s，`src/http.ts` 内置 3.2 s；INSPIRE 0.6 s。全部响应写入 `cache/`，因此重放不需要网络。
+
+## 安装
+
+### 桌面端（正式插件入口）
+
+在左侧 **插件 → 添加插件 → 安装第三方插件** 中选择本仓库 `plugin/` 的绝对路径，安装后启用。插件页的「已安装插件」会出现 `dsh-field-atlas`；左侧同时出现 **Field Atlas 科研工作台**，点击即在主区域打开工作台，不需要先创建会话。
+
+桌面 profile 由 Electron 独占管理，`dsh plugin --profile desktop add` 会被拒绝，应使用上述应用内流程。不要再用文件路径 insert 代替正式安装。
+
+### 方式一：作为 profile bundle（命令行 / Web，DSH 0.2.x 推荐）
+
+`package.json` 声明了 `dsh.bundle.patch → ./cordis.patch.yml`，因此安装后会被写进 profile 的 `dsh.profile.bundles`，启动时自动加载，不需要 `--patch`：
+
+```powershell
+dsh plugin --profile web add "<仓库绝对路径>\plugin"
+dsh --profile web
+```
+
+首次 `add` 需要 pnpm 在 PATH 上（`npm install -g --allow-scripts=pnpm pnpm@latest`）。安装成功的标志是 profile 的 `package.json` 中出现 `dsh.profile.bundles: [..., "dsh-field-atlas"]`。
+
+### 方式二：`--patch` 覆盖层（无需 pnpm，兼容 0.1.x）
+
+```powershell
+cd plugin
+.\install.ps1 -Overlay        # 仅开发/旧版：生成 patch；默认命令是正式 bundle 安装
+dsh --patch "<DSH_HOME>\profiles\web\field-atlas.patch.yml" --profile web
+```
+
+**Windows 注意**：覆盖层里 DSH 以 ESM specifier 加载插件，`name` 必须是 `file:///C:/.../src/index.ts`；直接写 `C:\...` 会报 `ERR_UNSUPPORTED_ESM_URL_SCHEME`。`install.ps1` 会自动转换。方式一不受此限制，因为它按包名解析。
+
+## 六个工具
+
+| 工具 | 主要参数 | 作用 |
+| --- | --- | --- |
+| `field_atlas_build` | `field`, `concepts`, `from`, `to`, `outDir`, `categories?`, `maxPapers?`, `offline?`, `seed?` | 检索、聚类、分析、渲染 wiki，同步 SQLite 与综述草稿，返回结构摘要 |
+| `field_atlas_label` | `atlasDir`, `labels[{nodeId,name,summary,note?}]` | 写入 LLM 标注，重渲染 wiki、数据库与综述（不改结构） |
+| `field_atlas_directions` | `atlasDir`, `directions[{nodeId,openProblems?,angles?,crossDomain?,confidence?}]` | 为细分方向写入 open problems、思考与跨领域交叉，重生成 `review.md` |
+| `field_atlas_query` | `atlasDir`, `sql`, `limit?` | 只读 SQL 查询 `atlas.db`，返回文本表 |
+| `field_atlas_inspect` | `atlasDir`, `nodeId?` | 读节点证据：关键词与权重、代表论文摘要、上升词、结构信号、已写分析 |
+| `field_atlas_verify` | `atlasDir`, `online?` | 15 项一致性检查；`online` 额外回查 arXiv，共 16 项 |
+
+### concepts 语法
+
+不同概念组之间是 **AND**，同一组内用 `|` 表示 **OR**（同义写法、相关术语）：
+
+```
+concepts = ["gravitational wave|gravitational-wave",
+            "machine learning|deep learning|neural network"]
+```
+
+等价于 `(abs:"gravitational wave" OR ti:...) AND (abs:"machine learning" OR ...)`。字段名必须是英文短语，arXiv 摘要以英文为主。
+
+## 一次典型会话
+
+1. `field_atlas_build` — 得到摘要：一级结构、叶子方向（含 id 与关键词）、结构信号。
+2. 对可疑或关键的节点调用 `field_atlas_inspect`，读代表论文摘要再判断。
+3. 用 `field_atlas_label` 一次性写入全部节点的名称、2–4 句概述与注意事项。
+4. 用 `field_atlas_directions` 为每个叶子写 open problems、思考与跨领域交叉；`review.md` 随之重生成。
+5. `field_atlas_verify`（加 `online: true`）确认 16 项检查通过（离线 15 项）。
+6. 需要取数时用 `field_atlas_query` 查 `atlas.db`；`survey.md` 由研究者自己写，工具只给结构与证据。
+
+## 交互工作台
+
+每个图谱都会生成 **`workbench.html`**：单文件、数据与代码全部内嵌，双击即可离线查看。DSH 0.2.x 左侧有全局 **Field Atlas 科研工作台** 按钮，点击即在主区域打开；已有会话的右栏也保留 Field Atlas 页面。
+
+- **生成与查看同页**：点击首页或顶部的「生成图谱」，填写研究方向、英文概念组、时间窗、输出目录、分类、论文上限与随机种子；可勾选离线缓存重建。页面显示构建阶段和耗时，可取消任务，完成后自动打开新图谱，不再复制 `atlasDir`。
+- **自动名称与概述**：默认勾选“生成后自动撰写节点名称与概述”，通过 DSH 当前默认模型分批生成 `label.name` / `label.summary` / `label.note`，包括根节点概述；不改变论文归属与树结构。模型输入、路由和原始响应保存为 `llm-labels.jsonl`。标注失败时保留并打开已生成图谱，同时显示警告。
+- **打开已有图谱**：在首页粘贴包含 `atlas.json` 的目录；已有页面可刷新同一图谱。
+
+- 中央树：滚轮缩放、空白拖拽、单击选中、双击或 `+/−` 折叠节点、一键展开/折叠、适应画布。
+- 左栏：按一级方向分组的细分方向列表；按名称、关键词或节点编号搜索，点击后定位中央树。
+- 右栏：概览、Open problems、交叉、论文四个面板；数值与 `tree.json` 一致，方向判断与 `atlas.db` 的 `directions` 一致。
+- 导出：当前树可保存为 SVG 或 2× PNG。页面遵循系统浅色/深色模式。
+
+构建结果会给出 `workbench:` 路径；`label` 和 `directions` 更新数据时会同步重生成该文件。DSH 页面使用 `/field-atlas/`、`/field-atlas/api/atlas?root=…` 与 `/field-atlas/api/build`。图谱读取只访问用户指定的 atlas 目录；构建只写入表单指定的 `outDir`（留空为文档/FieldAtlas）。DSH 0.2.2 的 resource 路由仅接受 GET/HEAD，因此开始/取消使用带页面级随机操作令牌的 GET 任务操作；外部链接不能在缺少令牌时触发写盘。离线 `workbench.html` 不含宿主能力，只提供查看与导出。
+
+## 产物
+
+```
+<outDir>/<slug>/
+  atlas.json          查询、语料统计、结构信号、标注覆盖、文件清单
+  corpus.jsonl        每篇论文（含 INSPIRE recid、总被引、语料内 cites/citedBy）
+  tree.json           节点：成员、关键词与 c-TF-IDF 权重、年度分布、上升词、代表论文
+  subdirections.json  叶子方向的可机读表（供其它工具/Skill 消费）
+  graph.json          语料内引用边
+  atlas.db            SQLite 本地库：papers/nodes/citations/signals/directions + FTS5 全文索引
+  review.md           人类可读综述：领域地图、逐方向数据观察 + open problems + 思考 + 交叉
+  workbench.html      可离线打开的交互工作台：可缩放/折叠树、搜索、节点证据、SVG/PNG 导出
+  directions.json     已写入的方向分析（与 atlas.db 的 directions 表一致）
+  labels.json         最近一次 LLM 标注
+  llm-labels.jsonl    自动标注的模型路由、提示词、输入与原始响应（勾选自动标注时）
+  run.log             每次 HTTP 请求、缓存命中与阶段计数
+  cache/              原始响应（离线重放的依据）
+  wiki/
+    index.md          语料说明、知识树、叶子表、结构信号、读图说明
+    tree.md           完整树
+    timeline.md       年度 × 一级节点
+    graph.md          语料内被引排行
+    nodes/nNNN.md     节点页：概述、关键词、指标、年度、上升词、代表论文、全部论文
+    papers/<id>.md    单篇卡片：arXiv/DOI/INSPIRE 链接、摘要、归属路径
+    figures/*.svg     treemap、年度构成、跨簇引用耦合
+```
+
+### 本地数据库
+
+`atlas.db` 用 Node 内置的 `node:sqlite` 打开，不引入 npm 依赖。每次 build 重写语料派生表（papers / nodes / citations / signals / FTS），并保留仍指向有效节点的 `directions`（LLM 写的判断），因此重跑建图不会丢掉已有分析。可直接用 `sqlite3` 或 `field_atlas_query` 查：
+
+```sql
+SELECT leaf_id, count(*) FROM papers GROUP BY leaf_id ORDER BY 2 DESC;
+SELECT year, count(*) FROM papers GROUP BY year ORDER BY year;
+SELECT title FROM papers WHERE papers_fts MATCH 'glitch' LIMIT 10;
+SELECT node_id, confidence FROM directions;
+```
+
+`review.md` 由 `tree.json` + `directions` 生成：数字与信号可回溯到论文，「Open problems / 思考 / 交叉」来自 `field_atlas_directions`，并标注把握程度（`grounded` / `tentative`）。
+
+## DSH 0.2.x 工具契约
+
+六个工具按 0.2.x 的 `ToolDefinition` 注册（裸对象，不依赖 harness 包的运行时导入）：
+
+| 契约字段 | 本插件的用法 |
+| --- | --- |
+| `output.schema` + `output.render` | 规范值声明为 string，`render` 返回 `ContentBlock[]`；模型看到的是紧凑摘要，不是 JSON |
+| `timeoutMs` | build 900 s、label 300 s、directions 120 s、query 60 s、verify 300 s、inspect 120 s |
+| `execute(args, exec)` | `exec.signal` 传入 HTTP 层：请求、重试退避、并发排队都可中断，取消后不再重试 |
+| `presentCall` / `presentResult` | 工具卡标题（如「建图：ML for gravitational waves」、结果首行摘要），参数缺失时也不抛错（UI 重放会调用） |
+| `isConcurrencySafe` | `inspect` / `verify` / `query` 为只读，标 `true`；`build` / `label` / `directions` 写盘，标 `false` |
+
+## 性能
+
+- 网络层按主机**预留请求起点**，而不是「等上一个请求结束再等 N 毫秒」：INSPIRE 批次并发（起点间隔 450 ms，在途上限 6），arXiv 仍按官方礼貌要求 3.2 s 串行。
+- 实测（同机同日）：500 篇同一查询 54.3 s → 35.2 s（INSPIRE 富化 39.4 s → 15.4 s）；200 篇 38.0 s → 11.9 s；离线重放 513 篇 1.9 s。
+- 提速不改变结果：A/B 两次运行的 `corpus.jsonl`、`tree.json` 哈希一致。
+- 缓存键只取决于 URL，因此 15 篇一批的 INSPIRE 批次划分保持原样——既有语料的 `cache/` 仍可离线重放。
+- 每次构建把分段耗时写入 `atlas.json` 的 `timings` 与摘要末行（crawl / enrich / cluster / render / http 计数）。
+
+## 可靠性与复现
+
+- 论文先按 arXiv id 排序再向量化，k-means 用固定种子与两种初始化（farthest-first + k-means++）取最优；同一语料两次离线构建的 `tree.json` 逐字节一致（已验证）。
+- `field_atlas_verify` 检查：arXiv id 唯一与格式、叶子覆盖与互斥、节点规模一致、代表论文属于本节点、INSPIRE 标题一致性（区分“改名”与“错配”）、被引数为非负、wiki 内部链接全部可达、标注覆盖率；`online` 时抽样回查 arXiv 标题。
+- 引用层只在 INSPIRE 覆盖率 ≥25% 且语料内引用边 ≥30 时启用；否则显式标注“引用层未启用”，不输出边界信号。
+
+## 已知限制
+
+- 簇边界由词汇驱动：同一科学问题的不同表述可能被拆到两簇，反向地，共享 `model/data/analysis` 的异构论文会被合并。
+- 质心余弦会产生假边界（语料中 `survey` 类文本尤其明显），因此边界信号必须回到代表论文核对。
+- INSPIRE 覆盖 hep-th/hep-ph/gr-qc/astro-ph；`cs.*` 语料的引用层通常自动关闭，此时只有结构信号、没有引用信号。
+- 时间窗 ≤3 年时，“增长”主要由领域整体扩张驱动，不能用于方向间比较。
+- LLM 标注可能与论文内容不符；`verify` 只能检查覆盖率与链接，不能检查语义，需抽查。
+- `review.md` 里的 open problems / 思考 / 交叉是判断而非测量，只有「数据观察」是算出来的；`confidence` 标 `tentative` 的段落需要读原文确认。
+- 左侧主工作台不要求会话；右栏作为备选视图，只在已有会话时提供。首次打开需要粘贴一次 `atlasDir`。
+- `node:sqlite` 需要 Node ≥22.5；DSH 0.2.x 自带 Node 24，0.1.x 若用更老的 Node 就没有数据库（其余产物不受影响）。
+- `field_atlas_query` 的只读限制是语句白名单（SELECT/WITH/EXPLAIN + 关键字拒绝），不是数据库级沙箱；不要把它当作不可信 SQL 的隔离层。
+- 在线构建的时间下限由 arXiv 的 3.2 s/请求决定（500 篇约 12–18 s 只用于抓取），不宜再压缩。
+
+## 开发
+
+```powershell
+npm install --ignore-scripts                 # 仅开发依赖 TypeScript
+npm run build                               # 生成随包提交的 lib/（安装者无需执行）
+npm run smoke                               # 编译入口的 0.2.2 契约、presenter、并发与取消
+node scripts/client-smoke.mjs               # 左侧主面板、右栏、模块导出与桌面 URL
+node scripts/workbench-build-smoke.mjs       # 工作台构建 API、页面令牌、单任务互斥与取消
+node scripts/atlas-cli.ts build --field "demo" --concepts "gravitational wave,machine learning" `
+  --from 2020-01-01 --to 2022-12-31 --out ..\samples --max 60   # 无 DSH 的同一条代码路径
+node scripts/atlas-cli.ts build ... --max-inflight 1 --inspire-delay 600   # 复现改前的串行行为，用于 A/B
+node scripts/atlas-cli.ts verify --atlas <dir> --online
+```
+
+源码：`src/arxiv.ts`（检索与 Atom 解析）、`src/inspire.ts`（引用图）、`src/text.ts`（分词与 TF-IDF）、`src/cluster.ts`（球面 k-means 与层次划分）、`src/analyze.ts`（关键词、增长、边界信号）、`src/wiki.ts`、`src/figures.ts`、`src/atlas.ts`（编排）、`src/workbench.ts` + `src/workbench.browser.js` + `src/workbench.css`（交互工作台与只读路由）、`client.js`（DSH 左侧主工作台与右栏入口）、`src/index.ts`（工具注册）。安装入口使用包内已编译的 `lib/src/index.js`。

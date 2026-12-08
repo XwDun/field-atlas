@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" viewBox="0 0 900 460" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="900" height="460" fill="#fbfaf7"/>
+<text x="56" y="26" font-size="15" font-weight="600" fill="#222">Yearly composition (papers per sub-field)</text>
+<line x1="56" y1="364.0" x2="876" y2="364.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="368.0" font-size="10" fill="#7a7469" text-anchor="end">0</text>
+<line x1="56" y1="286.0" x2="876" y2="286.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="290.0" font-size="10" fill="#7a7469" text-anchor="end">20</text>
+<line x1="56" y1="208.0" x2="876" y2="208.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="212.0" font-size="10" fill="#7a7469" text-anchor="end">40</text>
+<line x1="56" y1="130.0" x2="876" y2="130.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="134.0" font-size="10" fill="#7a7469" text-anchor="end">60</text>
+<line x1="56" y1="52.0" x2="876" y2="52.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="56.0" font-size="10" fill="#7a7469" text-anchor="end">80</text>
+<rect x="95.3" y="282.1" width="58.0" height="81.9" fill="#2f6f9f" opacity="0.85"><title>2021 · 量子引力形式体系: 21</title></rect>
+<rect x="95.3" y="243.1" width="58.0" height="39.0" fill="#c25e4c" opacity="0.85"><title>2021 · 黑洞视界与量子修正: 10</title></rect>
+<rect x="95.3" y="208.0" width="58.0" height="35.1" fill="#5b8c5a" opacity="0.85"><title>2021 · 量子引力时间与关系动力学: 9</title></rect>
+<text x="124.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2021</text>
+<rect x="232.0" y="254.8" width="58.0" height="109.2" fill="#2f6f9f" opacity="0.85"><title>2022 · 量子引力形式体系: 28</title></rect>
+<rect x="232.0" y="227.5" width="58.0" height="27.3" fill="#c25e4c" opacity="0.85"><title>2022 · 黑洞视界与量子修正: 7</title></rect>
+<rect x="232.0" y="196.3" width="58.0" height="31.2" fill="#5b8c5a" opacity="0.85"><title>2022 · 量子引力时间与关系动力学: 8</title></rect>
+<text x="261.0" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2022</text>
+<rect x="368.7" y="313.3" width="58.0" height="50.7" fill="#2f6f9f" opacity="0.85"><title>2023 · 量子引力形式体系: 13</title></rect>
+<rect x="368.7" y="286.0" width="58.0" height="27.3" fill="#c25e4c" opacity="0.85"><title>2023 · 黑洞视界与量子修正: 7</title></rect>
+<rect x="368.7" y="243.1" width="58.0" height="42.9" fill="#5b8c5a" opacity="0.85"><title>2023 · 量子引力时间与关系动力学: 11</title></rect>
+<text x="397.7" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2023</text>
+<rect x="505.3" y="223.6" width="58.0" height="140.4" fill="#2f6f9f" opacity="0.85"><title>2024 · 量子引力形式体系: 36</title></rect>
+<rect x="505.3" y="184.6" width="58.0" height="39.0" fill="#c25e4c" opacity="0.85"><title>2024 · 黑洞视界与量子修正: 10</title></rect>
+<rect x="505.3" y="130.0" width="58.0" height="54.6" fill="#5b8c5a" opacity="0.85"><title>2024 · 量子引力时间与关系动力学: 14</title></rect>
+<text x="534.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2024</text>
+<rect x="642.0" y="247.0" width="58.0" height="117.0" fill="#2f6f9f" opacity="0.85"><title>2025 · 量子引力形式体系: 30</title></rect>
+<rect x="642.0" y="149.5" width="58.0" height="97.5" fill="#c25e4c" opacity="0.85"><title>2025 · 黑洞视界与量子修正: 25</title></rect>
+<rect x="642.0" y="114.4" width="58.0" height="35.1" fill="#5b8c5a" opacity="0.85"><title>2025 · 量子引力时间与关系动力学: 9</title></rect>
+<text x="671.0" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2025</text>
+<rect x="778.7" y="289.9" width="58.0" height="74.1" fill="#2f6f9f" opacity="0.85"><title>2026 · 量子引力形式体系: 19</title></rect>
+<rect x="778.7" y="211.9" width="58.0" height="78.0" fill="#c25e4c" opacity="0.85"><title>2026 · 黑洞视界与量子修正: 20</title></rect>
+<rect x="778.7" y="176.8" width="58.0" height="35.1" fill="#5b8c5a" opacity="0.85"><title>2026 · 量子引力时间与关系动力学: 9</title></rect>
+<text x="807.7" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2026</text>
+<rect x="56.0" y="397.0" width="9" height="9" fill="#2f6f9f"/>
+<text x="70.0" y="406.0" font-size="10" fill="#3c3a35">量子引力形式体系 (147)</text>
+<rect x="329.3" y="397.0" width="9" height="9" fill="#c25e4c"/>
+<text x="343.3" y="406.0" font-size="10" fill="#3c3a35">黑洞视界与量子修正 (79)</text>
+<rect x="602.7" y="397.0" width="9" height="9" fill="#5b8c5a"/>
+<text x="616.7" y="406.0" font-size="10" fill="#3c3a35">量子引力时间与关系动力学 (60)</text>
+</svg>

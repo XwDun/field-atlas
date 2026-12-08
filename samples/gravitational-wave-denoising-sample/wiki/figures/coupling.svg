@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="720" height="720" fill="#fbfaf7"/>
+<text x="24" y="26" font-size="15" font-weight="600" fill="#222">Cross-cluster citation coupling (INSPIRE)</text>
+<circle cx="360.0" cy="150.0" r="9.5" fill="#2f6f9f" opacity="0.85"/>
+<text x="360.0" y="124.0" font-size="10" fill="#333" text-anchor="start">深度学习检测与波形建模 (31)</text>
+<circle cx="570.0" cy="360.0" r="6.4" fill="#c25e4c" opacity="0.85"/>
+<text x="596.0" y="360.0" font-size="10" fill="#333" text-anchor="start">神经后验估计 (14)</text>
+<circle cx="360.0" cy="570.0" r="6.1" fill="#5b8c5a" opacity="0.85"/>
+<text x="360.0" y="596.0" font-size="10" fill="#333" text-anchor="start">量子压缩与噪声抑制 (13)</text>
+<circle cx="150.0" cy="360.0" r="5.9" fill="#8a6bbf" opacity="0.85"/>
+<text x="124.0" y="360.0" font-size="10" fill="#333" text-anchor="end">多信使定位与预警 (12)</text>
+<text x="360" y="698" font-size="10" fill="#7a7469" text-anchor="middle">Edges: the four topic-adjacent clusters with the fewest cross-citations; node radius = papers.</text>
+</svg>

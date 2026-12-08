@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="960" height="560" fill="#fbfaf7"/>
+<text x="8" y="24" font-size="15" font-weight="600" fill="#222">Machine learning for gravitational waves · 513 papers · treemap by sub-field</text>
+<g><title>搜索流水线与候选事件处置 — 118 papers, growth 0.661</title>
+<rect x="8.0" y="36.0" width="402.8" height="274.8" fill="#2f6f9f" opacity="0.14" stroke="#2f6f9f" stroke-width="1.2"/>
+<rect x="10.0" y="38.0" width="158.2" height="271.3" fill="#2f6f9f" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="169.7" y="38.0" width="124.6" height="167.5" fill="#2f6f9f" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<rect x="295.7" y="38.0" width="113.6" height="167.5" fill="#2f6f9f" opacity="0.2" stroke="#fff" stroke-width="1"/>
+<rect x="169.7" y="207.0" width="177.2" height="102.2" fill="#2f6f9f" opacity="0.25" stroke="#fff" stroke-width="1"/>
+<rect x="348.3" y="207.0" width="61.0" height="102.2" fill="#2f6f9f" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<text x="14.0" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">搜索流水线与候选事件处置</text>
+<text x="14.0" y="68.0" font-size="11" fill="#44586a">118 papers · +0.66</text>
+</g>
+<g><title>双星波形与信号探测 — 102 papers, growth 0.255</title>
+<rect x="8.0" y="312.8" width="402.8" height="237.2" fill="#c25e4c" opacity="0.14" stroke="#c25e4c" stroke-width="1.2"/>
+<rect x="10.0" y="314.8" width="175.3" height="233.7" fill="#c25e4c" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="186.8" y="314.8" width="222.5" height="130.6" fill="#c25e4c" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<rect x="186.8" y="446.8" width="115.0" height="101.7" fill="#c25e4c" opacity="0.2" stroke="#fff" stroke-width="1"/>
+<rect x="303.3" y="446.8" width="106.0" height="101.7" fill="#c25e4c" opacity="0.25" stroke="#fff" stroke-width="1"/>
+<text x="14.0" y="329.8" font-size="12" font-weight="600" fill="#1b2b3a">双星波形与信号探测</text>
+<text x="14.0" y="344.8" font-size="11" fill="#44586a">102 papers · +0.26</text>
+</g>
+<g><title>贝叶斯推断与模拟推断 — 90 papers, growth 1.044</title>
+<rect x="412.8" y="36.0" width="286.9" height="293.8" fill="#5b8c5a" opacity="0.14" stroke="#5b8c5a" stroke-width="1.2"/>
+<rect x="414.8" y="38.0" width="283.4" height="235.2" fill="#5b8c5a" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="414.8" y="274.7" width="283.4" height="53.6" fill="#5b8c5a" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<text x="418.8" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">贝叶斯推断与模拟推断</text>
+<text x="418.8" y="68.0" font-size="11" fill="#44586a">90 papers · +1.04</text>
+</g>
+<g><title>瞬态噪声与数据质量 — 67 papers, growth 0.493</title>
+<rect x="412.8" y="331.8" width="286.9" height="218.2" fill="#8a6bbf" opacity="0.14" stroke="#8a6bbf" stroke-width="1.2"/>
+<text x="418.8" y="348.8" font-size="12" font-weight="600" fill="#1b2b3a">瞬态噪声与数据质量</text>
+<text x="418.8" y="363.8" font-size="11" fill="#44586a">67 papers · +0.49</text>
+</g>
+<g><title>强透镜与宇宙学 — 53 papers, growth 1.038</title>
+<rect x="701.7" y="36.0" width="248.3" height="199.1" fill="#c99a31" opacity="0.14" stroke="#c99a31" stroke-width="1.2"/>
+<rect x="703.7" y="38.0" width="147.2" height="195.6" fill="#c99a31" opacity="0.1" stroke="#fff" stroke-width="1"/>
+<rect x="852.4" y="38.0" width="96.1" height="195.6" fill="#c99a31" opacity="0.15000000000000002" stroke="#fff" stroke-width="1"/>
+<text x="707.7" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">强透镜与宇宙学</text>
+<text x="707.7" y="68.0" font-size="11" fill="#44586a">53 papers · +1.04</text>
+</g>
+<g><title>中子星物态方程反演 — 52 papers, growth 0.462</title>
+<rect x="701.7" y="237.1" width="248.3" height="195.3" fill="#3f9c9c" opacity="0.14" stroke="#3f9c9c" stroke-width="1.2"/>
+<text x="707.7" y="254.1" font-size="12" font-weight="600" fill="#1b2b3a">中子星物态方程反演</text>
+<text x="707.7" y="269.1" font-size="11" fill="#44586a">52 papers · +0.46</text>
+</g>
+<g><title>数值相对论与模拟设计 — 31 papers, growth 0.419</title>
+<rect x="701.7" y="434.4" width="248.3" height="115.6" fill="#b5637f" opacity="0.14" stroke="#b5637f" stroke-width="1.2"/>
+<text x="707.7" y="451.4" font-size="12" font-weight="600" fill="#1b2b3a">数值相对论与模拟设计</text>
+<text x="707.7" y="466.4" font-size="11" fill="#44586a">31 papers · +0.42</text>
+</g>
+</svg>

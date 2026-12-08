@@ -1,0 +1,1271 @@
+{
+  "schema": "field-atlas/subdirections/1",
+  "field": "Machine learning for gravitational waves",
+  "generatedAt": "2026-12-03T17:17:08.281Z",
+  "corpus": {
+    "papers": 513,
+    "from": "2018-01-01",
+    "to": "2025-12-31",
+    "query": "((abs:\"gravitational wave\" OR ti:\"gravitational wave\") OR (abs:\"gravitational-wave\" OR ti:\"gravitational-wave\")) AND ((abs:\"machine learning\" OR ti:\"machine learning\") OR (abs:\"deep learning\" OR ti:\"deep learning\") OR (abs:\"neural network\" OR ti:\"neural network\")) AND submittedDate:[201801010000 TO 202512312359]"
+  },
+  "items": [
+    {
+      "nodeId": "n019",
+      "name": "瞬态噪声与数据质量",
+      "parent": "Machine learning for gravitational waves",
+      "size": 67,
+      "growth": 0.493,
+      "citationMedian": 14,
+      "internalCitationsMean": 9.81,
+      "keywords": [
+        "glitch",
+        "ligo",
+        "noise",
+        "transient",
+        "detector",
+        "data",
+        "spy"
+      ],
+      "risingTerms": [
+        "detection",
+        "glitch",
+        "processing",
+        "performance",
+        "current",
+        "robustness"
+      ],
+      "representatives": [
+        {
+          "id": "2208.12849",
+          "title": "Data quality up to the third observing run of Advanced LIGO: Gravity Spy glitch classifications",
+          "year": 2022,
+          "authors": [
+            "J. Glanzer",
+            "S. Banagiri",
+            "S. B. Coughlin",
+            "S. Soni"
+          ],
+          "citations": 113,
+          "arxiv": "https://arxiv.org/abs/2208.12849"
+        },
+        {
+          "id": "2508.13923",
+          "title": "Hunting for new glitches in LIGO data using community science",
+          "year": 2025,
+          "authors": [
+            "E Mackenzie",
+            "C P L Berry",
+            "G Niklasch",
+            "B Téglás"
+          ],
+          "citations": 3,
+          "arxiv": "https://arxiv.org/abs/2508.13923"
+        },
+        {
+          "id": "2105.10522",
+          "title": "Reduction of transient noise artifacts in gravitational-wave data using deep learning",
+          "year": 2021,
+          "authors": [
+            "Kentaro Mogushi"
+          ],
+          "citations": 12,
+          "arxiv": "https://arxiv.org/abs/2105.10522"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n023",
+      "name": "中子星物态方程反演",
+      "parent": "Machine learning for gravitational waves",
+      "size": 52,
+      "growth": 0.462,
+      "citationMedian": 22.5,
+      "internalCitationsMean": 5.98,
+      "keywords": [
+        "equation",
+        "neutron",
+        "state",
+        "star",
+        "matter",
+        "eos",
+        "tidal"
+      ],
+      "risingTerms": [
+        "model",
+        "number",
+        "physic",
+        "frequency",
+        "informed",
+        "accurate"
+      ],
+      "representatives": [
+        {
+          "id": "2303.17146",
+          "title": "A Deep Learning Approach to Extracting Nuclear Matter Properties from Neutron Star Observations",
+          "year": 2023,
+          "authors": [
+            "Plamen G. Krastev"
+          ],
+          "citations": 30,
+          "arxiv": "https://arxiv.org/abs/2303.17146"
+        },
+        {
+          "id": "2201.01756",
+          "title": "Neural network reconstruction of the dense matter equation of state from neutron star observables",
+          "year": 2022,
+          "authors": [
+            "Shriya Soma",
+            "Lingxiao Wang",
+            "Shuzhe Shi",
+            "Horst Stöcker"
+          ],
+          "citations": 62,
+          "arxiv": "https://arxiv.org/abs/2201.01756"
+        },
+        {
+          "id": "2006.07194",
+          "title": "Neural networks reconstruction of the dense-matter equation of state from neutron-star parameters",
+          "year": 2020,
+          "authors": [
+            "Filip Morawski",
+            "Michał Bejger"
+          ],
+          "citations": 69,
+          "arxiv": "https://arxiv.org/abs/2006.07194"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n010",
+      "name": "双星探测与参数空间覆盖",
+      "parent": "双星波形与信号探测",
+      "size": 45,
+      "growth": 0.067,
+      "citationMedian": 12,
+      "internalCitationsMean": 8.42,
+      "keywords": [
+        "filtering",
+        "ratio",
+        "matched",
+        "detection",
+        "template",
+        "bank",
+        "deep"
+      ],
+      "risingTerms": [
+        "pipeline",
+        "test",
+        "denoising",
+        "introduce",
+        "denoised",
+        "hour"
+      ],
+      "representatives": [
+        {
+          "id": "2308.08429",
+          "title": "Novel Deep Learning Approach to Detecting Binary Black Hole Mergers",
+          "year": 2023,
+          "authors": [
+            "Damon Beveridge",
+            "Alistair McLeod",
+            "Linqing Wen",
+            "Andreas Wicenec"
+          ],
+          "citations": 14,
+          "arxiv": "https://arxiv.org/abs/2308.08429"
+        },
+        {
+          "id": "2211.13789",
+          "title": "Detection of Einstein Telescope gravitational wave signals from binary black holes using deep learning",
+          "year": 2022,
+          "authors": [
+            "Wathela Alhassan",
+            "Tomasz Bulik",
+            "Mariusz Suchenek"
+          ],
+          "citations": 14,
+          "arxiv": "https://arxiv.org/abs/2211.13789"
+        },
+        {
+          "id": "2202.07158",
+          "title": "Detecting Gravitational-waves from Extreme Mass Ratio Inspirals using Convolutional Neural Networks",
+          "year": 2022,
+          "authors": [
+            "Xue-Ting Zhang",
+            "Chris Messenger",
+            "Natalia Korsakova",
+            "Man Leong Chan"
+          ],
+          "citations": 56,
+          "arxiv": "https://arxiv.org/abs/2202.07158"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n016",
+      "name": "模拟推断方法与校准",
+      "parent": "神经后验估计",
+      "size": 38,
+      "growth": 1.211,
+      "citationMedian": 16.5,
+      "internalCitationsMean": 12.16,
+      "keywords": [
+        "posterior",
+        "inference",
+        "likelihood",
+        "bayesian",
+        "estimation",
+        "flow",
+        "chain"
+      ],
+      "risingTerms": [
+        "challenge",
+        "normalizing",
+        "faster",
+        "conventional",
+        "detection",
+        "traditional"
+      ],
+      "representatives": [
+        {
+          "id": "2008.03312",
+          "title": "Complete parameter inference for GW150914 using deep learning",
+          "year": 2020,
+          "authors": [
+            "Stephen R. Green",
+            "Jonathan Gair"
+          ],
+          "citations": 133,
+          "arxiv": "https://arxiv.org/abs/2008.03312"
+        },
+        {
+          "id": "2507.11192",
+          "title": "Recent Advances in Simulation-based Inference for Gravitational Wave Data Analysis",
+          "year": 2025,
+          "authors": [
+            "Bo Liang",
+            "He Wang"
+          ],
+          "citations": 10,
+          "arxiv": "https://arxiv.org/abs/2507.11192"
+        },
+        {
+          "id": "2504.04211",
+          "title": "Accelerated Bayesian Inference for Pulsar Timing Arrays: Normalizing Flows for Rapid Model Comparison Across Stochastic Gravitational-Wave Background Sources",
+          "year": 2025,
+          "authors": [
+            "Junrong Lai",
+            "Changhong Li"
+          ],
+          "citations": 10,
+          "arxiv": "https://arxiv.org/abs/2504.04211"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n017",
+      "name": "族群推断与层级贝叶斯",
+      "parent": "神经后验估计",
+      "size": 35,
+      "growth": 0.714,
+      "citationMedian": 14,
+      "internalCitationsMean": 4.43,
+      "keywords": [
+        "population",
+        "distribution",
+        "inference",
+        "bayesian",
+        "posterior",
+        "black",
+        "hole"
+      ],
+      "risingTerms": [
+        "sample",
+        "training",
+        "accuracy",
+        "signal",
+        "conditional",
+        "insight"
+      ],
+      "representatives": [
+        {
+          "id": "2508.16399",
+          "title": "Constraints on the extreme mass-ratio inspiral population from LISA data",
+          "year": 2025,
+          "authors": [
+            "Shashwat Singh",
+            "Christian E. A. Chapman-Bird",
+            "Christopher P L Berry",
+            "John Veitch"
+          ],
+          "citations": 4,
+          "arxiv": "https://arxiv.org/abs/2508.16399"
+        },
+        {
+          "id": "2303.00508",
+          "title": "Surrogate forward models for population inference on compact binary mergers",
+          "year": 2023,
+          "authors": [
+            "Jeff Riley",
+            "Ilya Mandel"
+          ],
+          "citations": 17,
+          "arxiv": "https://arxiv.org/abs/2303.00508"
+        },
+        {
+          "id": "2203.03651",
+          "title": "Deep learning and Bayesian inference of gravitational-wave populations: Hierarchical black-hole mergers",
+          "year": 2022,
+          "authors": [
+            "Matthew Mould",
+            "Davide Gerosa",
+            "Stephen R. Taylor"
+          ],
+          "citations": 77,
+          "arxiv": "https://arxiv.org/abs/2203.03651"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "boundary",
+          "score": 0.373,
+          "detail": "topic cosine 0.42; only 1/31 papers of the smaller side cite across",
+          "other": "数值相对论与模拟设计"
+        }
+      ]
+    },
+    {
+      "nodeId": "n011",
+      "name": "数值相对论代理与波形生成",
+      "parent": "双星波形与信号探测",
+      "size": 32,
+      "growth": 0.75,
+      "citationMedian": 19,
+      "internalCitationsMean": 9.25,
+      "keywords": [
+        "black",
+        "hole",
+        "waveform",
+        "merger",
+        "precessing",
+        "binary",
+        "spin"
+      ],
+      "risingTerms": [
+        "rapid",
+        "eccentricity",
+        "framework",
+        "gws",
+        "incorporating",
+        "mismatch"
+      ],
+      "representatives": [
+        {
+          "id": "1807.09787",
+          "title": "Fusing numerical relativity and deep learning to detect higher-order multipole waveforms from eccentric binary black hole mergers",
+          "year": 2018,
+          "authors": [
+            "Adam Rebei",
+            "E. A. Huerta",
+            "Sibo Wang",
+            "Sarah Habib"
+          ],
+          "citations": 44,
+          "arxiv": "https://arxiv.org/abs/1807.09787"
+        },
+        {
+          "id": "2402.06587",
+          "title": "Generating Higher Order Modes from Binary Black Hole mergers with Machine Learning",
+          "year": 2024,
+          "authors": [
+            "Tim Grimbergen",
+            "Stefano Schmidt",
+            "Chinmay Kalaghatgi",
+            "Chris van den Broeck"
+          ],
+          "citations": 10,
+          "arxiv": "https://arxiv.org/abs/2402.06587"
+        },
+        {
+          "id": "2110.06968",
+          "title": "Interpretable AI forecasting for numerical relativity waveforms of quasi-circular, spinning, non-precessing binary black hole mergers",
+          "year": 2021,
+          "authors": [
+            "Asad Khan",
+            "E. A. Huerta",
+            "Huihuo Zheng"
+          ],
+          "citations": 23,
+          "arxiv": "https://arxiv.org/abs/2110.06968"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n021",
+      "name": "标准汽笛与宇宙学参数",
+      "parent": "强透镜与宇宙学",
+      "size": 32,
+      "growth": 0.875,
+      "citationMedian": 16,
+      "internalCitationsMean": 2,
+      "keywords": [
+        "cosmic",
+        "redshift",
+        "telescope",
+        "einstein",
+        "constraint",
+        "universe",
+        "forecast"
+      ],
+      "risingTerms": [
+        "noise",
+        "binary",
+        "merger",
+        "black",
+        "hole",
+        "maps"
+      ],
+      "representatives": [
+        {
+          "id": "2103.01923",
+          "title": "Gravitational-Wave Detector Networks: Standard Sirens on Cosmology and Modified Gravity Theory",
+          "year": 2021,
+          "authors": [
+            "Tao Yang"
+          ],
+          "citations": 48,
+          "arxiv": "https://arxiv.org/abs/2103.01923"
+        },
+        {
+          "id": "2011.02718",
+          "title": "Machine learning forecasts of the cosmic distance duality relation with strongly lensed gravitational wave events",
+          "year": 2020,
+          "authors": [
+            "Rubén Arjona",
+            "Hai-Nan Lin",
+            "Savvas Nesseris",
+            "Li Tang"
+          ],
+          "citations": 44,
+          "arxiv": "https://arxiv.org/abs/2011.02718"
+        },
+        {
+          "id": "2204.01820",
+          "title": "Recovering the CMB Signal with Machine Learning",
+          "year": 2022,
+          "authors": [
+            "Guo-Jian Wang",
+            "Hong-Liang Shi",
+            "Ye-Peng Yan",
+            "Jun-Qing Xia"
+          ],
+          "citations": 27,
+          "arxiv": "https://arxiv.org/abs/2204.01820"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "boundary",
+          "score": 0.363,
+          "detail": "topic cosine 0.36; only 0/31 papers of the smaller side cite across",
+          "other": "数值相对论与模拟设计"
+        }
+      ]
+    },
+    {
+      "nodeId": "n024",
+      "name": "数值相对论与模拟设计",
+      "parent": "Machine learning for gravitational waves",
+      "size": 31,
+      "growth": 0.419,
+      "citationMedian": 5,
+      "internalCitationsMean": 1.13,
+      "keywords": [
+        "dynamic",
+        "numerical",
+        "phase",
+        "physic",
+        "predicting",
+        "relativity",
+        "model"
+      ],
+      "risingTerms": [
+        "beyond",
+        "capture",
+        "effective",
+        "parameter",
+        "efficiently",
+        "yield"
+      ],
+      "representatives": [
+        {
+          "id": "2209.15144",
+          "title": "Optimizing the Placement of Numerical Relativity Simulations using a Mismatch Predicting Neural Network",
+          "year": 2022,
+          "authors": [
+            "Deborah Ferguson"
+          ],
+          "citations": 8,
+          "arxiv": "https://arxiv.org/abs/2209.15144"
+        },
+        {
+          "id": "2511.10522",
+          "title": "Learning Post-Newtonian Corrections from Numerical Relativity",
+          "year": 2025,
+          "authors": [
+            "Jooheon Yoo",
+            "Michael Boyle",
+            "Nils Deppe"
+          ],
+          "citations": 4,
+          "arxiv": "https://arxiv.org/abs/2511.10522"
+        },
+        {
+          "id": "2210.07299",
+          "title": "Deep learning waveform anomaly detector for numerical relativity catalogs",
+          "year": 2022,
+          "authors": [
+            "Tibério Pereira",
+            "Riccardo Sturani"
+          ],
+          "citations": 5,
+          "arxiv": "https://arxiv.org/abs/2210.07299"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "boundary",
+          "score": 0.373,
+          "detail": "topic cosine 0.42; only 1/31 papers of the smaller side cite across",
+          "other": "族群推断与层级贝叶斯"
+        },
+        {
+          "kind": "boundary",
+          "score": 0.363,
+          "detail": "topic cosine 0.36; only 0/31 papers of the smaller side cite across",
+          "other": "标准汽笛与宇宙学参数"
+        },
+        {
+          "kind": "boundary",
+          "score": 0.362,
+          "detail": "topic cosine 0.36; only 0/23 papers of the smaller side cite across",
+          "other": "候选事件分类与真实性判别"
+        }
+      ]
+    },
+    {
+      "nodeId": "n003",
+      "name": "模型无关相干搜索",
+      "parent": "搜索统计与匹配滤波",
+      "size": 25,
+      "growth": 0.28,
+      "citationMedian": 27,
+      "internalCitationsMean": 13.08,
+      "keywords": [
+        "search",
+        "alarm",
+        "coherent",
+        "false",
+        "continuous",
+        "sensitivity",
+        "waveburst"
+      ],
+      "risingTerms": [
+        "pipeline",
+        "comparable",
+        "collaboration",
+        "interferometer",
+        "merger",
+        "kagra"
+      ],
+      "representatives": [
+        {
+          "id": "2201.01495",
+          "title": "Search for binary black hole mergers in the third observing run of Advanced LIGO-Virgo using coherent WaveBurst enhanced with machine learning",
+          "year": 2022,
+          "authors": [
+            "T. Mishra",
+            "B. O'Brien",
+            "M. Szczepanczyk",
+            "G. Vedovato"
+          ],
+          "citations": 41,
+          "arxiv": "https://arxiv.org/abs/2201.01495"
+        },
+        {
+          "id": "2210.01754",
+          "title": "Search for gravitational-wave bursts in the third Advanced LIGO-Virgo run with coherent WaveBurst enhanced by Machine Learning",
+          "year": 2022,
+          "authors": [
+            "Marek J. Szczepańczyk",
+            "Francesco Salemi",
+            "Sophie Bini",
+            "Tanmaya Mishra"
+          ],
+          "citations": 44,
+          "arxiv": "https://arxiv.org/abs/2210.01754"
+        },
+        {
+          "id": "2105.04739",
+          "title": "Optimization of model independent gravitational wave search using machine learning",
+          "year": 2021,
+          "authors": [
+            "Tanmaya Mishra",
+            "Brendan O'Brien",
+            "V. Gayathri",
+            "Marek Szczepanczyk"
+          ],
+          "citations": 42,
+          "arxiv": "https://arxiv.org/abs/2105.04739"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 0.574,
+          "detail": "\"pipeline\" used in 6 recent vs 3 earlier papers of this node"
+        }
+      ]
+    },
+    {
+      "nodeId": "n005",
+      "name": "候选事件分类与真实性判别",
+      "parent": "搜索流水线与候选事件处置",
+      "size": 23,
+      "growth": 1.783,
+      "citationMedian": 5,
+      "internalCitationsMean": 2.78,
+      "keywords": [
+        "candidate",
+        "pipeline",
+        "false",
+        "search",
+        "rate",
+        "event",
+        "machine"
+      ],
+      "risingTerms": [
+        "false",
+        "rate",
+        "detector",
+        "pipeline",
+        "detection",
+        "search"
+      ],
+      "representatives": [
+        {
+          "id": "2508.14242",
+          "title": "Astrophysical or Terrestrial: Machine learning classification of gravitational-wave candidates using multiple-search information",
+          "year": 2025,
+          "authors": [
+            "Seiya Tsukamoto",
+            "Andrew Toivonen",
+            "Holton Griffin",
+            "Avyukt Raghuvanshi"
+          ],
+          "citations": 5,
+          "arxiv": "https://arxiv.org/abs/2508.14242"
+        },
+        {
+          "id": "2509.12882",
+          "title": "Machine Learning to assess astrophysical origin of gravitational waves triggers",
+          "year": 2025,
+          "authors": [
+            "Lorenzo Mobilia",
+            "Gianluca Maria Guidi"
+          ],
+          "citations": 1,
+          "arxiv": "https://arxiv.org/abs/2509.12882"
+        },
+        {
+          "id": "2308.12357",
+          "title": "Explaining the GWSkyNet-Multi machine learning classifier predictions for gravitational-wave events",
+          "year": 2023,
+          "authors": [
+            "Nayyer Raza",
+            "Man Leong Chan",
+            "Daryl Haggard",
+            "Ashish Mahabal"
+          ],
+          "citations": 14,
+          "arxiv": "https://arxiv.org/abs/2308.12357"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "boundary",
+          "score": 0.362,
+          "detail": "topic cosine 0.36; only 0/23 papers of the smaller side cite across",
+          "other": "数值相对论与模拟设计"
+        }
+      ]
+    },
+    {
+      "nodeId": "n004",
+      "name": "连续引力波与匹配滤波加速",
+      "parent": "搜索统计与匹配滤波",
+      "size": 22,
+      "growth": 0.636,
+      "citationMedian": 11,
+      "internalCitationsMean": 10,
+      "keywords": [
+        "matched",
+        "filtering",
+        "search",
+        "sensitivity",
+        "filter",
+        "dnn",
+        "continuous"
+      ],
+      "risingTerms": [
+        "train",
+        "mass",
+        "build",
+        "dependence",
+        "observational",
+        "stationary"
+      ],
+      "representatives": [
+        {
+          "id": "1904.13291",
+          "title": "Deep-Learning continuous gravitational waves",
+          "year": 2019,
+          "authors": [
+            "Christoph Dreissigacker",
+            "Rahul Sharma",
+            "Chris Messenger",
+            "Ruining Zhao"
+          ],
+          "citations": 89,
+          "arxiv": "https://arxiv.org/abs/1904.13291"
+        },
+        {
+          "id": "2408.07070",
+          "title": "Large-kernel Convolutional Neural Networks for Wide Parameter-Space Searches of Continuous Gravitational Waves",
+          "year": 2024,
+          "authors": [
+            "Prasanna Mohan Joshi",
+            "Reinhard Prix"
+          ],
+          "citations": 5,
+          "arxiv": "https://arxiv.org/abs/2408.07070"
+        },
+        {
+          "id": "2005.04140",
+          "title": "Deep-Learning Continuous Gravitational Waves: Multiple detectors and realistic noise",
+          "year": 2020,
+          "authors": [
+            "Christoph Dreissigacker",
+            "Reinhard Prix"
+          ],
+          "citations": 50,
+          "arxiv": "https://arxiv.org/abs/2005.04140"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "boundary",
+          "score": 0.288,
+          "detail": "topic cosine 0.29; only 0/21 papers of the smaller side cite across",
+          "other": "强透镜信号识别"
+        }
+      ]
+    },
+    {
+      "nodeId": "n006",
+      "name": "电磁跟进与实时分类",
+      "parent": "搜索流水线与候选事件处置",
+      "size": 21,
+      "growth": -0.238,
+      "citationMedian": 10,
+      "internalCitationsMean": 6.14,
+      "keywords": [
+        "follow",
+        "classifier",
+        "real",
+        "transient",
+        "inspection",
+        "counterpart",
+        "human"
+      ],
+      "risingTerms": [
+        "false",
+        "human",
+        "positive",
+        "rate",
+        "test",
+        "follow"
+      ],
+      "representatives": [
+        {
+          "id": "2102.07353",
+          "title": "SkyMapper Optical Follow-up of Gravitational Wave Triggers: Alert Science Data Pipeline and LIGO/Virgo O3 Run",
+          "year": 2021,
+          "authors": [
+            "Seo-Won Chang",
+            "Christopher A. Onken",
+            "Christian Wolf",
+            "Lance Luvaul"
+          ],
+          "citations": 29,
+          "arxiv": "https://arxiv.org/abs/2102.07353"
+        },
+        {
+          "id": "2408.06491",
+          "title": "GWSkyNet II : a refined machine learning pipeline for real-time classification of public gravitational wave alerts",
+          "year": 2024,
+          "authors": [
+            "Man Leong Chan",
+            "Jess McIver",
+            "Ashish Mahabal",
+            "Cody Messick"
+          ],
+          "citations": 8,
+          "arxiv": "https://arxiv.org/abs/2408.06491"
+        },
+        {
+          "id": "2510.17053",
+          "title": "Investigating the Effects of Point Source Injection Strategies on KMTNet Real/Bogus Classification",
+          "year": 2025,
+          "authors": [
+            "Dongjin Lee",
+            "Gregory S. H. Paek",
+            "Seo-Won Chang",
+            "Changwan Kim"
+          ],
+          "citations": null,
+          "arxiv": "https://arxiv.org/abs/2510.17053"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 0.706,
+          "detail": "\"false\" used in 4 recent vs 5 earlier papers of this node"
+        }
+      ]
+    },
+    {
+      "nodeId": "n022",
+      "name": "强透镜信号识别",
+      "parent": "强透镜与宇宙学",
+      "size": 21,
+      "growth": 1.286,
+      "citationMedian": 9,
+      "internalCitationsMean": 2.67,
+      "keywords": [
+        "lensed",
+        "lensing",
+        "unlensed",
+        "lens",
+        "signature",
+        "identification",
+        "strongly"
+      ],
+      "risingTerms": [
+        "detector",
+        "efficient",
+        "ligo",
+        "waveform",
+        "estimation",
+        "framework"
+      ],
+      "representatives": [
+        {
+          "id": "2511.07186",
+          "title": "Identification and characterization of distorted gravitational waves by lensing using deep learning",
+          "year": 2025,
+          "authors": [
+            "Juno C. L. Chan",
+            "Lorena Magaña Zertuche",
+            "Jose María Ezquiaga",
+            "Rico K. L. Lo"
+          ],
+          "citations": 17,
+          "arxiv": "https://arxiv.org/abs/2511.07186"
+        },
+        {
+          "id": "2010.12093",
+          "title": "Identification of Lensed Gravitational Waves with Deep Learning",
+          "year": 2020,
+          "authors": [
+            "Kyungmin Kim",
+            "Joongoo Lee",
+            "Robin S. H. Yuen",
+            "Otto Akseli Hannuksela"
+          ],
+          "citations": 36,
+          "arxiv": "https://arxiv.org/abs/2010.12093"
+        },
+        {
+          "id": "2502.00844",
+          "title": "A $χ^2$ statistic for the identification of strongly lensed gravitational waves from compact binary coalescences",
+          "year": 2025,
+          "authors": [
+            "Sudhir Gholap",
+            "Kanchan Soni",
+            "Shasvath J. Kapadia",
+            "Sanjeev Dhurandhar"
+          ],
+          "citations": 5,
+          "arxiv": "https://arxiv.org/abs/2502.00844"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "boundary",
+          "score": 0.288,
+          "detail": "topic cosine 0.29; only 0/21 papers of the smaller side cite across",
+          "other": "连续引力波与匹配滤波加速"
+        }
+      ]
+    },
+    {
+      "nodeId": "n007",
+      "name": "核心坍缩超新星搜索",
+      "parent": "搜索流水线与候选事件处置",
+      "size": 20,
+      "growth": 0.6,
+      "citationMedian": 14,
+      "internalCitationsMean": 9.9,
+      "keywords": [
+        "collapse",
+        "core",
+        "supernovae",
+        "supernova",
+        "ccsn",
+        "ccsne",
+        "explosion"
+      ],
+      "risingTerms": [
+        "accurate",
+        "built",
+        "dataset",
+        "model",
+        "one",
+        "star"
+      ],
+      "representatives": [
+        {
+          "id": "2301.09387",
+          "title": "LSTM and CNN application for core-collapse supernova search in gravitational wave real data",
+          "year": 2023,
+          "authors": [
+            "Alberto Iess",
+            "Elena Cuoco",
+            "Filip Morawski",
+            "Constantina Nicolaou"
+          ],
+          "citations": 28,
+          "arxiv": "https://arxiv.org/abs/2301.09387"
+        },
+        {
+          "id": "1912.13517",
+          "title": "Detection and Classification of Supernova Gravitational Waves Signals: A Deep Learning Approach",
+          "year": 2019,
+          "authors": [
+            "Man Leong Chan",
+            "Ik Siong Heng",
+            "Chris Messenger"
+          ],
+          "citations": 79,
+          "arxiv": "https://arxiv.org/abs/1912.13517"
+        },
+        {
+          "id": "2001.00279",
+          "title": "Core-Collapse Supernova Gravitational-Wave Search and Deep Learning Classification",
+          "year": 2020,
+          "authors": [
+            "Alberto Iess",
+            "Elena Cuoco",
+            "Filip Morawski",
+            "Jade Powell"
+          ],
+          "citations": 22,
+          "arxiv": "https://arxiv.org/abs/2001.00279"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n018",
+      "name": "Transformer 与重叠信号参数估计",
+      "parent": "贝叶斯推断与模拟推断",
+      "size": 17,
+      "growth": 1.353,
+      "citationMedian": 11,
+      "internalCitationsMean": 4.82,
+      "keywords": [
+        "framework",
+        "inference",
+        "solution",
+        "term",
+        "next",
+        "application",
+        "estimation"
+      ],
+      "risingTerms": [
+        "accuracy",
+        "efficiency",
+        "achieving",
+        "architecture",
+        "task",
+        "framework"
+      ],
+      "representatives": [
+        {
+          "id": "2503.16049",
+          "title": "Federated Quantum-Train Long Short-Term Memory for Gravitational Wave Signal",
+          "year": 2025,
+          "authors": [
+            "Chen-Yu Liu",
+            "Samuel Yen-Chi Chen",
+            "Kuan-Cheng Chen",
+            "Wei-Jia Huang"
+          ],
+          "citations": 12,
+          "arxiv": "https://arxiv.org/abs/2503.16049"
+        },
+        {
+          "id": "2505.02773",
+          "title": "Can Transformers help us perform parameter estimation of overlapping signals in gravitational wave detectors?",
+          "year": 2025,
+          "authors": [
+            "Lucia Papalini",
+            "Federico De Santi",
+            "Massimiliano Razzano",
+            "Ik Siong Heng"
+          ],
+          "citations": 11,
+          "arxiv": "https://arxiv.org/abs/2505.02773"
+        },
+        {
+          "id": "2512.02968",
+          "title": "Flexible Gravitational-Wave Parameter Estimation with Transformers",
+          "year": 2025,
+          "authors": [
+            "Annalena Kofler",
+            "Maximilian Dax",
+            "Stephen R. Green",
+            "Jonas Wildberger"
+          ],
+          "citations": 19,
+          "arxiv": "https://arxiv.org/abs/2512.02968"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n012",
+      "name": "波形代理模型构建",
+      "parent": "双星波形与信号探测",
+      "size": 13,
+      "growth": -0.385,
+      "citationMedian": 14,
+      "internalCitationsMean": 5.23,
+      "keywords": [
+        "design",
+        "science",
+        "surrogate",
+        "computational",
+        "artificial",
+        "quality",
+        "experimental"
+      ],
+      "risingTerms": [],
+      "representatives": [
+        {
+          "id": "2511.19364",
+          "title": "Neural surrogates for designing gravitational wave detectors",
+          "year": 2025,
+          "authors": [
+            "Carlos Ruiz-Gonzalez",
+            "Sören Arlt",
+            "Sebastian Lehner",
+            "Arturs Berzins"
+          ],
+          "citations": 3,
+          "arxiv": "https://arxiv.org/abs/2511.19364"
+        },
+        {
+          "id": "2008.12932",
+          "title": "Gravitational-wave surrogate models powered by artificial neural networks: The ANN-Sur for waveform generation",
+          "year": 2020,
+          "authors": [
+            "Sebastian Khan",
+            "Rhys Green"
+          ],
+          "citations": 74,
+          "arxiv": "https://arxiv.org/abs/2008.12932"
+        },
+        {
+          "id": "2107.04312",
+          "title": "Autoencoder-driven Spiral Representation Learning for Gravitational Wave Surrogate Modelling",
+          "year": 2021,
+          "authors": [
+            "Paraskevi Nousi",
+            "Styliani-Christina Fragkouli",
+            "Nikolaos Passalis",
+            "Panagiotis Iosif"
+          ],
+          "citations": 12,
+          "arxiv": "https://arxiv.org/abs/2107.04312"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n013",
+      "name": "铃宕与黑洞谱学",
+      "parent": "双星波形与信号探测",
+      "size": 12,
+      "growth": 0.333,
+      "citationMedian": 20.5,
+      "internalCitationsMean": 6,
+      "keywords": [
+        "ringdown",
+        "implementation",
+        "mode",
+        "normal",
+        "encoder",
+        "excellent",
+        "quasi"
+      ],
+      "risingTerms": [
+        "architecture",
+        "estimation",
+        "parameter",
+        "waveform",
+        "model",
+        "performance"
+      ],
+      "representatives": [
+        {
+          "id": "1811.06443",
+          "title": "Comparison of various methods to extract ringdown frequency from gravitational wave data",
+          "year": 2018,
+          "authors": [
+            "Hiroyuki Nakano",
+            "Tatsuya Narikawa",
+            "Ken-ichi Oohara",
+            "Kazuki Sakai"
+          ],
+          "citations": 45,
+          "arxiv": "https://arxiv.org/abs/1811.06443"
+        },
+        {
+          "id": "2101.05685",
+          "title": "Deep Learning Model on Gravitational Waveforms in Merging and Ringdown Phases of Binary Black Hole Coalescences",
+          "year": 2021,
+          "authors": [
+            "Joongoo Lee",
+            "Sang Hoon Oh",
+            "Kyungmin Kim",
+            "Gihyuk Cho"
+          ],
+          "citations": 21,
+          "arxiv": "https://arxiv.org/abs/2101.05685"
+        },
+        {
+          "id": "2511.00834",
+          "title": "Reconstruction of Black Hole Ringdown Signals with Data Gaps using a Deep-Learning Framework",
+          "year": 2025,
+          "authors": [
+            "Jing-Qi Lai",
+            "Jia-Geng Jiao",
+            "Cai-Ying Shao",
+            "Jun-Xi Shi"
+          ],
+          "citations": 1,
+          "arxiv": "https://arxiv.org/abs/2511.00834"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 0.625,
+          "detail": "\"architecture\" used in 3 recent vs 1 earlier papers of this node"
+        }
+      ]
+    },
+    {
+      "nodeId": "n008",
+      "name": "推理基础设施与硬件加速",
+      "parent": "搜索流水线与候选事件处置",
+      "size": 7,
+      "growth": 1.286,
+      "citationMedian": 2,
+      "internalCitationsMean": 7.43,
+      "keywords": [
+        "leveraging",
+        "coprocessor",
+        "icecube",
+        "fpga",
+        "transformative",
+        "cloud",
+        "discussed"
+      ],
+      "risingTerms": [
+        "model",
+        "data",
+        "enhance",
+        "increasing",
+        "noise",
+        "research"
+      ],
+      "representatives": [
+        {
+          "id": "2506.20657",
+          "title": "SuperSONIC: Cloud-Native Infrastructure for ML Inferencing",
+          "year": 2025,
+          "authors": [
+            "Dmitry Kondratyev",
+            "Benedikt Riedel",
+            "Yuan-Tang Chou",
+            "Miles Cochran-Branson"
+          ],
+          "citations": 0,
+          "arxiv": "https://arxiv.org/abs/2506.20657"
+        },
+        {
+          "id": "2306.08106",
+          "title": "Applications of Deep Learning to physics workflows",
+          "year": 2023,
+          "authors": [
+            "Manan Agarwal",
+            "Jay Alameda",
+            "Jeroen Audenaert",
+            "Will Benoit"
+          ],
+          "citations": 2,
+          "arxiv": "https://arxiv.org/abs/2306.08106"
+        },
+        {
+          "id": "2409.05068",
+          "title": "Improving early detection of gravitational waves from binary neutron stars using CNNs and FPGAs",
+          "year": 2024,
+          "authors": [
+            "Ana Martins",
+            "Melissa Lopez",
+            "Quirijn Meijer",
+            "Gregory Baltus"
+          ],
+          "citations": 6,
+          "arxiv": "https://arxiv.org/abs/2409.05068"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 1,
+          "detail": "\"model\" used in 4 recent vs 0 earlier papers of this node"
+        }
+      ]
+    }
+  ]
+}

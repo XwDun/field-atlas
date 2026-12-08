@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" viewBox="0 0 900 460" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="900" height="460" fill="#fbfaf7"/>
+<text x="56" y="26" font-size="15" font-weight="600" fill="#222">Yearly composition (papers per sub-field)</text>
+<line x1="56" y1="364.0" x2="876" y2="364.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="368.0" font-size="10" fill="#7a7469" text-anchor="end">0</text>
+<line x1="56" y1="260.0" x2="876" y2="260.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="264.0" font-size="10" fill="#7a7469" text-anchor="end">100</text>
+<line x1="56" y1="156.0" x2="876" y2="156.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="160.0" font-size="10" fill="#7a7469" text-anchor="end">200</text>
+<line x1="56" y1="52.0" x2="876" y2="52.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="56.0" font-size="10" fill="#7a7469" text-anchor="end">300</text>
+<rect x="163.7" y="359.8" width="58.0" height="4.2" fill="#2f6f9f" opacity="0.85"><title>2023 · 科学工作流智能体: 4</title></rect>
+<rect x="163.7" y="351.5" width="58.0" height="8.3" fill="#c25e4c" opacity="0.85"><title>2023 · 文献理解与科研写作: 8</title></rect>
+<rect x="163.7" y="347.4" width="58.0" height="4.2" fill="#5b8c5a" opacity="0.85"><title>2023 · 科学基准与能力评测: 4</title></rect>
+<rect x="163.7" y="332.8" width="58.0" height="14.6" fill="#8a6bbf" opacity="0.85"><title>2023 · 化学与材料 LLM: 14</title></rect>
+<rect x="163.7" y="330.7" width="58.0" height="2.1" fill="#c99a31" opacity="0.85"><title>2023 · 推理与因果发现: 2</title></rect>
+<rect x="163.7" y="329.7" width="58.0" height="1.0" fill="#3f9c9c" opacity="0.85"><title>2023 · 验证与定理证明: 1</title></rect>
+<rect x="163.7" y="328.6" width="58.0" height="1.0" fill="#b5637f" opacity="0.85"><title>2023 · 假设生成与自动发现: 1</title></rect>
+<rect x="163.7" y="325.5" width="58.0" height="3.1" fill="#6f7f9c" opacity="0.85"><title>2023 · 领域模型微调与预训练: 3</title></rect>
+<text x="192.7" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2023</text>
+<rect x="437.0" y="343.2" width="58.0" height="20.8" fill="#2f6f9f" opacity="0.85"><title>2024 · 科学工作流智能体: 20</title></rect>
+<rect x="437.0" y="311.0" width="58.0" height="32.2" fill="#c25e4c" opacity="0.85"><title>2024 · 文献理解与科研写作: 31</title></rect>
+<rect x="437.0" y="293.3" width="58.0" height="17.7" fill="#5b8c5a" opacity="0.85"><title>2024 · 科学基准与能力评测: 17</title></rect>
+<rect x="437.0" y="274.6" width="58.0" height="18.7" fill="#8a6bbf" opacity="0.85"><title>2024 · 化学与材料 LLM: 18</title></rect>
+<rect x="437.0" y="259.0" width="58.0" height="15.6" fill="#c99a31" opacity="0.85"><title>2024 · 推理与因果发现: 15</title></rect>
+<rect x="437.0" y="251.7" width="58.0" height="7.3" fill="#3f9c9c" opacity="0.85"><title>2024 · 验证与定理证明: 7</title></rect>
+<rect x="437.0" y="240.2" width="58.0" height="11.4" fill="#b5637f" opacity="0.85"><title>2024 · 假设生成与自动发现: 11</title></rect>
+<rect x="437.0" y="234.0" width="58.0" height="6.2" fill="#6f7f9c" opacity="0.85"><title>2024 · 领域模型微调与预训练: 6</title></rect>
+<text x="466.0" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2024</text>
+<rect x="710.3" y="298.5" width="58.0" height="65.5" fill="#2f6f9f" opacity="0.85"><title>2025 · 科学工作流智能体: 63</title></rect>
+<rect x="710.3" y="249.6" width="58.0" height="48.9" fill="#c25e4c" opacity="0.85"><title>2025 · 文献理解与科研写作: 47</title></rect>
+<rect x="710.3" y="193.4" width="58.0" height="56.2" fill="#5b8c5a" opacity="0.85"><title>2025 · 科学基准与能力评测: 54</title></rect>
+<rect x="710.3" y="165.4" width="58.0" height="28.1" fill="#8a6bbf" opacity="0.85"><title>2025 · 化学与材料 LLM: 27</title></rect>
+<rect x="710.3" y="121.7" width="58.0" height="43.7" fill="#c99a31" opacity="0.85"><title>2025 · 推理与因果发现: 42</title></rect>
+<rect x="710.3" y="93.6" width="58.0" height="28.1" fill="#3f9c9c" opacity="0.85"><title>2025 · 验证与定理证明: 27</title></rect>
+<rect x="710.3" y="71.8" width="58.0" height="21.8" fill="#b5637f" opacity="0.85"><title>2025 · 假设生成与自动发现: 21</title></rect>
+<rect x="710.3" y="59.3" width="58.0" height="12.5" fill="#6f7f9c" opacity="0.85"><title>2025 · 领域模型微调与预训练: 12</title></rect>
+<text x="739.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2025</text>
+<rect x="56.0" y="397.0" width="9" height="9" fill="#2f6f9f"/>
+<text x="70.0" y="406.0" font-size="10" fill="#3c3a35">科学工作流智能体 (87)</text>
+<rect x="329.3" y="397.0" width="9" height="9" fill="#c25e4c"/>
+<text x="343.3" y="406.0" font-size="10" fill="#3c3a35">文献理解与科研写作 (86)</text>
+<rect x="602.7" y="397.0" width="9" height="9" fill="#5b8c5a"/>
+<text x="616.7" y="406.0" font-size="10" fill="#3c3a35">科学基准与能力评测 (75)</text>
+<rect x="56.0" y="415.0" width="9" height="9" fill="#8a6bbf"/>
+<text x="70.0" y="424.0" font-size="10" fill="#3c3a35">化学与材料 LLM (59)</text>
+<rect x="329.3" y="415.0" width="9" height="9" fill="#c99a31"/>
+<text x="343.3" y="424.0" font-size="10" fill="#3c3a35">推理与因果发现 (59)</text>
+<rect x="602.7" y="415.0" width="9" height="9" fill="#3f9c9c"/>
+<text x="616.7" y="424.0" font-size="10" fill="#3c3a35">验证与定理证明 (35)</text>
+<rect x="56.0" y="433.0" width="9" height="9" fill="#b5637f"/>
+<text x="70.0" y="442.0" font-size="10" fill="#3c3a35">假设生成与自动发现 (33)</text>
+<rect x="329.3" y="433.0" width="9" height="9" fill="#6f7f9c"/>
+<text x="343.3" y="442.0" font-size="10" fill="#3c3a35">领域模型微调与预训练 (21)</text>
+</svg>

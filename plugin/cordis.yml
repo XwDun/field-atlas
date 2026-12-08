@@ -1,0 +1,7 @@
+# Insert the Field Atlas plugin into a DSH profile.
+# Replace the absolute path below with this repository's plugin/src/index.ts.
+#   dsh web --patch ./plugin/cordis.yml
+- insert:
+    - id: field-atlas
+      name: 'C:/Users/you/repos/field-atlas/plugin/src/index.ts'
+      config: {}

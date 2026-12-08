@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="720" height="720" fill="#fbfaf7"/>
+<text x="24" y="26" font-size="15" font-weight="600" fill="#222">Cross-cluster citation coupling (INSPIRE)</text>
+<circle cx="360.0" cy="150.0" r="18.5" fill="#2f6f9f" opacity="0.85"/>
+<text x="360.0" y="124.0" font-size="10" fill="#333" text-anchor="start">搜索流水线与候选事件处置 (118)</text>
+<circle cx="524.2" cy="229.1" r="17.2" fill="#c25e4c" opacity="0.85"/>
+<text x="544.5" y="212.9" font-size="10" fill="#333" text-anchor="start">双星波形与信号探测 (102)</text>
+<circle cx="564.7" cy="406.7" r="16.1" fill="#5b8c5a" opacity="0.85"/>
+<text x="590.1" y="412.5" font-size="10" fill="#333" text-anchor="start">贝叶斯推断与模拟推断 (90)</text>
+<circle cx="451.1" cy="549.2" r="13.9" fill="#8a6bbf" opacity="0.85"/>
+<text x="462.4" y="572.6" font-size="10" fill="#333" text-anchor="start">瞬态噪声与数据质量 (67)</text>
+<circle cx="268.9" cy="549.2" r="12.4" fill="#c99a31" opacity="0.85"/>
+<text x="257.6" y="572.6" font-size="10" fill="#333" text-anchor="end">强透镜与宇宙学 (53)</text>
+<circle cx="155.3" cy="406.7" r="12.3" fill="#3f9c9c" opacity="0.85"/>
+<text x="129.9" y="412.5" font-size="10" fill="#333" text-anchor="end">中子星物态方程反演 (52)</text>
+<circle cx="195.8" cy="229.1" r="9.5" fill="#b5637f" opacity="0.85"/>
+<text x="175.5" y="212.9" font-size="10" fill="#333" text-anchor="end">数值相对论与模拟设计 (31)</text>
+<text x="360" y="698" font-size="10" fill="#7a7469" text-anchor="middle">Edges: the four topic-adjacent clusters with the fewest cross-citations; node radius = papers.</text>
+</svg>

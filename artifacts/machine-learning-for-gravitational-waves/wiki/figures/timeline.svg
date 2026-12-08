@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" viewBox="0 0 900 460" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="900" height="460" fill="#fbfaf7"/>
+<text x="56" y="26" font-size="15" font-weight="600" fill="#222">Yearly composition (papers per sub-field)</text>
+<line x1="56" y1="364.0" x2="876" y2="364.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="368.0" font-size="10" fill="#7a7469" text-anchor="end">0</text>
+<line x1="56" y1="260.0" x2="876" y2="260.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="264.0" font-size="10" fill="#7a7469" text-anchor="end">50</text>
+<line x1="56" y1="156.0" x2="876" y2="156.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="160.0" font-size="10" fill="#7a7469" text-anchor="end">100</text>
+<line x1="56" y1="52.0" x2="876" y2="52.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="56.0" font-size="10" fill="#7a7469" text-anchor="end">150</text>
+<rect x="78.3" y="359.8" width="58.0" height="4.2" fill="#2f6f9f" opacity="0.85"><title>2018 · 搜索流水线与候选事件处置: 2</title></rect>
+<rect x="78.3" y="349.4" width="58.0" height="10.4" fill="#c25e4c" opacity="0.85"><title>2018 · 双星波形与信号探测: 5</title></rect>
+<rect x="78.3" y="347.4" width="58.0" height="2.1" fill="#5b8c5a" opacity="0.85"><title>2018 · 贝叶斯推断与模拟推断: 1</title></rect>
+<rect x="78.3" y="337.0" width="58.0" height="10.4" fill="#8a6bbf" opacity="0.85"><title>2018 · 瞬态噪声与数据质量: 5</title></rect>
+<rect x="78.3" y="334.9" width="58.0" height="2.1" fill="#c99a31" opacity="0.85"><title>2018 · 强透镜与宇宙学: 1</title></rect>
+<rect x="78.3" y="332.8" width="58.0" height="2.1" fill="#b5637f" opacity="0.85"><title>2018 · 数值相对论与模拟设计: 1</title></rect>
+<text x="107.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2018</text>
+<rect x="180.8" y="334.9" width="58.0" height="29.1" fill="#2f6f9f" opacity="0.85"><title>2019 · 搜索流水线与候选事件处置: 14</title></rect>
+<rect x="180.8" y="322.4" width="58.0" height="12.5" fill="#c25e4c" opacity="0.85"><title>2019 · 双星波形与信号探测: 6</title></rect>
+<rect x="180.8" y="316.2" width="58.0" height="6.2" fill="#5b8c5a" opacity="0.85"><title>2019 · 贝叶斯推断与模拟推断: 3</title></rect>
+<rect x="180.8" y="305.8" width="58.0" height="10.4" fill="#8a6bbf" opacity="0.85"><title>2019 · 瞬态噪声与数据质量: 5</title></rect>
+<rect x="180.8" y="301.6" width="58.0" height="4.2" fill="#c99a31" opacity="0.85"><title>2019 · 强透镜与宇宙学: 2</title></rect>
+<rect x="180.8" y="289.1" width="58.0" height="12.5" fill="#3f9c9c" opacity="0.85"><title>2019 · 中子星物态方程反演: 6</title></rect>
+<rect x="180.8" y="287.0" width="58.0" height="2.1" fill="#b5637f" opacity="0.85"><title>2019 · 数值相对论与模拟设计: 1</title></rect>
+<text x="209.8" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2019</text>
+<rect x="283.3" y="332.8" width="58.0" height="31.2" fill="#2f6f9f" opacity="0.85"><title>2020 · 搜索流水线与候选事件处置: 15</title></rect>
+<rect x="283.3" y="299.5" width="58.0" height="33.3" fill="#c25e4c" opacity="0.85"><title>2020 · 双星波形与信号探测: 16</title></rect>
+<rect x="283.3" y="280.8" width="58.0" height="18.7" fill="#5b8c5a" opacity="0.85"><title>2020 · 贝叶斯推断与模拟推断: 9</title></rect>
+<rect x="283.3" y="268.3" width="58.0" height="12.5" fill="#8a6bbf" opacity="0.85"><title>2020 · 瞬态噪声与数据质量: 6</title></rect>
+<rect x="283.3" y="251.7" width="58.0" height="16.6" fill="#c99a31" opacity="0.85"><title>2020 · 强透镜与宇宙学: 8</title></rect>
+<rect x="283.3" y="237.1" width="58.0" height="14.6" fill="#3f9c9c" opacity="0.85"><title>2020 · 中子星物态方程反演: 7</title></rect>
+<rect x="283.3" y="235.0" width="58.0" height="2.1" fill="#b5637f" opacity="0.85"><title>2020 · 数值相对论与模拟设计: 1</title></rect>
+<text x="312.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2020</text>
+<rect x="385.8" y="334.9" width="58.0" height="29.1" fill="#2f6f9f" opacity="0.85"><title>2021 · 搜索流水线与候选事件处置: 14</title></rect>
+<rect x="385.8" y="309.9" width="58.0" height="25.0" fill="#c25e4c" opacity="0.85"><title>2021 · 双星波形与信号探测: 12</title></rect>
+<rect x="385.8" y="287.0" width="58.0" height="22.9" fill="#5b8c5a" opacity="0.85"><title>2021 · 贝叶斯推断与模拟推断: 11</title></rect>
+<rect x="385.8" y="276.6" width="58.0" height="10.4" fill="#8a6bbf" opacity="0.85"><title>2021 · 瞬态噪声与数据质量: 5</title></rect>
+<rect x="385.8" y="270.4" width="58.0" height="6.2" fill="#c99a31" opacity="0.85"><title>2021 · 强透镜与宇宙学: 3</title></rect>
+<rect x="385.8" y="262.1" width="58.0" height="8.3" fill="#3f9c9c" opacity="0.85"><title>2021 · 中子星物态方程反演: 4</title></rect>
+<rect x="385.8" y="251.7" width="58.0" height="10.4" fill="#b5637f" opacity="0.85"><title>2021 · 数值相对论与模拟设计: 5</title></rect>
+<text x="414.8" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2021</text>
+<rect x="488.3" y="341.1" width="58.0" height="22.9" fill="#2f6f9f" opacity="0.85"><title>2022 · 搜索流水线与候选事件处置: 11</title></rect>
+<rect x="488.3" y="312.0" width="58.0" height="29.1" fill="#c25e4c" opacity="0.85"><title>2022 · 双星波形与信号探测: 14</title></rect>
+<rect x="488.3" y="289.1" width="58.0" height="22.9" fill="#5b8c5a" opacity="0.85"><title>2022 · 贝叶斯推断与模拟推断: 11</title></rect>
+<rect x="488.3" y="268.3" width="58.0" height="20.8" fill="#8a6bbf" opacity="0.85"><title>2022 · 瞬态噪声与数据质量: 10</title></rect>
+<rect x="488.3" y="262.1" width="58.0" height="6.2" fill="#c99a31" opacity="0.85"><title>2022 · 强透镜与宇宙学: 3</title></rect>
+<rect x="488.3" y="243.4" width="58.0" height="18.7" fill="#3f9c9c" opacity="0.85"><title>2022 · 中子星物态方程反演: 9</title></rect>
+<rect x="488.3" y="235.0" width="58.0" height="8.3" fill="#b5637f" opacity="0.85"><title>2022 · 数值相对论与模拟设计: 4</title></rect>
+<text x="517.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2022</text>
+<rect x="590.8" y="337.0" width="58.0" height="27.0" fill="#2f6f9f" opacity="0.85"><title>2023 · 搜索流水线与候选事件处置: 13</title></rect>
+<rect x="590.8" y="301.6" width="58.0" height="35.4" fill="#c25e4c" opacity="0.85"><title>2023 · 双星波形与信号探测: 17</title></rect>
+<rect x="590.8" y="282.9" width="58.0" height="18.7" fill="#5b8c5a" opacity="0.85"><title>2023 · 贝叶斯推断与模拟推断: 9</title></rect>
+<rect x="590.8" y="260.0" width="58.0" height="22.9" fill="#8a6bbf" opacity="0.85"><title>2023 · 瞬态噪声与数据质量: 11</title></rect>
+<rect x="590.8" y="241.3" width="58.0" height="18.7" fill="#c99a31" opacity="0.85"><title>2023 · 强透镜与宇宙学: 9</title></rect>
+<rect x="590.8" y="226.7" width="58.0" height="14.6" fill="#3f9c9c" opacity="0.85"><title>2023 · 中子星物态方程反演: 7</title></rect>
+<rect x="590.8" y="210.1" width="58.0" height="16.6" fill="#b5637f" opacity="0.85"><title>2023 · 数值相对论与模拟设计: 8</title></rect>
+<text x="619.8" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2023</text>
+<rect x="693.3" y="318.2" width="58.0" height="45.8" fill="#2f6f9f" opacity="0.85"><title>2024 · 搜索流水线与候选事件处置: 22</title></rect>
+<rect x="693.3" y="282.9" width="58.0" height="35.4" fill="#c25e4c" opacity="0.85"><title>2024 · 双星波形与信号探测: 17</title></rect>
+<rect x="693.3" y="245.4" width="58.0" height="37.4" fill="#5b8c5a" opacity="0.85"><title>2024 · 贝叶斯推断与模拟推断: 18</title></rect>
+<rect x="693.3" y="218.4" width="58.0" height="27.0" fill="#8a6bbf" opacity="0.85"><title>2024 · 瞬态噪声与数据质量: 13</title></rect>
+<rect x="693.3" y="199.7" width="58.0" height="18.7" fill="#c99a31" opacity="0.85"><title>2024 · 强透镜与宇宙学: 9</title></rect>
+<rect x="693.3" y="183.0" width="58.0" height="16.6" fill="#3f9c9c" opacity="0.85"><title>2024 · 中子星物态方程反演: 8</title></rect>
+<rect x="693.3" y="174.7" width="58.0" height="8.3" fill="#b5637f" opacity="0.85"><title>2024 · 数值相对论与模拟设计: 4</title></rect>
+<text x="722.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2024</text>
+<rect x="795.8" y="307.8" width="58.0" height="56.2" fill="#2f6f9f" opacity="0.85"><title>2025 · 搜索流水线与候选事件处置: 27</title></rect>
+<rect x="795.8" y="276.6" width="58.0" height="31.2" fill="#c25e4c" opacity="0.85"><title>2025 · 双星波形与信号探测: 15</title></rect>
+<rect x="795.8" y="218.4" width="58.0" height="58.2" fill="#5b8c5a" opacity="0.85"><title>2025 · 贝叶斯推断与模拟推断: 28</title></rect>
+<rect x="795.8" y="193.4" width="58.0" height="25.0" fill="#8a6bbf" opacity="0.85"><title>2025 · 瞬态噪声与数据质量: 12</title></rect>
+<rect x="795.8" y="156.0" width="58.0" height="37.4" fill="#c99a31" opacity="0.85"><title>2025 · 强透镜与宇宙学: 18</title></rect>
+<rect x="795.8" y="133.1" width="58.0" height="22.9" fill="#3f9c9c" opacity="0.85"><title>2025 · 中子星物态方程反演: 11</title></rect>
+<rect x="795.8" y="118.6" width="58.0" height="14.6" fill="#b5637f" opacity="0.85"><title>2025 · 数值相对论与模拟设计: 7</title></rect>
+<text x="824.8" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2025</text>
+<rect x="56.0" y="397.0" width="9" height="9" fill="#2f6f9f"/>
+<text x="70.0" y="406.0" font-size="10" fill="#3c3a35">搜索流水线与候选事件处置 (118)</text>
+<rect x="329.3" y="397.0" width="9" height="9" fill="#c25e4c"/>
+<text x="343.3" y="406.0" font-size="10" fill="#3c3a35">双星波形与信号探测 (102)</text>
+<rect x="602.7" y="397.0" width="9" height="9" fill="#5b8c5a"/>
+<text x="616.7" y="406.0" font-size="10" fill="#3c3a35">贝叶斯推断与模拟推断 (90)</text>
+<rect x="56.0" y="415.0" width="9" height="9" fill="#8a6bbf"/>
+<text x="70.0" y="424.0" font-size="10" fill="#3c3a35">瞬态噪声与数据质量 (67)</text>
+<rect x="329.3" y="415.0" width="9" height="9" fill="#c99a31"/>
+<text x="343.3" y="424.0" font-size="10" fill="#3c3a35">强透镜与宇宙学 (53)</text>
+<rect x="602.7" y="415.0" width="9" height="9" fill="#3f9c9c"/>
+<text x="616.7" y="424.0" font-size="10" fill="#3c3a35">中子星物态方程反演 (52)</text>
+<rect x="56.0" y="433.0" width="9" height="9" fill="#b5637f"/>
+<text x="70.0" y="442.0" font-size="10" fill="#3c3a35">数值相对论与模拟设计 (31)</text>
+</svg>

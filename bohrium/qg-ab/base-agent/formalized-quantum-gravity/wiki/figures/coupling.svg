@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="720" height="720" fill="#fbfaf7"/>
+<text x="24" y="26" font-size="15" font-weight="600" fill="#222">Cross-cluster citation coupling (INSPIRE)</text>
+<circle cx="360.0" cy="150.0" r="20.6" fill="#2f6f9f" opacity="0.85"/>
+<text x="360.0" y="124.0" font-size="10" fill="#333" text-anchor="start">量子引力形式体系 (147)</text>
+<circle cx="541.9" cy="465.0" r="15.1" fill="#c25e4c" opacity="0.85"/>
+<text x="564.4" y="478.0" font-size="10" fill="#333" text-anchor="start">黑洞视界与量子修正 (79)</text>
+<circle cx="178.1" cy="465.0" r="13.2" fill="#5b8c5a" opacity="0.85"/>
+<text x="155.6" y="478.0" font-size="10" fill="#333" text-anchor="end">量子引力时间与关系动力学 (60)</text>
+<text x="360" y="698" font-size="10" fill="#7a7469" text-anchor="middle">Edges: the four topic-adjacent clusters with the fewest cross-citations; node radius = papers.</text>
+</svg>

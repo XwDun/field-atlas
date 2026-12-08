@@ -1,0 +1,17 @@
+PASS — 16/16 checks
+ok   artifacts-parse: 5 nodes, 70 papers
+ok   unique-arxiv-ids: 70 unique
+ok   arxiv-id-format: all ids match arXiv patterns
+ok   leaf-coverage: every paper sits in exactly one leaf
+ok   leaf-disjoint: leaves are disjoint
+ok   node-sizes: stats.size matches membership
+ok   keywords-present: every non-root node has >=3 keywords
+ok   inspire-join: 69/70 titles agree (Jaccard>=0.6); retitled: 2202.10465 (0.56)
+ok   inspire-counts: citation counts are non-negative integers
+ok   wiki-links: 290 internal links, 0 broken
+ok   labels: 4/4 nodes labelled by the LLM
+ok   db-counts: papers 70/70, nodes 5/5, citations 130, papers without a leaf 0
+ok   db-directions: 4/4 leaf directions carry open problems (optional; field_atlas_directions writes them)
+ok   review-present: review.md rendered from tree + directions
+ok   workbench-present: workbench.html embeds the interactive tree and atlas data
+ok   arxiv-recheck: 6/6 sampled titles match the live arXiv API

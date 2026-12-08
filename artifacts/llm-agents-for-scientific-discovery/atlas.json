@@ -1,0 +1,97 @@
+{
+  "schema": "field-atlas/1",
+  "field": "LLM agents for scientific discovery",
+  "slug": "llm-agents-for-scientific-discovery",
+  "root": "artifacts\\llm-agents-for-scientific-discovery",
+  "createdAt": "2026-12-03",
+  "corpus": {
+    "field": "LLM agents for scientific discovery",
+    "query": "((abs:\"large language model\" OR ti:\"large language model\") OR (abs:\"LLM\" OR ti:\"LLM\")) AND ((abs:\"scientific discovery\" OR ti:\"scientific discovery\") OR (abs:\"scientific research\" OR ti:\"scientific research\")) AND submittedDate:[202301010000 TO 202512312359]",
+    "concepts": [
+      "large language model|LLM",
+      "scientific discovery|scientific research"
+    ],
+    "categories": [],
+    "from": "2023-01-01",
+    "to": "2025-12-31",
+    "requestedMax": 470,
+    "retrieved": 455,
+    "arxivTotal": 455,
+    "inspireMatched": 14,
+    "citationEdges": 10,
+    "fetchedAt": "2026-12-03T17:17:08.639Z",
+    "offline": true,
+    "requests": {
+      "arxiv": 5,
+      "inspire": 31
+    }
+  },
+  "tree": {
+    "rootId": "n000",
+    "nodes": 27,
+    "leaves": 20,
+    "maxDepth": 3,
+    "topK": 8,
+    "seed": 20261203
+  },
+  "analysis": {
+    "citationEdges": 10,
+    "crossClusterEdges": 8,
+    "citationCoverage": 0.031,
+    "citationLayer": "unavailable",
+    "gaps": [
+      {
+        "kind": "rising",
+        "a": "n010",
+        "score": 0.684,
+        "detail": "\"literature\" used in 13 recent vs 0 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n018",
+        "score": 0.536,
+        "detail": "\"domain\" used in 15 recent vs 0 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n026",
+        "score": 0.5,
+        "detail": "\"diverse\" used in 9 recent vs 0 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n005",
+        "score": 0.474,
+        "detail": "\"driven\" used in 9 recent vs 0 earlier papers of this node"
+      }
+    ]
+  },
+  "labels": {
+    "applied": 26,
+    "total": 26,
+    "updatedAt": "2026-12-03T17:17:09.996Z"
+  },
+  "files": {
+    "corpus": "corpus.jsonl",
+    "tree": "tree.json",
+    "wiki": "wiki/index.md",
+    "figures": "wiki/figures/tree.svg",
+    "log": "run.log",
+    "review": "review.md",
+    "db": "atlas.db",
+    "directions": "directions.json",
+    "workbench": "workbench.html"
+  },
+  "timings": {
+    "crawlMs": 103,
+    "enrichMs": 98,
+    "vectorizeMs": 40,
+    "clusterMs": 583,
+    "analyzeMs": 152,
+    "renderMs": 390,
+    "totalMs": 1366,
+    "httpRequests": 0,
+    "httpCached": 36,
+    "peakInFlight": 0
+  }
+}

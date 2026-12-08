@@ -1,0 +1,75 @@
+{
+  "method": "Same core prompt and DSH defaults; only Field Atlas plugin availability differs. Formal runs, sequential base then plugin.",
+  "arms": {
+    "base-agent": {
+      "startedAt": "2026-12-08T23:22:14.8439023+08:00",
+      "endedAt": "2026-12-08T23:27:03.2547013+08:00",
+      "wallSeconds": 288.4,
+      "steps": 38,
+      "inputTokens": 69887,
+      "outputTokens": 50866,
+      "cacheReadTokens": 2706816,
+      "totalTokensIncludingCache": 2827569,
+      "toolCalls": {
+        "working_directory": 1,
+        "glob": 1,
+        "pwsh": 21,
+        "write": 4,
+        "edit": 12,
+        "read": 8
+      },
+      "directions": 11,
+      "openProblems": 33,
+      "crossDomain": 33,
+      "uniqueEvidencePapers": 31,
+      "grounded": 4,
+      "tentative": 7,
+      "reviewBytes": 45810,
+      "databaseDirectionRows": "not-synced",
+      "externalErrors": [],
+      "treeSha256": "5773d3b21340c56f29245bd6751f90fe40aceb665b7ea3f07298c388a6d5032e",
+      "corpusSha256": "bc2116aa16c38109edcc9a3df8235851613fc8153c2a4c8a833a4dd71afcec50"
+    },
+    "field-atlas": {
+      "startedAt": "2026-12-08T23:27:09.4383887+08:00",
+      "endedAt": "2026-12-08T23:32:16.0487108+08:00",
+      "wallSeconds": 306.6,
+      "steps": 33,
+      "inputTokens": 86570,
+      "outputTokens": 63690,
+      "cacheReadTokens": 2678912,
+      "totalTokensIncludingCache": 2829172,
+      "toolCalls": {
+        "pwsh": 14,
+        "field_atlas_inspect": 12,
+        "read": 7,
+        "field_atlas_query": 7,
+        "write": 2,
+        "field_atlas_directions": 1,
+        "field_atlas_verify": 1,
+        "grep": 1,
+        "edit": 2,
+        "glob": 1
+      },
+      "directions": 11,
+      "openProblems": 33,
+      "crossDomain": 34,
+      "uniqueEvidencePapers": 32,
+      "grounded": 5,
+      "tentative": 6,
+      "reviewBytes": 56071,
+      "databaseDirectionRows": "synced",
+      "externalErrors": [],
+      "treeSha256": "5773d3b21340c56f29245bd6751f90fe40aceb665b7ea3f07298c388a6d5032e",
+      "corpusSha256": "bc2116aa16c38109edcc9a3df8235851613fc8153c2a4c8a833a4dd71afcec50"
+    }
+  },
+  "comparison": {
+    "wallSecondsDifferenceFieldMinusBase": 18.2,
+    "wallPercentChangeFieldVsBase": 6.3,
+    "stepReduction": 5,
+    "stepReductionPercent": 13.2,
+    "tokenPercentChangeFieldVsBase": 0.1,
+    "sameTreeAndCorpus": true
+  }
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="720" height="720" fill="#fbfaf7"/>
+<text x="24" y="26" font-size="15" font-weight="600" fill="#222">Cross-cluster citation coupling (INSPIRE)</text>
+<circle cx="360.0" cy="150.0" r="15.9" fill="#2f6f9f" opacity="0.85"/>
+<text x="360.0" y="124.0" font-size="10" fill="#333" text-anchor="start">科学工作流智能体 (87)</text>
+<circle cx="508.5" cy="211.5" r="15.8" fill="#c25e4c" opacity="0.85"/>
+<text x="526.9" y="193.1" font-size="10" fill="#333" text-anchor="start">文献理解与科研写作 (86)</text>
+<circle cx="570.0" cy="360.0" r="14.7" fill="#5b8c5a" opacity="0.85"/>
+<text x="596.0" y="360.0" font-size="10" fill="#333" text-anchor="start">科学基准与能力评测 (75)</text>
+<circle cx="508.5" cy="508.5" r="13.1" fill="#8a6bbf" opacity="0.85"/>
+<text x="526.9" y="526.9" font-size="10" fill="#333" text-anchor="start">化学与材料 LLM (59)</text>
+<circle cx="360.0" cy="570.0" r="13.1" fill="#c99a31" opacity="0.85"/>
+<text x="360.0" y="596.0" font-size="10" fill="#333" text-anchor="start">推理与因果发现 (59)</text>
+<circle cx="211.5" cy="508.5" r="10.1" fill="#3f9c9c" opacity="0.85"/>
+<text x="193.1" y="526.9" font-size="10" fill="#333" text-anchor="end">验证与定理证明 (35)</text>
+<circle cx="150.0" cy="360.0" r="9.8" fill="#b5637f" opacity="0.85"/>
+<text x="124.0" y="360.0" font-size="10" fill="#333" text-anchor="end">假设生成与自动发现 (33)</text>
+<circle cx="211.5" cy="211.5" r="7.8" fill="#6f7f9c" opacity="0.85"/>
+<text x="193.1" y="193.1" font-size="10" fill="#333" text-anchor="end">领域模型微调与预训练 (21)</text>
+<text x="360" y="698" font-size="10" fill="#7a7469" text-anchor="middle">Edges: the four topic-adjacent clusters with the fewest cross-citations; node radius = papers.</text>
+</svg>

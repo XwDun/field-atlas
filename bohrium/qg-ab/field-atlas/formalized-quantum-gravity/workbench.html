@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Field Atlas · 交互式领域工作台</title>
+<style>:root {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --panel-soft: #f8fafc;
+  --ink: #172033;
+  --muted: #667085;
+  --faint: #98a2b3;
+  --line: #e4e9f0;
+  --accent: #3157d5;
+  --accent-soft: #edf2ff;
+  --accent-ink: #2748b8;
+  --good: #138a64;
+  --warn: #b25c09;
+  --shadow: 0 8px 30px rgba(25, 38, 70, .08);
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #11151d;
+    --panel: #181e28;
+    --panel-soft: #1d2430;
+    --ink: #e7ecf4;
+    --muted: #a4afbf;
+    --faint: #748094;
+    --line: #2b3443;
+    --accent: #8ba7ff;
+    --accent-soft: #253454;
+    --accent-ink: #b7c9ff;
+    --good: #58caa4;
+    --warn: #e7ad65;
+    --shadow: 0 8px 30px rgba(0, 0, 0, .25);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font-size: 13px; }
+button, input, textarea { font: inherit; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.boot { padding: 40px; color: var(--muted); }
+.workbench { height: 100vh; display: grid; grid-template-rows: 64px minmax(0, 1fr); }
+.topbar { display: flex; align-items: center; gap: 18px; padding: 0 22px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 225px; }
+.brand-mark { width: 31px; height: 31px; border-radius: 9px; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 750; font-size: 15px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.brand-title { font-weight: 680; font-size: 15px; letter-spacing: .01em; }
+.brand-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.corpus-title { min-width: 0; flex: 1; }
+.corpus-title strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.corpus-title span { display: block; color: var(--muted); margin-top: 3px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-stats { display: flex; gap: 7px; flex-shrink: 0; }
+.stat-chip { background: var(--panel-soft); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--muted); white-space: nowrap; }
+.stat-chip b { color: var(--ink); font-family: var(--mono); margin-right: 4px; }
+.layout { min-height: 0; display: grid; grid-template-columns: 248px minmax(320px, 1fr) 350px; }
+.sidebar, .inspector { min-height: 0; background: var(--panel); display: flex; flex-direction: column; }
+.sidebar { border-right: 1px solid var(--line); }
+.inspector { border-left: 1px solid var(--line); }
+.pane-head { padding: 17px 16px 12px; flex-shrink: 0; }
+.eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: var(--faint); font-weight: 700; }
+.pane-title { font-size: 14px; font-weight: 650; margin-top: 5px; }
+.search-wrap { position: relative; margin-top: 12px; }
+.search-wrap:before { content: "⌕"; position: absolute; left: 10px; top: 6px; color: var(--faint); font-size: 18px; }
+.search { width: 100%; border: 1px solid var(--line); background: var(--panel-soft); color: var(--ink); border-radius: 8px; padding: 8px 10px 8px 30px; }
+.search::placeholder { color: var(--faint); }
+.direction-list { overflow: auto; padding: 0 9px 16px; min-height: 0; }
+.direction-group { color: var(--faint); font-size: 10px; padding: 13px 8px 5px; text-transform: uppercase; letter-spacing: .06em; }
+.direction-item { width: 100%; border: 0; background: transparent; text-align: left; border-radius: 8px; padding: 9px 9px; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; margin: 2px 0; }
+.direction-item:hover { background: var(--panel-soft); }
+.direction-item.active { background: var(--accent-soft); color: var(--accent-ink); }
+.direction-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.direction-count { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+.direction-keywords { grid-column: 1 / -1; color: var(--faint); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.direction-item.active .direction-count, .direction-item.active .direction-keywords { color: var(--accent-ink); opacity: .8; }
+.canvas-pane { min-width: 0; min-height: 0; display: grid; grid-template-rows: 48px minmax(0, 1fr) 30px; position: relative; }
+.canvas-toolbar { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.toolbar-label { color: var(--muted); margin-right: auto; padding-left: 3px; }
+.tool-btn { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; min-width: 30px; height: 30px; padding: 0 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.tool-btn:hover { background: var(--panel-soft); border-color: var(--faint); }
+.tool-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.tool-sep { height: 19px; width: 1px; background: var(--line); margin: 0 3px; }
+.tree-viewport { min-height: 0; min-width: 0; position: relative; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(var(--line) .7px, transparent .7px); background-size: 18px 18px; }
+.tree-svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; touch-action: none; }
+.tree-svg.panning { cursor: grabbing; }
+.tree-edge { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.tree-edge.active { stroke: var(--accent); stroke-width: 2; opacity: .8; }
+.tree-node { cursor: pointer; }
+.node-card { fill: var(--panel); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 3px rgba(28, 39, 63, .06)); }
+.tree-node:hover .node-card { stroke: var(--accent); }
+.tree-node.selected .node-card { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 4px 8px rgba(49,87,213,.16)); }
+.node-band { fill: var(--node-color, var(--accent)); }
+.node-title { fill: var(--ink); font-size: 12px; font-weight: 620; pointer-events: none; }
+.node-meta { fill: var(--muted); font-size: 10px; font-family: var(--mono); pointer-events: none; }
+.node-id { fill: var(--faint); font-size: 9px; font-family: var(--mono); pointer-events: none; }
+.node-toggle { fill: var(--panel-soft); stroke: var(--line); }
+.node-toggle-text { fill: var(--muted); font: 12px var(--mono); pointer-events: none; }
+.canvas-status { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 10px; }
+.canvas-status span:last-child { margin-left: auto; font-family: var(--mono); }
+.inspector-head { padding: 19px 18px 13px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.inspector-id { font-family: var(--mono); color: var(--accent); font-size: 11px; }
+.inspector-title { font-size: 17px; line-height: 1.4; font-weight: 680; margin: 6px 0 8px; }
+.metric-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.metric { padding: 4px 7px; border-radius: 5px; background: var(--panel-soft); border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.metric b { color: var(--ink); font-family: var(--mono); }
+.metric.up b { color: var(--good); }
+.metric.down b { color: var(--warn); }
+.tabs { display: flex; padding: 10px 13px 0; gap: 3px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.tab { border: 0; background: none; color: var(--muted); padding: 8px 8px 10px; cursor: pointer; border-bottom: 2px solid transparent; font-size: 12px; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 620; }
+.inspector-body { overflow: auto; padding: 16px 18px 28px; line-height: 1.65; min-height: 0; }
+.section { margin-bottom: 21px; }
+.section-title { font-size: 11px; color: var(--faint); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 8px; }
+.summary { margin: 0; color: var(--ink); }
+.keyword-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.keyword { border-radius: 5px; padding: 3px 7px; background: var(--accent-soft); color: var(--accent-ink); font: 10px var(--mono); }
+.signal { padding: 9px 10px; background: var(--panel-soft); border-left: 3px solid var(--warn); border-radius: 4px; color: var(--muted); font-size: 11px; margin: 6px 0; }
+.problem { display: grid; grid-template-columns: 22px 1fr; gap: 7px; margin: 0 0 13px; }
+.problem-no { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font: 10px var(--mono); margin-top: 2px; }
+.problem p { margin: 0; }
+.cross-card { border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; margin-bottom: 9px; background: var(--panel-soft); }
+.cross-domain { color: var(--accent); font-weight: 650; margin-bottom: 4px; }
+.cross-card p { margin: 0; color: var(--muted); }
+.evidence { margin-top: 7px; font: 10px var(--mono); color: var(--faint); overflow-wrap: anywhere; }
+.confidence { display: inline-block; font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 20px; padding: 3px 8px; }
+.paper-card { display: block; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); padding: 11px 0; }
+.paper-card:hover .paper-title { color: var(--accent); }
+.paper-title { font-weight: 590; line-height: 1.45; }
+.paper-meta { margin-top: 5px; color: var(--faint); font: 10px var(--mono); }
+.empty { color: var(--muted); padding: 20px 4px; line-height: 1.7; }
+.path-line { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.load-screen { height: 100vh; display: grid; place-items: center; padding: 24px; }
+.load-card { width: min(680px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 30px; }
+.load-card h1 { margin: 10px 0 8px; font-size: 23px; }
+.load-card p { color: var(--muted); line-height: 1.65; }
+.load-row { display: flex; gap: 8px; margin-top: 18px; }
+.load-input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--panel-soft); color: var(--ink); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11px; }
+.load-button { border: 0; background: var(--accent); color: white; border-radius: 8px; padding: 10px 17px; cursor: pointer; }
+.load-error { color: var(--warn); margin-top: 12px; white-space: pre-wrap; }
+.load-note { font-size: 11px; color: var(--faint); margin-top: 17px; }
+.load-actions { display: flex; margin-top: 20px; }
+.load-actions .load-button { width: 100%; }
+.load-button.secondary { background: var(--panel-soft); color: var(--ink); border: 1px solid var(--line); }
+.load-divider { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 11px; margin: 22px 0 0; }
+.load-divider:before, .load-divider:after { content: ""; height: 1px; background: var(--line); flex: 1; }
+.build-dialog { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); width: min(720px, calc(100vw - 42px)); max-height: calc(100vh - 44px); box-shadow: 0 24px 90px rgba(18, 30, 58, .25); overflow: auto; }
+.build-dialog::backdrop { background: rgba(15, 23, 42, .46); backdrop-filter: blur(2px); }
+.build-card { padding: 25px 28px; }
+.build-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.build-head h2 { margin: 5px 0 0; font-size: 22px; }
+.dialog-close { width: 30px; height: 30px; border: 0; background: transparent; color: var(--muted); border-radius: 7px; font-size: 24px; line-height: 1; cursor: pointer; }
+.dialog-close:hover { background: var(--panel-soft); }
+.build-intro { color: var(--muted); line-height: 1.6; margin: 10px 0 20px; }
+.field-label { display: grid; gap: 7px; color: var(--ink); font-weight: 600; font-size: 12px; margin: 13px 0; }
+.field-label > span { color: var(--faint); font-weight: 400; font-size: 11px; margin-left: 5px; }
+.field-input, .field-textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: var(--ink); padding: 9px 11px; font-weight: 400; }
+.field-textarea { min-height: 82px; resize: vertical; line-height: 1.6; font-family: var(--mono); font-size: 11px; }
+.mono { font-family: var(--mono); font-size: 11px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.check-label { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: 15px 0; font-size: 12px; }
+.check-label input { accent-color: var(--accent); }
+.build-status { border: 1px solid var(--line); background: var(--panel-soft); border-radius: 10px; padding: 13px 14px; margin-top: 17px; }
+.build-status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.build-stage { color: var(--accent); font-weight: 680; }
+.build-elapsed { color: var(--faint); font: 11px var(--mono); }
+.build-detail { color: var(--muted); margin-top: 7px; line-height: 1.5; }
+.build-error { color: var(--warn); margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.build-status[data-state="done"] .build-stage { color: var(--good); }
+.build-status[data-state="error"] .build-stage { color: var(--warn); }
+.build-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.build-actions .load-button { margin-left: auto; }
+.build-note { color: var(--faint); font-size: 10px; flex: 1; }
+@media (max-width: 620px) { .field-grid { grid-template-columns: 1fr; } .build-card { padding: 20px; } .build-note { display: none; } }
+.toast { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: var(--ink); color: var(--panel); padding: 8px 13px; border-radius: 8px; box-shadow: var(--shadow); z-index: 10; font-size: 12px; }
+@media (max-width: 1120px) {
+  .layout { grid-template-columns: 210px minmax(280px, 1fr) 300px; }
+  .top-stats .stat-chip:nth-child(3) { display: none; }
+  .brand { min-width: 190px; }
+}
+@media (max-width: 850px) {
+  .layout { grid-template-columns: minmax(260px, 1fr) 285px; }
+  .sidebar { display: none; }
+  .brand-sub, .corpus-title span, .top-stats { display: none; }
+  .brand { min-width: auto; }
+  .canvas-toolbar .toolbar-label { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot">正在装载 Field Atlas…</div></div>
+<script>window.__FIELD_ATLAS_DATA__={"schema":"field-atlas/workbench/1","root":"C:\\Users\\phrixa\\Desktop\\第四期\\科研-2\\bohrium\\qg-ab\\field-atlas\\formalized-quantum-gravity","manifest":{"schema":"field-atlas/1","field":"formalized quantum gravity","slug":"formalized-quantum-gravity","root":"C:\\Users\\phrixa\\Desktop\\第四期\\科研-2\\bohrium\\qg-ab\\field-atlas\\formalized-quantum-gravity","createdAt":"2026-12-08","corpus":{"field":"formalized quantum gravity","query":"((abs:\"quantum gravity\" OR ti:\"quantum gravity\")) AND ((abs:\"formalization\" OR ti:\"formalization\") OR (abs:\"formalisation\" OR ti:\"formalisation\") OR (abs:\"formalized\" OR ti:\"formalized\") OR (abs:\"formalised\" OR ti:\"formalised\") OR (abs:\"formal verification\" OR ti:\"formal verification\") OR (abs:\"proof assistant\" OR ti:\"proof assistant\") OR (abs:\"automated theorem proving\" OR ti:\"automated theorem proving\") OR (abs:\"Lean\" OR ti:\"Lean\") OR (abs:\"Coq\" OR ti:\"Coq\") OR (abs:\"Isabelle\" OR ti:\"Isabelle\")) AND submittedDate:[202101010000 TO 202612082359]","concepts":["quantum gravity","formalization|formalisation|formalized|formalised|formal verification|proof assistant|automated theorem proving|Lean|Coq|Isabelle"],"categories":[],"from":"2021-01-01","to":"2026-12-08","requestedMax":300,"retrieved":286,"arxivTotal":286,"inspireMatched":285,"citationEdges":121,"fetchedAt":"2026-12-08T15:22:03.974Z","offline":true,"requests":{"arxiv":3,"inspire":20}},"tree":{"rootId":"n000","nodes":15,"leaves":11,"maxDepth":2,"topK":3,"seed":20261203},"analysis":{"citationEdges":121,"crossClusterEdges":41,"citationCoverage":0.997,"citationLayer":"inspire","gaps":[{"kind":"boundary","a":"n008","b":"n009","score":0.494,"detail":"topic cosine 0.57; only 1/24 papers of the smaller side cite across"},{"kind":"boundary","a":"n004","b":"n005","score":0.471,"detail":"topic cosine 0.47; only 0/29 papers of the smaller side cite across"},{"kind":"boundary","a":"n003","b":"n004","score":0.441,"detail":"topic cosine 0.5; only 1/29 papers of the smaller side cite across"},{"kind":"boundary","a":"n002","b":"n012","score":0.415,"detail":"topic cosine 0.41; only 0/28 papers of the smaller side cite across"},{"kind":"rising","a":"n010","score":0.857,"detail":"\"general\" used in 4 recent vs 1 earlier papers of this node"},{"kind":"rising","a":"n013","score":0.574,"detail":"\"framework\" used in 6 recent vs 3 earlier papers of this node"},{"kind":"rising","a":"n003","score":0.55,"detail":"\"dimensional\" used in 6 recent vs 1 earlier papers of this node"},{"kind":"rising","a":"n004","score":0.532,"detail":"\"symmetry\" used in 5 recent vs 4 earlier papers of this node"}]},"labels":{"applied":14,"total":14,"updatedAt":"2026-12-08T15:22:05.016Z"},"files":{"corpus":"corpus.jsonl","tree":"tree.json","wiki":"wiki/index.md","figures":"wiki/figures/tree.svg","log":"run.log","review":"review.md","db":"atlas.db","directions":"directions.json","workbench":"workbench.html"},"timings":{"crawlMs":297,"enrichMs":143,"vectorizeMs":38,"clusterMs":324,"analyzeMs":68,"renderMs":294,"totalMs":1164,"httpRequests":0,"httpCached":23,"peakInFlight":0}},"tree":[{"id":"n000","parent":null,"depth":0,"name":"formalized quantum gravity","keywords":["gravity","quantum","formalism","theory","field","model","space"],"keywordScores":[0.6931,0.6925,0.661,0.5963,0.5447,0.4827,0.4658],"summary":"","papers":["2101.06272","2104.05756","2104.08875","2105.01100","2105.02304","2105.03751","2105.06454","2105.07042","2106.14188","2107.01071","2107.06693","2107.10240","2108.07023","2108.10887","2108.11392","2108.13917","2109.07450","2109.09814","2109.10214","2109.15259","2110.07694","2110.08641","2110.08715","2110.13824","2110.14736","2110.15166","2111.03114","2111.03460","2111.03467","2111.13575","2111.14471","2112.00046","2112.00576","2112.01429","2112.02118","2112.05788","2112.06758","2112.12861","2112.13933","2112.14859","2201.02087","2202.03368","2202.08298","2202.13907","2203.04817","2203.05387","2203.05398","2204.00307","2204.00418","2204.01718","2204.11200","2205.00198","2205.01799","2205.05079","2205.09893","2205.12272","2205.13352","2205.13558","2206.00458","2206.02259","2207.00021","2207.00342","2207.02689","2208.06043","2208.08945","2208.09041","2208.10268","2209.00960","2209.04159","2209.14533","2210.05820","2210.06141","2210.10510","2210.12713","2211.15344","2212.00589","2212.06749","2212.06774","2212.07800","2212.08270","2212.12999","2212.13077","2212.13961","2302.04275","2302.07903","2302.08998","2302.13418","2302.13651","2303.00117","2303.16316","2304.00268","2304.02668","2304.08512","2304.10396","2304.10865","2305.01803","2305.16009","2305.16940","2305.18902","2306.17591","2307.09353","2307.09632","2307.10345","2307.12357","2308.03926","2308.12979","2309.09391","2309.09541","2310.02290","2310.17358","2311.01952","2311.02033","2312.02399","2312.05202","2401.07307","2401.09399","2401.13900","2402.07984","2402.08555","2402.17844","2402.18536","2402.19459","2403.01837","2403.04056","2403.08696","2403.10741","2403.16893","2404.03748","2404.07723","2404.12248","2404.18220","2405.00114","2405.08192","2405.08895","2405.14692","2406.15512","2407.02023","2407.03432","2407.05074","2407.10271","2407.12313","2407.13235","2407.16039","2407.16538","2408.02578","2408.03363","2408.08229","2408.10990","2408.11078","2408.14391","2409.12003","2409.13808","2409.14437","2410.00227","2410.03698","2410.10903","2410.15106","2410.18044","2411.01427","2411.02885","2411.05578","2411.06271","2411.08865","2411.11130","2411.12158","2411.13910","2411.15083","2412.01368","2412.04428","2412.05997","2412.07847","2412.09682","2412.12299","2412.21007","2501.03310","2501.05077","2501.14352","2501.16323","2502.05829","2502.07696","2502.08816","2502.09272","2502.12419","2502.21234","2503.05059","2503.13061","2503.17280","2504.01809","2504.16225","2504.18821","2505.03011","2505.03305","2505.11773","2505.15941","2505.19632","2505.20390","2506.08165","2506.09119","2506.13091","2506.14886","2506.15291","2506.17722","2507.07195","2507.08774","2507.11652","2507.11713","2507.12696","2507.14131","2507.14296","2507.15795","2507.16800","2507.20313","2507.22950","2508.02883","2508.05897","2508.06725","2508.09679","2508.11172","2509.13689","2509.17856","2509.22129","2509.22833","2510.17513","2510.20405","2510.25843","2510.26922","2510.26926","2511.04613","2511.05417","2511.06012","2511.11726","2511.14869","2511.15760","2511.20759","2512.07929","2512.07963","2512.10519","2512.13531","2601.07382","2601.18967","2601.20353","2602.04885","2602.06543","2602.13387","2602.16219","2602.16782","2603.10082","2603.21941","2603.25292","2603.27180","2604.02052","2604.11396","2604.17272","2604.19280","2605.05239","2605.06093","2605.17935","2605.18952","2605.18977","2605.29159","2606.15224","2606.17587","2606.17964","2606.20943","2606.22187","2606.25072","2606.29307","2606.29819","2607.14130","2607.19958","2607.23776","2607.24277","2607.25513","2608.07568","2608.09858","2608.16532","2608.17670","2608.24002","2609.03001","2609.10570","2609.11010","2610.14354","2610.40791","2611.04704","2611.16823","2611.18827"],"children":["n001","n007","n011"],"representatives":[],"risingTerms":[],"stats":{"size":286,"share":1,"years":[{"year":2021,"count":40},{"year":2022,"count":43},{"year":2023,"count":31},{"year":2024,"count":60},{"year":2025,"count":64},{"year":2026,"count":48}],"growth":0.175,"meanAge":2.77,"meanCitations":12.6,"citationMedian":5,"meanInternalCitations":0.42,"silhouette":0.0096,"cohesion":0.207},"label":{"name":"formalized quantum gravity","summary":"该根节点覆盖2021—2026年形式化量子引力研究，共286篇论文，围绕引力与量子理论的形式体系、时空模型和场论构造展开。其下分为量子引力形式体系与黑洞视界两大支，前者再细分为边界CFT、宇宙学微扰、非交换几何、BRST共形对称和圈量子引力自旋网络等方向。"}},{"id":"n001","parent":"n000","depth":1,"name":"quantum · gravity · formalism","keywords":["quantum","gravity","formalism","theory","space","field","one"],"keywordScores":[0.6949,0.6931,0.635,0.6192,0.5792,0.545,0.5097],"summary":"","papers":["2104.08875","2105.06454","2106.14188","2107.01071","2110.15166","2111.03114","2111.03467","2112.00046","2112.05788","2112.06758","2112.12861","2112.13933","2112.14859","2204.00307","2205.09893","2205.13352","2206.02259","2207.00342","2210.06141","2210.10510","2212.00589","2212.12999","2212.13077","2212.13961","2302.07903","2304.00268","2304.02668","2305.16940","2311.01952","2402.07984","2404.03748","2405.00114","2407.16039","2410.00227","2411.01427","2411.02885","2411.08865","2411.12158","2412.01368","2412.04428","2412.07847","2412.12299","2505.15941","2506.14886","2507.12696","2508.11172","2509.17856","2510.26922","2511.05417","2511.06012","2512.10519","2602.13387","2603.10082","2607.24277","2608.24002","2609.03001","2611.04704","2108.10887","2109.15259","2111.03460","2203.05398","2204.00418","2205.12272","2208.06043","2208.08945","2211.15344","2212.07800","2303.00117","2403.01837","2403.08696","2403.16893","2405.14692","2406.15512","2407.02023","2407.13235","2408.03363","2408.08229","2408.11078","2410.18044","2501.14352","2502.07696","2502.09272","2502.21234","2504.16225","2505.03305","2505.19632","2505.20390","2510.26926","2512.07929","2604.17272","2605.29159","2606.17587","2606.20943","2101.06272","2108.11392","2110.07694","2111.14471","2112.02118","2202.08298","2203.04817","2204.11200","2205.05079","2205.13558","2208.09041","2209.04159","2209.14533","2210.05820","2212.08270","2302.04275","2303.16316","2304.08512","2305.01803","2308.12979","2309.09391","2310.17358","2401.07307","2401.09399","2401.13900","2402.08555","2402.18536","2403.04056","2404.18220","2407.10271","2407.16538","2409.13808","2411.15083","2412.21007","2501.03310","2501.16323","2503.05059","2506.09119","2506.17722","2507.07195","2507.11652","2507.14296","2508.09679","2509.22833","2512.07963","2601.07382","2604.02052","2605.18952","2606.17964","2606.25072","2608.07568","2608.09858","2611.16823","2611.18827"],"children":["n002","n003","n004","n005","n006"],"representatives":["2408.11078","2212.13077","2412.07847"],"risingTerms":[{"term":"dimensional","score":0.245,"recent":18,"earlier":12},{"term":"framework","score":0.184,"recent":15,"earlier":12},{"term":"integral","score":0.173,"recent":13,"earlier":9},{"term":"state","score":0.163,"recent":19,"earlier":22},{"term":"gravitational","score":0.153,"recent":15,"earlier":15},{"term":"property","score":0.153,"recent":11,"earlier":7}],"stats":{"size":147,"share":0.514,"years":[{"year":2021,"count":21},{"year":2022,"count":28},{"year":2023,"count":13},{"year":2024,"count":36},{"year":2025,"count":30},{"year":2026,"count":19}],"growth":0,"meanAge":2.94,"meanCitations":14.4,"citationMedian":6,"meanInternalCitations":0.42,"silhouette":0.0052,"cohesion":0.219},"label":{"name":"量子引力形式体系","summary":"该节点聚焦量子引力的形式体系与理论构造，论文147篇，关键词集中在量子、引力、形式化、时空与场。代表工作涉及最小群表示下的纠缠与Berry相位、微扰量子引力宇宙学以及群场论的Hilbert空间表述。","note":"子节点分别研究边界CFT/全息、宇宙学微扰、非交换几何、Weyl共形BRST量子化和自旋网络，方法差异明显。"}},{"id":"n002","parent":"n001","depth":2,"name":"boundary · cft · theory","keywords":["boundary","cft","theory","quantum","gravity","partition","conformal"],"keywordScores":[0.8834,0.8504,0.706,0.6949,0.6931,0.6241,0.5971],"summary":"","papers":["2111.03467","2112.06758","2112.13933","2112.14859","2210.10510","2212.00589","2212.12999","2304.02668","2311.01952","2404.03748","2411.02885","2412.01368","2412.12299","2505.15941","2506.14886","2507.12696","2511.05417","2512.10519","2608.24002","2611.04704","2108.10887","2407.13235","2410.18044","2504.16225","2510.26926","2606.20943","2202.08298","2401.13900","2409.13808","2412.21007","2501.03310","2507.07195","2507.11652","2507.14296","2512.07963","2601.07382","2608.07568","2608.09858"],"children":[],"representatives":["2507.12696","2404.03748","2601.07382"],"risingTerms":[{"term":"framework","score":0.289,"recent":7,"earlier":2},{"term":"perturbative","score":0.283,"recent":6,"earlier":1},{"term":"spacetime","score":0.283,"recent":6,"earlier":1},{"term":"geometry","score":0.278,"recent":5,"earlier":0},{"term":"state","score":0.244,"recent":8,"earlier":4},{"term":"amplitude","score":0.233,"recent":6,"earlier":2}],"stats":{"size":38,"share":0.1329,"years":[{"year":2021,"count":5},{"year":2022,"count":4},{"year":2023,"count":2},{"year":2024,"count":9},{"year":2025,"count":12},{"year":2026,"count":6}],"growth":0.421,"meanAge":2.53,"meanCitations":12.9,"citationMedian":6,"meanInternalCitations":0.26,"silhouette":-0.0026,"cohesion":0.265},"label":{"name":"边界CFT与全息对偶","summary":"该节点研究边界共形场论与量子引力路径积分的对应，38篇论文。代表工作包括在AdS3中用广义四面体三角化计算固定边界条件的引力路径积分，并联系Virasoro TQFT与Conformal Turaev-Viro理论；还计算Liouville/JT引力的圆盘配分函数及超空间世界线表述下的全息约化。"}},{"id":"n003","parent":"n001","depth":2,"name":"cosmology · perturbative · formalism","keywords":["cosmology","perturbative","formalism","construction","quantum","gravity","space"],"keywordScores":[0.7563,0.7473,0.7001,0.6975,0.6949,0.6931,0.6409],"summary":"","papers":["2104.08875","2112.05788","2205.13352","2212.13077","2212.13961","2302.07903","2305.16940","2402.07984","2411.08865","2411.12158","2602.13387","2603.10082","2607.24277","2109.15259","2203.05398","2208.08945","2212.07800","2303.00117","2408.08229","2502.09272","2505.03305","2505.20390","2512.07929","2205.13558","2210.05820","2212.08270","2404.18220","2501.16323","2508.09679","2509.22833"],"children":[],"representatives":["2212.13077","2602.13387","2212.07800"],"risingTerms":[{"term":"dimensional","score":0.55,"recent":6,"earlier":1},{"term":"develop","score":0.35,"recent":4,"earlier":1},{"term":"gravitational","score":0.35,"recent":5,"earlier":3},{"term":"integral","score":0.35,"recent":5,"earlier":3},{"term":"one","score":0.35,"recent":5,"earlier":3},{"term":"path","score":0.35,"recent":5,"earlier":3}],"stats":{"size":30,"share":0.1049,"years":[{"year":2021,"count":3},{"year":2022,"count":9},{"year":2023,"count":3},{"year":2024,"count":5},{"year":2025,"count":7},{"year":2026,"count":3}],"growth":0,"meanAge":3.07,"meanCitations":14.5,"citationMedian":9.5,"meanInternalCitations":0.53,"silhouette":0.0015,"cohesion":0.284},"label":{"name":"宇宙学微扰与有效量子引力","summary":"该节点关注量子引力在早期宇宙与宇宙学微扰中的应用，30篇论文。代表工作讨论非最小Higgs暴胀与无边界量子态的初始条件、闭宇宙一维Hilbert空间中通过观测条件恢复半经典预言，以及局域协变有效量子引力对CMB的检验。"}},{"id":"n004","parent":"n001","depth":2,"name":"model · noncommutative · space","keywords":["model","noncommutative","space","geometry","coordinate","quantum","gravity"],"keywordScores":[0.9067,0.8861,0.8051,0.7813,0.728,0.6949,0.6931],"summary":"","papers":["2112.12861","2205.09893","2206.02259","2407.16039","2411.01427","2412.07847","2508.11172","2111.03460","2208.06043","2211.15344","2403.16893","2406.15512","2407.02023","2501.14352","2505.19632","2604.17272","2606.17587","2101.06272","2108.11392","2203.04817","2205.05079","2209.04159","2302.04275","2304.08512","2309.09391","2401.07307","2402.18536","2605.18952","2606.17964"],"children":[],"representatives":["2206.02259","2407.02023","2402.18536"],"risingTerms":[{"term":"symmetry","score":0.532,"recent":5,"earlier":4},{"term":"breaking","score":0.429,"recent":3,"earlier":0},{"term":"non","score":0.39,"recent":4,"earlier":4},{"term":"deformation","score":0.383,"recent":3,"earlier":1},{"term":"rather","score":0.383,"recent":3,"earlier":1},{"term":"dimensional","score":0.247,"recent":3,"earlier":4}],"stats":{"size":29,"share":0.1014,"years":[{"year":2021,"count":4},{"year":2022,"count":7},{"year":2023,"count":3},{"year":2024,"count":8},{"year":2025,"count":3},{"year":2026,"count":4}],"growth":-0.276,"meanAge":3.12,"meanCitations":9.3,"citationMedian":5,"meanInternalCitations":0.28,"silhouette":0.0018,"cohesion":0.283},"label":{"name":"非交换几何量子引力模型","summary":"该节点以非交换几何和量子Riemannian几何构造量子引力模型，29篇论文。代表工作涉及有限离散空间与模糊球上的量子Levi-Civita联络、κ-Minkowski上的场论与规范理论以及UV/IR混合，并讨论量子群启发的时空非对易性。"}},{"id":"n005","parent":"n001","depth":2,"name":"correlator · condition · symmetry","keywords":["correlator","condition","symmetry","graviton","group","gravitational","asymptotic"],"keywordScores":[0.9942,0.842,0.8328,0.8104,0.7813,0.7797,0.7712],"summary":"","papers":["2107.01071","2112.00046","2207.00342","2405.00114","2410.00227","2412.04428","2509.17856","2609.03001","2205.12272","2403.01837","2403.08696","2408.03363","2605.29159","2112.02118","2204.11200","2208.09041","2209.14533","2303.16316","2305.01803","2308.12979","2310.17358","2402.08555","2403.04056","2407.16538","2503.05059","2506.09119","2604.02052","2611.16823","2611.18827"],"children":[],"representatives":["2204.11200","2403.04056","2209.14533"],"risingTerms":[{"term":"finite","score":0.482,"recent":5,"earlier":3},{"term":"asymptotic","score":0.435,"recent":5,"earlier":4},{"term":"admit","score":0.405,"recent":4,"earlier":2},{"term":"described","score":0.405,"recent":4,"earlier":2},{"term":"decay","score":0.375,"recent":3,"earlier":0},{"term":"bms","score":0.327,"recent":3,"earlier":1}],"stats":{"size":29,"share":0.1014,"years":[{"year":2021,"count":3},{"year":2022,"count":5},{"year":2023,"count":4},{"year":2024,"count":9},{"year":2025,"count":3},{"year":2026,"count":5}],"growth":-0.172,"meanAge":2.84,"meanCitations":26.2,"citationMedian":11,"meanInternalCitations":0.48,"silhouette":0.016,"cohesion":0.307},"label":{"name":"Weyl共形引力的BRST量子化","summary":"该节点研究Weyl不变标量-张量引力和Weyl共形引力的BRST量子化，29篇论文。代表工作采用扩展de Donder规范与标量规范，发现Poincaré型IOSp(10|10)整体对称性，并论证引力共形对称自发破缺后引力子与膨胀子作为无质量Nambu-Goldstone玻色子，同时检验S矩阵幺正性。"}},{"id":"n006","parent":"n001","depth":2,"name":"network · spin · loop","keywords":["network","spin","loop","lqg","state","language","entanglement"],"keywordScores":[1.4281,1.065,0.9401,0.8959,0.7815,0.7741,0.754],"summary":"","papers":["2105.06454","2106.14188","2110.15166","2111.03114","2204.00307","2210.06141","2304.00268","2510.26922","2511.06012","2204.00418","2405.14692","2408.11078","2502.07696","2502.21234","2110.07694","2111.14471","2401.09399","2407.10271","2411.15083","2506.17722","2606.25072"],"children":[],"representatives":["2111.03114","2510.26922","2105.06454"],"risingTerms":[{"term":"derive","score":0.5,"recent":3,"earlier":0},{"term":"space","score":0.467,"recent":4,"earlier":3},{"term":"area","score":0.367,"recent":3,"earlier":2},{"term":"definition","score":0.367,"recent":3,"earlier":2},{"term":"property","score":0.367,"recent":3,"earlier":2},{"term":"spacetime","score":0.367,"recent":3,"earlier":2}],"stats":{"size":21,"share":0.0734,"years":[{"year":2021,"count":6},{"year":2022,"count":3},{"year":2023,"count":1},{"year":2024,"count":5},{"year":2025,"count":5},{"year":2026,"count":1}],"growth":-0.143,"meanAge":3.36,"meanCitations":7.6,"citationMedian":4,"meanInternalCitations":0.67,"silhouette":0.0145,"cohesion":0.32},"label":{"name":"圈量子引力自旋网络","summary":"该节点围绕圈量子引力与群场论中的自旋网络、纠缠和全息映射展开，21篇论文。代表工作将自旋网络写入ZXH图语言以计算SU(2)符号，用von Neumann代数定义规范不变区域的纠缠熵并导出面积律，还在张量群场论中构造体/边界等距映射。","note":"簇内方法包括ZX图演算、von Neumann代数熵与张量网络全息映射，异质性明显。"}},{"id":"n007","parent":"n000","depth":1,"name":"black · hole · horizon","keywords":["black","hole","horizon","entropy","effect","formalism","gravity"],"keywordScores":[0.9541,0.9541,0.8047,0.7293,0.71,0.6991,0.6931],"summary":"","papers":["2105.03751","2107.06693","2107.10240","2108.07023","2109.07450","2109.09814","2109.10214","2110.14736","2111.13575","2209.00960","2304.10396","2305.16009","2307.10345","2307.12357","2312.02399","2408.02578","2408.10990","2409.14437","2410.15106","2411.06271","2412.09682","2502.08816","2503.17280","2504.18821","2505.03011","2506.13091","2507.15795","2507.22950","2508.06725","2509.13689","2509.22129","2510.20405","2511.04613","2511.11726","2511.15760","2511.20759","2512.13531","2601.18967","2601.20353","2602.06543","2603.25292","2604.11396","2604.19280","2606.29307","2606.29819","2607.14130","2607.23776","2607.25513","2608.17670","2609.11010","2610.14354","2112.01429","2201.02087","2202.13907","2205.01799","2206.00458","2208.10268","2212.06749","2302.08998","2305.18902","2408.14391","2410.03698","2411.11130","2411.13910","2502.12419","2503.13061","2504.01809","2506.08165","2507.08774","2507.16800","2508.02883","2510.25843","2511.14869","2602.16219","2602.16782","2603.21941","2603.27180","2605.18977","2606.22187"],"children":["n008","n009","n010"],"representatives":["2607.23776","2508.06725","2209.00960"],"risingTerms":[{"term":"framework","score":0.298,"recent":24,"earlier":8},{"term":"gravitational","score":0.261,"recent":21,"earlier":7},{"term":"derive","score":0.26,"recent":17,"earlier":4},{"term":"horizon","score":0.239,"recent":20,"earlier":7},{"term":"black","score":0.21,"recent":28,"earlier":14},{"term":"hole","score":0.21,"recent":28,"earlier":14}],"stats":{"size":79,"share":0.2762,"years":[{"year":2021,"count":10},{"year":2022,"count":7},{"year":2023,"count":7},{"year":2024,"count":10},{"year":2025,"count":25},{"year":2026,"count":20}],"growth":0.709,"meanAge":2.32,"meanCitations":8.9,"citationMedian":5,"meanInternalCitations":0.23,"silhouette":0.0148,"cohesion":0.267},"label":{"name":"黑洞视界与量子修正","summary":"该节点研究黑洞视界、热力学与量子引力修正，79篇论文。代表工作包括弯曲动量空间导致的BTZ黑洞质量、视界半径、Hawking温度与Bekenstein-Hawking熵的有限Planck尺度修正，ModMax黑洞在GUP与等离子体环境下的热与光学特征，以及rainbow引力中quintessence包围Schwarzschild黑洞的热力学稳定性。与形式体系分支相比，更侧重具体黑洞解、热力学量和可观测效应。"}},{"id":"n008","parent":"n007","depth":2,"name":"black · hole · entropy","keywords":["black","hole","entropy","horizon","hawking","thermodynamic","parameter"],"keywordScores":[1.346,1.346,1.0577,1.0167,0.974,0.9299,0.7495],"summary":"","papers":["2108.07023","2109.07450","2109.10214","2312.02399","2408.02578","2408.10990","2511.11726","2511.20759","2604.19280","2609.11010","2610.14354","2202.13907","2206.00458","2504.01809","2511.14869","2209.00960","2305.16009","2410.15106","2411.06271","2412.09682","2502.08816","2503.17280","2504.18821","2505.03011","2506.13091","2508.06725","2509.13689","2509.22129","2510.20405","2511.04613","2601.18967","2601.20353","2602.06543","2603.25292","2604.11396","2606.29307","2606.29819","2607.14130","2607.23776","2607.25513","2410.03698","2506.08165","2602.16782","2606.22187"],"children":[],"representatives":["2508.06725","2209.00960","2607.23776"],"risingTerms":[{"term":"gravitational","score":0.357,"recent":15,"earlier":2},{"term":"effect","score":0.29,"recent":13,"earlier":2},{"term":"black","score":0.262,"recent":25,"earlier":8},{"term":"hole","score":0.262,"recent":25,"earlier":8},{"term":"correction","score":0.257,"recent":12,"earlier":2},{"term":"spacetime","score":0.252,"recent":14,"earlier":3}],"stats":{"size":44,"share":0.1538,"years":[{"year":2021,"count":3},{"year":2022,"count":3},{"year":2023,"count":2},{"year":2024,"count":6},{"year":2025,"count":15},{"year":2026,"count":15}],"growth":1.045,"meanAge":1.86,"meanCitations":8.2,"citationMedian":4,"meanInternalCitations":0.14,"silhouette":0.0144,"cohesion":0.304},"label":{"name":"黑洞熵与霍金辐射修正","summary":"该簇研究量子引力修正下的黑洞热力学、霍金辐射与视界性质，涉及GUP、rainbow引力、ModMax非线性电动力学及BTZ等背景。代表工作用Hamilton-Jacobi隧穿、Gauss-Bonnet偏折和修正熵模型计算温度、热容、相变与光学效应。与n009的凝聚态/对称性构造和n010的洛伦兹破缺观测约束不同，其焦点在视界热力学量及黑洞光学特征。","note":"簇内同时包含GUP/rainbow修正、ModMax黑洞和BTZ动量空间曲率等不同实现路径。"}},{"id":"n009","parent":"n007","depth":2,"name":"spherically · effect · symmetric","keywords":["spherically","effect","symmetric","geometric","field","vacuum","condensate"],"keywordScores":[1.0892,0.9047,0.8941,0.883,0.881,0.8659,0.8094],"summary":"","papers":["2105.03751","2107.10240","2109.09814","2304.10396","2409.14437","2608.17670","2212.06749","2305.18902","2408.14391","2411.11130","2502.12419","2510.25843","2602.16219","2603.21941","2603.27180","2605.18977","2110.14736","2111.13575","2307.10345","2507.15795","2511.15760","2411.13910","2507.08774","2507.16800"],"children":[],"representatives":["2603.21941","2105.03751","2305.18902"],"risingTerms":[{"term":"near","score":0.364,"recent":4,"earlier":0},{"term":"spacetime","score":0.329,"recent":7,"earlier":4},{"term":"group","score":0.301,"recent":5,"earlier":2},{"term":"horizon","score":0.301,"recent":5,"earlier":2},{"term":"area","score":0.273,"recent":3,"earlier":0},{"term":"arise","score":0.273,"recent":3,"earlier":0}],"stats":{"size":24,"share":0.0839,"years":[{"year":2021,"count":5},{"year":2022,"count":1},{"year":2023,"count":3},{"year":2024,"count":4},{"year":2025,"count":6},{"year":2026,"count":5}],"growth":0.375,"meanAge":2.67,"meanCitations":9.8,"citationMedian":6.5,"meanInternalCitations":0.38,"silhouette":0.0104,"cohesion":0.327},"label":{"name":"球对称量子几何与凝聚态","summary":"该簇围绕球对称量子几何的构造，使用群场论凝聚态、角对称表示和物质参考系来定义时空局域化。代表工作把球对称经典几何匹配为GFT凝聚态，并讨论角对称群的表示、纠缠熵及凝聚态宇宙学的加速膨胀。区别于n008的黑洞热力学修正和n010的观测参数限制，它侧重量子几何态与对称性结构的形式化构造。","note":"簇内路径包含角对称表示与GFT凝聚态两类，主题有一定异质性。"}},{"id":"n010","parent":"n007","depth":2,"name":"source · ultraviolet · energy","keywords":["source","ultraviolet","energy","gamma","scale","predict","description"],"keywordScores":[1.4601,1.2319,1.1709,1.1683,1.1238,1.0595,1.0568],"summary":"","papers":["2107.06693","2307.12357","2507.22950","2512.13531","2112.01429","2201.02087","2205.01799","2208.10268","2302.08998","2503.13061","2508.02883"],"children":[],"representatives":["2508.02883","2201.02087","2302.08998"],"risingTerms":[{"term":"general","score":0.857,"recent":4,"earlier":1},{"term":"consistent","score":0.607,"recent":3,"earlier":1},{"term":"framework","score":0.607,"recent":3,"earlier":1},{"term":"model","score":0.321,"recent":3,"earlier":3},{"term":"energy","score":0.179,"recent":3,"earlier":4}],"stats":{"size":11,"share":0.0385,"years":[{"year":2021,"count":2},{"year":2022,"count":3},{"year":2023,"count":2},{"year":2024,"count":0},{"year":2025,"count":4},{"year":2026,"count":0}],"growth":0.091,"meanAge":3.41,"meanCitations":9.9,"citationMedian":5,"meanInternalCitations":0.27,"silhouette":0.0263,"cohesion":0.395},"label":{"name":"洛伦兹破缺与量子引力能标","summary":"该簇利用伽马射线暴、活动星系核、脉冲星和IceCube中微子等观测，约束量子引力能标及洛伦兹不变性破缺。方法包括能量相关时间延迟、SME系数转换和联合似然分析，将一般LIV框架与具体有效理论参数联系起来。与n008/n009的理论构造不同，它偏重量子引力现象学的观测限制与参数化检验。","note":"簇内同时涉及光子时间延迟与中微子振荡两类观测量。"}},{"id":"n011","parent":"n000","depth":1,"name":"quantum · gravity · formalism","keywords":["quantum","gravity","formalism","classical","system","theory","time"],"keywordScores":[0.6949,0.6931,0.6742,0.6377,0.6294,0.6228,0.6029],"summary":"","papers":["2104.05756","2105.01100","2105.07042","2110.13824","2112.00576","2203.05387","2204.01718","2205.00198","2207.02689","2212.06774","2302.13418","2306.17591","2307.09353","2307.09632","2308.03926","2402.17844","2402.19459","2404.07723","2405.08895","2407.05074","2407.12313","2409.12003","2501.05077","2505.11773","2506.15291","2507.11713","2602.04885","2605.06093","2606.15224","2607.19958","2608.16532","2609.10570","2610.40791","2105.02304","2108.13917","2110.08715","2202.03368","2210.12713","2302.13651","2304.10865","2309.09541","2310.02290","2311.02033","2312.05202","2403.10741","2404.12248","2405.08192","2407.03432","2410.10903","2411.05578","2412.05997","2502.05829","2507.14131","2507.20313","2508.05897","2510.17513","2605.05239","2605.17935","2110.08641","2207.00021"],"children":["n012","n013","n014"],"representatives":["2407.03432","2105.07042","2605.17935"],"risingTerms":[{"term":"example","score":0.31,"recent":6,"earlier":1},{"term":"spacetime","score":0.286,"recent":9,"earlier":9},{"term":"equation","score":0.278,"recent":8,"earlier":7},{"term":"functional","score":0.278,"recent":5,"earlier":0},{"term":"momentum","score":0.278,"recent":5,"earlier":0},{"term":"relative","score":0.278,"recent":5,"earlier":0}],"stats":{"size":60,"share":0.2098,"years":[{"year":2021,"count":9},{"year":2022,"count":8},{"year":2023,"count":11},{"year":2024,"count":14},{"year":2025,"count":9},{"year":2026,"count":9}],"growth":-0.1,"meanAge":2.95,"meanCitations":13,"citationMedian":5,"meanInternalCitations":0.68,"silhouette":0.0167,"cohesion":0.253},"label":{"name":"量子引力时间与关系动力学","summary":"该簇是量子引力形式化与时间/关系问题的上位簇，覆盖正则量子化、Page-Wootters形式、路径积分、关系动力学和群场论应用。它讨论无背景条件下时间如何定义、量子参考系与概率解释，以及暴胀量子修正等形式化议题。其子簇分别深入正则时间问题、量子参考系与相对概率、暴胀对数重求和。","note":"簇内包含正则时间问题、量子参考系和暴胀重求和三个明显子方向。"}},{"id":"n012","parent":"n011","depth":2,"name":"understanding · time · relativity","keywords":["understanding","time","relativity","problem","canonical","framework","quantum"],"keywordScores":[0.8622,0.8268,0.7692,0.7498,0.7206,0.7015,0.6949],"summary":"","papers":["2105.01100","2105.07042","2112.00576","2203.05387","2207.02689","2212.06774","2308.03926","2402.17844","2402.19459","2404.07723","2405.08895","2407.12313","2505.11773","2506.15291","2507.11713","2607.19958","2608.16532","2609.10570","2105.02304","2202.03368","2304.10865","2312.05202","2403.10741","2404.12248","2410.10903","2502.05829","2605.17935","2110.08641"],"children":[],"representatives":["2405.08895","2105.07042","2605.17935"],"risingTerms":[{"term":"example","score":0.375,"recent":3,"earlier":0},{"term":"instead","score":0.375,"recent":3,"earlier":0},{"term":"momentum","score":0.375,"recent":3,"earlier":0},{"term":"spacetime","score":0.375,"recent":5,"earlier":5},{"term":"cannot","score":0.325,"recent":3,"earlier":1},{"term":"invariance","score":0.325,"recent":3,"earlier":1}],"stats":{"size":28,"share":0.0979,"years":[{"year":2021,"count":5},{"year":2022,"count":4},{"year":2023,"count":3},{"year":2024,"count":8},{"year":2025,"count":4},{"year":2026,"count":4}],"growth":-0.143,"meanAge":3,"meanCitations":12.6,"citationMedian":4.5,"meanInternalCitations":0.79,"silhouette":0.0071,"cohesion":0.299},"label":{"name":"正则量子引力时间演化","summary":"该簇聚焦正则量子引力中的时间问题，包括Wheeler-DeWitt方程无显式演化、嵌入坐标扩展、规范固定与协变演化。代表工作论证时间演化在背景无关表述中可为平凡，或在识别时钟后通过关系动力学重构，并讨论路径积分中的余弦问题。与n013的参考系/概率解释和n014的暴胀重求和相比，它更直接处理正则约束与时间消失/恢复。","note":"簇内同时包含规范固定论证、熵动力学和路径积分视角。"}},{"id":"n013","parent":"n011","depth":2,"name":"probability · notion · reference","keywords":["probability","notion","reference","classical","wootter","formalism","page"],"keywordScores":[0.8883,0.8587,0.8226,0.7958,0.791,0.7779,0.7709],"summary":"","papers":["2104.05756","2110.13824","2204.01718","2302.13418","2306.17591","2307.09632","2407.05074","2602.04885","2605.06093","2610.40791","2210.12713","2302.13651","2309.09541","2310.02290","2311.02033","2405.08192","2407.03432","2411.05578","2412.05997","2507.14131","2507.20313","2508.05897","2510.17513","2605.05239","2207.00021"],"children":[],"representatives":["2110.13824","2510.17513","2407.03432"],"risingTerms":[{"term":"framework","score":0.574,"recent":6,"earlier":3},{"term":"functional","score":0.5,"recent":4,"earlier":0},{"term":"relative","score":0.5,"recent":4,"earlier":0},{"term":"clock","score":0.441,"recent":4,"earlier":1},{"term":"equation","score":0.441,"recent":4,"earlier":1},{"term":"constraint","score":0.382,"recent":4,"earlier":2}],"stats":{"size":25,"share":0.0874,"years":[{"year":2021,"count":2},{"year":2022,"count":3},{"year":2023,"count":7},{"year":2024,"count":5},{"year":2025,"count":4},{"year":2026,"count":4}],"growth":-0.04,"meanAge":2.78,"meanCitations":12.5,"citationMedian":3.5,"meanInternalCitations":0.56,"silhouette":0.013,"cohesion":0.311},"label":{"name":"量子参考系与相对概率","summary":"该簇研究内部量子参考系、透视中立协变性和相对态/条件概率，扩展Page-Wootters形式。代表工作构造量子坐标变换、关系可观测量和POVM概率解释，并应用于群场论关系动力学。与n012的直接正则时间演化讨论相比，它更强调参考系变换、规范不变量与概率解释。","note":"簇内兼有量子参考系形式化与群场论关系动力学应用。"}},{"id":"n014","parent":"n011","depth":2,"name":"variant · renormalization · logarithm","keywords":["variant","renormalization","logarithm","starobinsky","independence","continual","endow"],"keywordScores":[2.1339,1.9828,1.9576,1.8358,1.6004,1.4199,1.4199],"summary":"","papers":["2205.00198","2307.09353","2409.12003","2501.05077","2606.15224","2108.13917","2110.08715"],"children":[],"representatives":["2501.05077","2409.12003","2110.08715"],"risingTerms":[],"stats":{"size":7,"share":0.0245,"years":[{"year":2021,"count":2},{"year":2022,"count":1},{"year":2023,"count":1},{"year":2024,"count":1},{"year":2025,"count":1},{"year":2026,"count":1}],"growth":-0.143,"meanAge":3.36,"meanCitations":16.3,"citationMedian":16,"meanInternalCitations":0.71,"silhouette":0.0682,"cohesion":0.479},"label":{"name":"暴胀量子引力对数重求和","summary":"该簇处理暴胀期间引力子持续产生导致的长期对数，结合Starobinsky随机形式与重整化群进行重求和。代表工作分析非线性sigma模型类比、Langevin方程和规范独立性，以恢复微扰论在长暴胀下的适用性。与n012/n013的时间与参考系基础问题不同，它针对暴胀量子引力的圈图重求和技术。","note":"簇内以随机形式与重整化群两类重求和技术为主。"}}],"papers":[{"id":"2101.06272","title":"Super-Chandrasekhar limiting mass white dwarfs as emergent phenomena of noncommutative squashed fuzzy spheres","published":"2021-01-15T19:00:01Z","primaryCategory":"gr-qc","citationCount":13,"leafId":"n004"},{"id":"2104.05756","title":"Relativistic classical theory II. Holonomy-flux representation of gravitational degrees of freedom","published":"2021-04-12T18:37:34Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n013"},{"id":"2104.08875","title":"Dynamical String Tension Theories with target space scale invariance SSB and restoration","published":"2021-04-18T15:04:04Z","primaryCategory":"hep-th","citationCount":13,"leafId":"n003"},{"id":"2105.01100","title":"Frozen formalism and canonical quantization in group field theory","published":"2021-05-03T18:12:26Z","primaryCategory":"hep-th","citationCount":15,"leafId":"n012"},{"id":"2105.02304","title":"Noncausal Page-Wootters circuits","published":"2021-05-05T20:02:09Z","primaryCategory":"quant-ph","citationCount":37,"leafId":"n012"},{"id":"2105.03751","title":"Phantom-like dark energy from quantum gravity","published":"2021-05-08T17:53:33Z","primaryCategory":"gr-qc","citationCount":34,"leafId":"n009"},{"id":"2105.06454","title":"Holographic maps from quantum gravity states as tensor networks","published":"2021-05-13T17:53:00Z","primaryCategory":"hep-th","citationCount":28,"leafId":"n006"},{"id":"2105.07042","title":"The Entropic Dynamics of Relativistic Quantum Fields in Curved Space-time","published":"2021-05-14T19:24:21Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n012"},{"id":"2106.14188","title":"Including topology change in Loop Quantum Gravity with topspin network formalism with application to homogeneous and isotropic cosmology","published":"2021-06-27T10:28:11Z","primaryCategory":"gr-qc","citationCount":3,"leafId":"n006"},{"id":"2107.01071","title":"Asymptotically Safe Gravity-Fermion systems on curved backgrounds","published":"2021-07-02T13:23:23Z","primaryCategory":"hep-th","citationCount":29,"leafId":"n005"},{"id":"2107.06693","title":"The Spacetime Picture in Quantum Gravity II","published":"2021-07-14T13:33:45Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n010"},{"id":"2107.10240","title":"Energy-momentum squared symmetric Teleparallel gravity: $f(Q,T_{μν}T^{μν})$ gravity","published":"2021-07-20T15:31:32Z","primaryCategory":"gr-qc","citationCount":9,"leafId":"n009"},{"id":"2108.07023","title":"Loop quantum gravity with optimal control path integral, and application to black hole tunneling","published":"2021-08-16T11:24:22Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n008"},{"id":"2108.10887","title":"On the primordial correlation of gravitons with gauge fields","published":"2021-08-24T18:00:00Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n002"},{"id":"2108.11392","title":"Quantum critical Eliashberg theory, the SYK superconductor and their holographic duals","published":"2021-08-25T18:00:02Z","primaryCategory":"cond-mat.str-el","citationCount":26,"leafId":"n004"},{"id":"2108.13917","title":"Limiting fluctuations in quantum gravity to diffeomorphisms","published":"2021-08-26T13:04:46Z","primaryCategory":"physics.gen-ph","citationCount":0,"leafId":"n014"},{"id":"2109.07450","title":"Analysing (cosmological) singularity avoidance in loop quantum gravity using U$(1)^3$ coherent states and Kummer's functions","published":"2021-09-15T17:37:18Z","primaryCategory":"gr-qc","citationCount":3,"leafId":"n008"},{"id":"2109.09814","title":"Dynamics and Observational Signatures of Shell-like Black Hole Mimickers","published":"2021-09-20T19:46:24Z","primaryCategory":"gr-qc","citationCount":33,"leafId":"n009"},{"id":"2109.10214","title":"The Ontology and Semantics of Quantum Theory for Quantum Gravity","published":"2021-09-18T19:59:11Z","primaryCategory":"physics.hist-ph","citationCount":0,"leafId":"n008"},{"id":"2109.15259","title":"Generalized Uncertainty Principle: from the harmonic oscillator to a QFT toy model","published":"2021-09-30T16:55:48Z","primaryCategory":"hep-th","citationCount":53,"leafId":"n003"},{"id":"2110.07694","title":"Forward scattering amplitudes in the imaginary time formalism","published":"2021-10-14T20:06:25Z","primaryCategory":"hep-th","citationCount":3,"leafId":"n006"},{"id":"2110.08641","title":"The complex timeless emergence of time in quantum gravity","published":"2021-10-16T18:53:18Z","primaryCategory":"physics.hist-ph","citationCount":8,"leafId":"n012"},{"id":"2110.08715","title":"Summing Inflationary Logarithms in Nonlinear Sigma Models","published":"2021-10-17T04:18:08Z","primaryCategory":"gr-qc","citationCount":41,"leafId":"n014"},{"id":"2110.13824","title":"Perspective-neutral approach to quantum frame covariance for general symmetry groups","published":"2021-10-26T16:19:24Z","primaryCategory":"quant-ph","citationCount":118,"leafId":"n013"},{"id":"2110.14736","title":"Effects of a Quantum or Classical Scalar Field on the Entanglement Entropy of a Pair of Universes","published":"2021-10-27T19:42:01Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n009"},{"id":"2110.15166","title":"Bulk area law for boundary entanglement in spin network states: entropy corrections and horizon-like regions from volume correlations","published":"2021-10-28T14:41:16Z","primaryCategory":"hep-th","citationCount":20,"leafId":"n006"},{"id":"2111.03114","title":"Spin-networks in the ZX-calculus","published":"2021-11-04T19:25:38Z","primaryCategory":"quant-ph","citationCount":13,"leafId":"n006"},{"id":"2111.03460","title":"Pregeometric Spaces from Wolfram Model Rewriting Systems as Homotopy Types","published":"2021-11-04T16:24:34Z","primaryCategory":"math.CT","citationCount":20,"leafId":"n004"},{"id":"2111.03467","title":"Quantum Gravity on a Manifold with boundaries: Schrödinger Evolution and Constraints","published":"2021-11-05T12:43:44Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n002"},{"id":"2111.13575","title":"Quantization of a Black-Hole Gravity: geometrodynamics and the quantum phase-space formalism","published":"2021-11-26T16:19:47Z","primaryCategory":"gr-qc","citationCount":7,"leafId":"n009"},{"id":"2111.14471","title":"Spinor Representation of the Hamiltonian Constraint in 3D LQG with a Non-zero Cosmological Constant","published":"2021-11-29T11:37:43Z","primaryCategory":"gr-qc","citationCount":3,"leafId":"n006"},{"id":"2112.00046","title":"Entanglement-asymmetry correspondence for internal quantum reference frames","published":"2021-11-30T19:07:30Z","primaryCategory":"quant-ph","citationCount":35,"leafId":"n005"},{"id":"2112.00576","title":"Symmetries and Conservation Laws in Horava Gravity","published":"2021-12-01T15:44:10Z","primaryCategory":"hep-th","citationCount":4,"leafId":"n012"},{"id":"2112.01429","title":"Ultraviolet dimensional reduction of spacetime with zero-point length","published":"2021-12-02T17:21:28Z","primaryCategory":"gr-qc","citationCount":7,"leafId":"n010"},{"id":"2112.02118","title":"Relational observables in Asymptotically safe gravity","published":"2021-12-03T19:01:53Z","primaryCategory":"hep-th","citationCount":41,"leafId":"n005"},{"id":"2112.05788","title":"Time in quantum cosmology","published":"2021-12-10T19:16:25Z","primaryCategory":"gr-qc","citationCount":46,"leafId":"n003"},{"id":"2112.06758","title":"Towards quantum Mechanics on the curved cotangent bundle","published":"2021-12-13T16:08:19Z","primaryCategory":"gr-qc","citationCount":8,"leafId":"n002"},{"id":"2112.12861","title":"Quantum geodesics on $λ$-Minkowski spacetime","published":"2021-12-22T18:36:04Z","primaryCategory":"gr-qc","citationCount":13,"leafId":"n004"},{"id":"2112.13933","title":"Metric growth dynamics in Liouville quantum gravity","published":"2021-12-27T23:02:39Z","primaryCategory":"math.PR","citationCount":3,"leafId":"n002"},{"id":"2112.14859","title":"Segal's axioms and bootstrap for Liouville Theory","published":"2021-12-29T23:11:37Z","primaryCategory":"math.PR","citationCount":54,"leafId":"n002"},{"id":"2201.02087","title":"First Combined Study on LIV from Observations of Energy-dependent Time Delays from Multiple-type Gamma-ray Sources -- Part I. Motivation, Method Description and Validation through Simulations of H.E.S.S., MAGIC and VERITAS Datasets","published":"2022-01-06T14:57:55Z","primaryCategory":"astro-ph.HE","citationCount":33,"leafId":"n010"},{"id":"2202.03368","title":"Locally mediated entanglement in linearised quantum gravity","published":"2022-02-07T17:29:33Z","primaryCategory":"quant-ph","citationCount":167,"leafId":"n012"},{"id":"2202.08298","title":"Analysis of Unitarity in Conformal Quantum Gravity","published":"2022-02-16T19:09:28Z","primaryCategory":"hep-th","citationCount":10,"leafId":"n002"},{"id":"2202.13907","title":"Particles in Loop Quantum Gravity formalism: a thermodynamical description","published":"2022-02-28T15:59:01Z","primaryCategory":"gr-qc","citationCount":19,"leafId":"n008"},{"id":"2203.04817","title":"BV quantization of dynamical fuzzy spectral triples","published":"2022-03-09T15:46:59Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n004"},{"id":"2203.05387","title":"A New Guest in the Third Quantized Multiverse","published":"2022-03-10T14:27:23Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n012"},{"id":"2203.05398","title":"PQM and the GUP: Implications of Lattice Dynamics and Minimal Uncertainties in Quantum Mechanics and Cosmology","published":"2022-03-10T14:42:04Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n003"},{"id":"2204.00307","title":"Classical dynamics for Loop Gravity: The 2-vertex model","published":"2022-04-01T09:37:58Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n006"},{"id":"2204.00418","title":"Cauchy's Logico-Linguistic Slip, the Heisenberg Uncertainty Principle and a Semantic Dilemma Concerning \"Quantum Gravity\"","published":"2022-03-04T13:56:59Z","primaryCategory":"physics.gen-ph","citationCount":3,"leafId":"n006"},{"id":"2204.01718","title":"Are There Any Real Problems With Quantum Gravity?","published":"2022-04-03T11:37:30Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n013"},{"id":"2204.11200","title":"Quantum Theory of Weyl Invariant Scalar-tensor Gravity","published":"2022-04-24T06:20:30Z","primaryCategory":"hep-th","citationCount":11,"leafId":"n005"},{"id":"2205.00198","title":"Temporal witnesses of non-classicality and conservation laws","published":"2022-04-30T08:32:28Z","primaryCategory":"quant-ph","citationCount":16,"leafId":"n014"},{"id":"2205.01799","title":"Snowmass 2021 White Paper: Observational Signatures of Quantum Gravity","published":"2022-05-03T22:05:26Z","primaryCategory":"gr-qc","citationCount":30,"leafId":"n010"},{"id":"2205.05079","title":"On 3-Dimensional Quantum Gravity and Quasi-Local Holography in Spin Foam Models and Group Field Theory","published":"2022-05-10T08:31:38Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n004"},{"id":"2205.09893","title":"How to understand the Structure of Beta Functions in Six-derivative Quantum Gravity?","published":"2022-05-19T23:03:54Z","primaryCategory":"hep-th","citationCount":2,"leafId":"n004"},{"id":"2205.12272","title":"Gravity as a gapless phase and biform symmetries","published":"2022-05-24T18:00:00Z","primaryCategory":"hep-th","citationCount":59,"leafId":"n005"},{"id":"2205.13352","title":"Local Observables in $\\operatorname{SU}_q(2)$ Lattice Gauge Theory","published":"2022-05-25T15:52:34Z","primaryCategory":"hep-lat","citationCount":10,"leafId":"n003"},{"id":"2205.13558","title":"Configuration space for quantum gravity in a locally regularized path integral","published":"2022-05-26T18:00:29Z","primaryCategory":"hep-th","citationCount":16,"leafId":"n003"},{"id":"2206.00458","title":"The Barbero-Immirzi Parameter: An Enigmatic Parameter of Loop Quantum Gravity","published":"2022-05-31T11:39:47Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n008"},{"id":"2206.02259","title":"Quantum gravity on finite spacetimes and dynamical mass","published":"2022-06-05T20:28:01Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n004"},{"id":"2207.00021","title":"Quantum conformal symmetries for spacetimes in superposition","published":"2022-06-30T18:00:02Z","primaryCategory":"quant-ph","citationCount":36,"leafId":"n013"},{"id":"2207.00342","title":"Poisson brackets in Sobolev spaces: a mock holonomy-flux algebra","published":"2022-07-01T11:18:19Z","primaryCategory":"math-ph","citationCount":5,"leafId":"n005"},{"id":"2207.02689","title":"The birth of the Universe as a result of the change of the metric signature","published":"2022-07-06T13:52:22Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n012"},{"id":"2208.06043","title":"Peter Bergmann on Observables in Hamiltonian General Relativity: A Historical-Critical Investigation","published":"2022-08-11T21:24:55Z","primaryCategory":"gr-qc","citationCount":7,"leafId":"n004"},{"id":"2208.08945","title":"Physical interpretation of non-normalizable harmonic oscillator states and relaxation to pilot-wave equilibrium","published":"2022-08-18T16:43:37Z","primaryCategory":"quant-ph","citationCount":6,"leafId":"n003"},{"id":"2208.09041","title":"Polarization tensor in de Sitter gauge gravity","published":"2022-08-18T19:47:46Z","primaryCategory":"gr-qc","citationCount":3,"leafId":"n005"},{"id":"2208.10268","title":"A First Analysis of Stochastic Composite Gravity","published":"2022-08-19T00:48:54Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n010"},{"id":"2209.00960","title":"Thermodynamics of Schwarzschild black hole surrounded by quintessence in gravity's rainbow","published":"2022-09-02T11:37:40Z","primaryCategory":"gr-qc","citationCount":27,"leafId":"n008"},{"id":"2209.04159","title":"Complexified quantum field theory in operator form","published":"2022-09-09T07:37:27Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n004"},{"id":"2209.14533","title":"BRST Formalism of Weyl Conformal Gravity","published":"2022-09-29T03:37:26Z","primaryCategory":"hep-th","citationCount":17,"leafId":"n005"},{"id":"2210.05820","title":"EFT for de Sitter Space","published":"2022-10-11T23:04:15Z","primaryCategory":"hep-th","citationCount":29,"leafId":"n003"},{"id":"2210.06141","title":"Pure spinors in classical and quantum supergravity","published":"2022-10-12T12:48:34Z","primaryCategory":"hep-th","citationCount":10,"leafId":"n006"},{"id":"2210.10510","title":"Pure spinor formulation of the superstring and its applications","published":"2022-10-19T12:31:22Z","primaryCategory":"hep-th","citationCount":7,"leafId":"n002"},{"id":"2210.12713","title":"Gravity mediated entanglement between light beams as a table-top test of quantum gravity","published":"2022-10-23T12:17:14Z","primaryCategory":"quant-ph","citationCount":3,"leafId":"n013"},{"id":"2211.15344","title":"The tensor of the exact circle: Reconstructing geometry","published":"2022-11-25T09:45:32Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n004"},{"id":"2212.00589","title":"Equivalence of metric gluing and conformal welding in $γ$-Liouville quantum gravity for $γ\\in (0,2)$","published":"2022-12-01T15:27:25Z","primaryCategory":"math.PR","citationCount":4,"leafId":"n002"},{"id":"2212.06749","title":"Aspects of Inflation and Cosmology in Non-Minimally Coupled and $R^{2}$ Palatini Gravity","published":"2022-12-13T17:29:43Z","primaryCategory":"hep-ph","citationCount":0,"leafId":"n009"},{"id":"2212.06774","title":"Path Integral for Mixed Tunneling, Polychronic Tunneling and Quantum Gravity","published":"2022-12-13T17:51:26Z","primaryCategory":"hep-th","citationCount":1,"leafId":"n012"},{"id":"2212.07800","title":"Locally covariant approach to effective quantum gravity","published":"2022-12-15T13:14:38Z","primaryCategory":"gr-qc","citationCount":9,"leafId":"n003"},{"id":"2212.08270","title":"A Note On The Canonical Formalism for Gravity","published":"2022-12-16T04:05:55Z","primaryCategory":"hep-th","citationCount":70,"leafId":"n003"},{"id":"2212.12999","title":"Composing parafermions: a construction of $Z_{N}$ fractional quantum Hall systems and a modern understanding of confinement and duality","published":"2022-12-26T03:24:57Z","primaryCategory":"cond-mat.str-el","citationCount":17,"leafId":"n002"},{"id":"2212.13077","title":"Nonminimal Higgs Inflation and Initial Conditions in Cosmology","published":"2022-12-26T10:38:10Z","primaryCategory":"hep-th","citationCount":4,"leafId":"n003"},{"id":"2212.13961","title":"An algebraic approach to the \"frozen formalism\" problem of time","published":"2022-12-28T17:05:31Z","primaryCategory":"gr-qc","citationCount":8,"leafId":"n003"},{"id":"2302.04275","title":"The Tameness of Quantum Field Theory, Part II -- Structures and CFTs","published":"2023-02-08T19:00:00Z","primaryCategory":"hep-th","citationCount":17,"leafId":"n004"},{"id":"2302.07903","title":"Beyond semiclassical time: dynamics in quantum cosmology","published":"2023-02-15T19:00:09Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n003"},{"id":"2302.08998","title":"Lorentz Violation in Neutrino Oscillations using IceCube Atmospheric Neutrino Interferometry","published":"2023-02-17T17:05:00Z","primaryCategory":"hep-ph","citationCount":2,"leafId":"n010"},{"id":"2302.13418","title":"Hybrid completely positive Markovian quantum-classical dynamics","published":"2023-02-26T22:10:38Z","primaryCategory":"quant-ph","citationCount":40,"leafId":"n013"},{"id":"2302.13651","title":"Geometric phases, Everett's many-worlds interpretation of quantum mechanics, and wormholes","published":"2023-02-27T10:38:05Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n013"},{"id":"2303.00117","title":"Study of the Inflationary Spectrum in the Presence of Quantum Gravity Corrections","published":"2023-02-28T22:37:12Z","primaryCategory":"gr-qc","citationCount":11,"leafId":"n003"},{"id":"2303.16316","title":"Holography of information in de Sitter space","published":"2023-03-28T21:27:06Z","primaryCategory":"hep-th","citationCount":62,"leafId":"n005"},{"id":"2304.00268","title":"Graphical calculus of spin networks","published":"2023-04-01T09:26:03Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n006"},{"id":"2304.02668","title":"Coupling Fields to 3D Quantum Gravity via Chern-Simons Theory","published":"2023-04-05T18:01:18Z","primaryCategory":"hep-th","citationCount":40,"leafId":"n002"},{"id":"2304.08512","title":"TASI Lectures: (No) Global Symmetries to Axion Physics","published":"2023-04-17T18:00:00Z","primaryCategory":"hep-ph","citationCount":105,"leafId":"n004"},{"id":"2304.10396","title":"Resolving the trans-Planckian problem along the lines of a finite geometry","published":"2023-04-15T15:53:32Z","primaryCategory":"physics.gen-ph","citationCount":0,"leafId":"n009"},{"id":"2304.10865","title":"A path integral formula of quantum gravity emergent from entangled local structures","published":"2023-04-21T10:23:35Z","primaryCategory":"hep-th","citationCount":7,"leafId":"n012"},{"id":"2305.01803","title":"Simplicial Graviton from Selfdual Ashtekar Variables","published":"2023-05-02T22:06:09Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n005"},{"id":"2305.16009","title":"Ergodic Concepts for a Self-Organizing Trivalent Spin Network: A Path to $(2+1)$-dimensional Black Hole Entropy","published":"2023-05-25T12:49:18Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2305.16940","title":"Resurgent Asymptotics of Jackiw-Teitelboim Gravity and the Nonperturbative Topological Recursion","published":"2023-05-26T13:56:48Z","primaryCategory":"hep-th","citationCount":33,"leafId":"n003"},{"id":"2305.18902","title":"Spherically-symmetric geometries in a matter reference frame as quantum gravity condensates","published":"2023-05-30T09:59:33Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n009"},{"id":"2306.17591","title":"On the Effects of Quantum Decoherence in a Future Supernova Neutrino Detection","published":"2023-06-30T12:12:24Z","primaryCategory":"hep-ph","citationCount":11,"leafId":"n013"},{"id":"2307.09353","title":"Six-dimensional one-loop divergences in quantum gravity from the $\\mathcal{N}=4$ spinning particle","published":"2023-07-18T15:39:48Z","primaryCategory":"hep-th","citationCount":18,"leafId":"n014"},{"id":"2307.09632","title":"General Formalism of the Quantum Equivalence Principle","published":"2023-07-18T20:53:10Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n013"},{"id":"2307.10345","title":"Towards a unitary formulation of quantum field theory in curved space-time: the case of Schwarzschild black hole","published":"2023-07-19T17:01:22Z","primaryCategory":"hep-th","citationCount":17,"leafId":"n009"},{"id":"2307.12357","title":"Regular black holes from higher-derivative effective delta sources","published":"2023-07-23T15:43:35Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n010"},{"id":"2308.03926","title":"Big-Bang is a Boundary Condition","published":"2023-08-07T22:06:13Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n012"},{"id":"2308.12979","title":"BMS Symmetries of Gravitational Scattering","published":"2023-08-23T08:19:58Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n005"},{"id":"2309.09391","title":"Towards a dual formulation of quantum gravity via metric-curvature bijections","published":"2023-09-17T22:44:48Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n004"},{"id":"2309.09541","title":"Quantum probabilities for the causal ordering of events","published":"2023-09-18T07:36:48Z","primaryCategory":"quant-ph","citationCount":2,"leafId":"n013"},{"id":"2310.02290","title":"Indefinite order in the interface of quantum mechanics and gravity","published":"2023-10-03T01:16:27Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n013"},{"id":"2310.17358","title":"Correlators on the Wilson Line Defect CFT","published":"2023-10-26T12:47:24Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n005"},{"id":"2311.01952","title":"On the algebraic meaning of quantum gravity for closed Universes","published":"2023-11-03T14:46:58Z","primaryCategory":"hep-th","citationCount":10,"leafId":"n002"},{"id":"2311.02033","title":"Testing Quantum Gravity using Pulsed Optomechanical Systems","published":"2023-11-03T17:06:57Z","primaryCategory":"quant-ph","citationCount":11,"leafId":"n013"},{"id":"2312.02399","title":"Primordial fluctuations from quantum gravity: 16-cell topological model","published":"2023-12-04T23:53:59Z","primaryCategory":"gr-qc","citationCount":9,"leafId":"n008"},{"id":"2312.05202","title":"Emergent Time and Time Travel in Quantum Physics","published":"2023-12-08T17:44:22Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n012"},{"id":"2401.07307","title":"Introduction to Loop Quantum Gravity. The Holst's action and the covariant formalism","published":"2024-01-14T14:55:39Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n004"},{"id":"2401.09399","title":"Causal Dynamical Triangulations: Gateway to Nonperturbative Quantum Gravity","published":"2024-01-17T18:29:16Z","primaryCategory":"hep-th","citationCount":33,"leafId":"n006"},{"id":"2401.13900","title":"3d gravity from Virasoro TQFT: Holography, wormholes and knots","published":"2024-01-25T02:33:04Z","primaryCategory":"hep-th","citationCount":99,"leafId":"n002"},{"id":"2402.07984","title":"Cosmological Dynamics from Covariant Loop Quantum Gravity with Scalar Matter","published":"2024-02-12T19:00:03Z","primaryCategory":"gr-qc","citationCount":20,"leafId":"n003"},{"id":"2402.08555","title":"In-in correlators and scattering amplitudes on a causal set","published":"2024-02-13T15:57:15Z","primaryCategory":"hep-th","citationCount":9,"leafId":"n005"},{"id":"2402.17844","title":"Renormalisation of postquantum-classical gravity","published":"2024-02-27T19:17:26Z","primaryCategory":"hep-th","citationCount":17,"leafId":"n012"},{"id":"2402.18536","title":"Quantum Gravity: are we there yet?","published":"2024-02-28T18:17:25Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n004"},{"id":"2402.19459","title":"Anomalous contribution to galactic rotation curves due to stochastic spacetime","published":"2024-02-29T18:52:40Z","primaryCategory":"gr-qc","citationCount":15,"leafId":"n012"},{"id":"2403.01837","title":"Generalized Symmetry in Dynamical Gravity","published":"2024-03-04T08:35:20Z","primaryCategory":"hep-th","citationCount":25,"leafId":"n005"},{"id":"2403.04056","title":"Conformal Symmetry in Quantum Gravity","published":"2024-03-06T21:08:20Z","primaryCategory":"hep-th","citationCount":11,"leafId":"n005"},{"id":"2403.08696","title":"On the non-perturbative bulk Hilbert space of JT gravity","published":"2024-03-13T16:59:01Z","primaryCategory":"hep-th","citationCount":85,"leafId":"n005"},{"id":"2403.10741","title":"Hydrodynamics on (mini)superspace, or a non-linear extension of quantum cosmology","published":"2024-03-16T00:03:26Z","primaryCategory":"gr-qc","citationCount":11,"leafId":"n012"},{"id":"2403.16893","title":"Explanation of the Generalizations of Uncertainty Principle from Coordinate and Momentum Space Periodicity","published":"2024-03-25T16:05:05Z","primaryCategory":"quant-ph","citationCount":5,"leafId":"n004"},{"id":"2404.03748","title":"Finite cut-off JT and Liouville quantum gravities on the disk at one loop","published":"2024-04-04T18:40:35Z","primaryCategory":"hep-th","citationCount":19,"leafId":"n002"},{"id":"2404.07723","title":"The classical-quantum hybrid canonical dynamics and its difficulties with special and general relativity","published":"2024-04-11T13:13:35Z","primaryCategory":"gr-qc","citationCount":14,"leafId":"n012"},{"id":"2404.12248","title":"The quantum gravity seeds for laws of nature","published":"2024-04-18T15:12:52Z","primaryCategory":"physics.hist-ph","citationCount":2,"leafId":"n012"},{"id":"2404.18220","title":"Asymptotically safe -- canonical quantum gravity junction","published":"2024-04-28T15:31:35Z","primaryCategory":"hep-th","citationCount":23,"leafId":"n003"},{"id":"2405.00114","title":"Gravitational entropy is observer-dependent","published":"2024-04-30T18:03:22Z","primaryCategory":"hep-th","citationCount":99,"leafId":"n005"},{"id":"2405.08192","title":"What is \"quantum\" about quantum gravity?","published":"2024-05-13T21:19:50Z","primaryCategory":"quant-ph","citationCount":6,"leafId":"n013"},{"id":"2405.08895","title":"Time Evolution in Canonical Quantum Gravity is Trivial","published":"2024-05-14T18:13:02Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n012"},{"id":"2405.14692","title":"Necessity of Quantizable Geometry for Quantum Gravity","published":"2024-05-23T15:29:12Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n006"},{"id":"2406.15512","title":"Quantum Mechanics in Curved Space(time) with a Noncommutative Geometric Perspective","published":"2024-06-20T10:44:06Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n004"},{"id":"2407.02023","title":"Field Theories on Quantum Space-Times: Towards the Phenomenology of Quantum Gravity","published":"2024-07-02T07:45:21Z","primaryCategory":"math-ph","citationCount":2,"leafId":"n004"},{"id":"2407.03432","title":"Relational dynamics and Page-Wootters formalism in group field theory","published":"2024-07-03T18:18:36Z","primaryCategory":"gr-qc","citationCount":13,"leafId":"n013"},{"id":"2407.05074","title":"Decoherence without einselection","published":"2024-07-06T13:34:03Z","primaryCategory":"quant-ph","citationCount":0,"leafId":"n013"},{"id":"2407.10271","title":"Building holographic code from the boundary","published":"2024-07-14T16:51:17Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n006"},{"id":"2407.12313","title":"Consequences of Godel Theorems on Third Quantized Theories Like String Field Theory and Group Field Theory","published":"2024-07-17T04:30:31Z","primaryCategory":"hep-th","citationCount":12,"leafId":"n012"},{"id":"2407.13235","title":"Minimal-length quantum field theory: a first-principle approach","published":"2024-07-18T07:45:10Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n002"},{"id":"2407.16039","title":"Exact Expressions For Infinitely Many Weil-Petersson Volumes","published":"2024-07-22T20:33:21Z","primaryCategory":"hep-th","citationCount":5,"leafId":"n004"},{"id":"2407.16538","title":"Unitarization of the one-loop graviton-graviton scattering amplitudes and study of the graviball","published":"2024-07-23T14:47:49Z","primaryCategory":"hep-th","citationCount":4,"leafId":"n005"},{"id":"2408.02578","title":"Probing the Effective Quantum Gravity via Quasinormal Modes and Shadows of Black Holes","published":"2024-08-05T15:55:47Z","primaryCategory":"gr-qc","citationCount":132,"leafId":"n008"},{"id":"2408.03363","title":"Proper Time Observables of General Gravitational Perturbations in Laser Interferometry-based Gravitational Wave Detectors","published":"2024-08-06T18:00:00Z","primaryCategory":"hep-ph","citationCount":18,"leafId":"n005"},{"id":"2408.08229","title":"Quantum Gravitational Corrections in Cosmology","published":"2024-08-15T15:56:12Z","primaryCategory":"hep-th","citationCount":9,"leafId":"n003"},{"id":"2408.10990","title":"Commutator technique for the heat kernel of minimal higher derivative operators","published":"2024-08-20T16:35:12Z","primaryCategory":"hep-th","citationCount":10,"leafId":"n008"},{"id":"2408.11078","title":"Entanglement and Generalized Berry Geometrical Phases in Quantum Gravity","published":"2024-08-19T18:33:35Z","primaryCategory":"physics.gen-ph","citationCount":4,"leafId":"n006"},{"id":"2408.14391","title":"Gravity from entropy","published":"2024-08-26T16:19:37Z","primaryCategory":"gr-qc","citationCount":38,"leafId":"n009"},{"id":"2409.12003","title":"Leading Logarithm Quantum Gravity","published":"2024-09-18T14:15:35Z","primaryCategory":"gr-qc","citationCount":24,"leafId":"n014"},{"id":"2409.13808","title":"Gravity as a mesoscopic system","published":"2024-09-20T18:00:00Z","primaryCategory":"hep-th","citationCount":8,"leafId":"n002"},{"id":"2409.14437","title":"Generic Modified Teukolsky Formalism beyond General Relativity for Spherically Symmetric Cases","published":"2024-09-22T13:24:49Z","primaryCategory":"gr-qc","citationCount":12,"leafId":"n009"},{"id":"2410.00227","title":"Records from the S-Matrix Marathon: A Timeless History of Time","published":"2024-09-30T20:55:19Z","primaryCategory":"hep-th","citationCount":12,"leafId":"n005"},{"id":"2410.03698","title":"Nonassicative cosmological solitonic R-flux deformations in gauge gravity and G. Perelman geometric flow thermodynamics","published":"2024-09-24T12:52:23Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n008"},{"id":"2410.10903","title":"Implications of Tarski's Undefinability Theorem on the Theory of Everything","published":"2024-10-13T13:24:44Z","primaryCategory":"physics.hist-ph","citationCount":11,"leafId":"n012"},{"id":"2410.15106","title":"Traces of quantum fuzziness on the black hole shadow and particle deflection in the multi-fractional theory of gravity","published":"2024-10-19T13:39:04Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n008"},{"id":"2410.18044","title":"Time Evolution in Quantum Mechanics with a Minimal Time Scale","published":"2024-10-23T17:11:50Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n002"},{"id":"2411.01427","title":"A cognitive basis for physical time","published":"2024-11-03T03:36:45Z","primaryCategory":"physics.hist-ph","citationCount":1,"leafId":"n004"},{"id":"2411.02885","title":"Generally covariant evolution equations from a cognitive treatment of time","published":"2024-11-05T07:56:22Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n002"},{"id":"2411.05578","title":"Semiclassical gravity phenomenology under the causal-conditional quantum measurement prescription II: Heisenberg picture and apparent optical entanglement","published":"2024-11-08T14:07:18Z","primaryCategory":"quant-ph","citationCount":12,"leafId":"n013"},{"id":"2411.06271","title":"Spacetime Foam Effects on Charged AdS Black Hole Thermodynamics","published":"2024-11-09T19:58:18Z","primaryCategory":"hep-th","citationCount":9,"leafId":"n008"},{"id":"2411.08865","title":"Local Operator Algebras of Charged States in Gauge Theory and Gravity","published":"2024-11-13T18:47:43Z","primaryCategory":"hep-th","citationCount":17,"leafId":"n003"},{"id":"2411.11130","title":"Comparing geometric and gravitational particle production in Jordan and Einstein frames","published":"2024-11-17T17:30:44Z","primaryCategory":"gr-qc","citationCount":21,"leafId":"n009"},{"id":"2411.12158","title":"Nonassociative gauge gravity theories with R-flux star products and Batalin-Vilkovisky quantization in algebraic quantum field theory","published":"2024-11-19T01:41:57Z","primaryCategory":"hep-th","citationCount":8,"leafId":"n003"},{"id":"2411.13910","title":"Quantum gravity corrections to the spontaneous excitation of an accelerated atom interacting with a quantum scalar field","published":"2024-11-21T07:47:44Z","primaryCategory":"hep-ph","citationCount":1,"leafId":"n009"},{"id":"2411.15083","title":"Towards quantum simulation of lower-dimensional supersymmetric lattice models","published":"2024-11-22T17:18:25Z","primaryCategory":"hep-lat","citationCount":3,"leafId":"n006"},{"id":"2412.01368","title":"Quantum-reduced loop gravity: New perspectives on the kinematics and dynamics","published":"2024-12-02T10:53:18Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n002"},{"id":"2412.04428","title":"A Systematic Lagrangian Formulation for Quantum and Classical Gravity at High Energies","published":"2024-12-05T18:51:54Z","primaryCategory":"hep-th","citationCount":28,"leafId":"n005"},{"id":"2412.05997","title":"Doubly Quantum Mechanics","published":"2024-12-08T17:10:35Z","primaryCategory":"quant-ph","citationCount":7,"leafId":"n013"},{"id":"2412.07847","title":"Hilbert space formalisms for group field theory","published":"2024-12-10T19:00:08Z","primaryCategory":"gr-qc","citationCount":11,"leafId":"n004"},{"id":"2412.09682","title":"The Smarr formula within the Geroch-Held-Penrose formalism","published":"2024-12-12T19:01:02Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n008"},{"id":"2412.12299","title":"An Open Effective Field Theory for light in a medium","published":"2024-12-16T19:11:47Z","primaryCategory":"hep-th","citationCount":44,"leafId":"n002"},{"id":"2412.21007","title":"Formal Theory at ICHEP 2024","published":"2024-12-30T15:15:17Z","primaryCategory":"hep-ph","citationCount":2,"leafId":"n002"},{"id":"2501.03310","title":"Relative Quantum Gravity: Localized Gravity and the Swampland","published":"2025-01-06T19:00:00Z","primaryCategory":"hep-th","citationCount":15,"leafId":"n002"},{"id":"2501.05077","title":"Resummations for Inflationary Quantum Gravity","published":"2025-01-09T09:00:22Z","primaryCategory":"gr-qc","citationCount":13,"leafId":"n014"},{"id":"2501.14352","title":"The two-vertex model of loop quantum gravity: anisotropic reduced sectors","published":"2025-01-24T09:26:09Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n004"},{"id":"2501.16323","title":"Efficient evaluation of real-time path integrals","published":"2025-01-27T18:57:04Z","primaryCategory":"quant-ph","citationCount":10,"leafId":"n003"},{"id":"2502.05829","title":"Relational Time as a Stochastic Variable in ADM Gravity","published":"2025-02-09T09:33:20Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n012"},{"id":"2502.07696","title":"The one-loop effective action from the coherent state path integral of loop quantum gravity","published":"2025-02-11T16:50:23Z","primaryCategory":"gr-qc","citationCount":9,"leafId":"n006"},{"id":"2502.08816","title":"The Statistical Mechanics of Hawking Radiation","published":"2025-02-12T22:10:02Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n008"},{"id":"2502.09272","title":"From the massive Schwinger model to unimodular Euclidean gravity with fermions","published":"2025-02-13T12:34:49Z","primaryCategory":"hep-th","citationCount":0,"leafId":"n003"},{"id":"2502.12419","title":"Late-time cosmic acceleration from quantum gravity","published":"2025-02-18T01:37:50Z","primaryCategory":"gr-qc","citationCount":11,"leafId":"n009"},{"id":"2502.21234","title":"Quantum information elements in Quantum Gravity states and processes","published":"2025-02-28T17:03:09Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n006"},{"id":"2503.05059","title":"Restricted Gravity: Lagrangian Formalism and Explicit Solutions","published":"2025-03-07T00:27:36Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n005"},{"id":"2503.13061","title":"Decoherence from quantum spacetime noise: An open-systems framework with application to neutrino oscillations","published":"2025-03-17T11:08:14Z","primaryCategory":"hep-th","citationCount":13,"leafId":"n010"},{"id":"2503.17280","title":"Black Hole Shadows Modelling in Extended gravity: Rotation Accounting and coupled effects","published":"2025-03-21T16:29:14Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n008"},{"id":"2504.01809","title":"Probing Gravitational Quantum Field Theory through Polarization Fingerprints of Gravitational Waves","published":"2025-04-02T15:15:45Z","primaryCategory":"gr-qc","citationCount":8,"leafId":"n008"},{"id":"2504.16225","title":"Towards a Generalized Theory of Observers","published":"2025-04-22T19:35:55Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n002"},{"id":"2504.18821","title":"First-order correction of tunneling and entropy in the Horndeski gravity-like hairy black hole","published":"2025-04-26T06:39:13Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n008"},{"id":"2505.03011","title":"Spectral dimensionality of spacetime around a radiating Schwarzschild black-hole","published":"2025-05-05T20:13:53Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n008"},{"id":"2505.03305","title":"Generalization of Bohmian Mechanics and Quantum Gravity Effective Action","published":"2025-05-06T08:38:03Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n003"},{"id":"2505.11773","title":"Can quantum gravity be both consistent and complete?","published":"2025-05-17T00:49:45Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n012"},{"id":"2505.15941","title":"The Hydrodynamic Approach to Quantum Gravity","published":"2025-05-21T18:52:45Z","primaryCategory":"hep-th","citationCount":4,"leafId":"n002"},{"id":"2505.19632","title":"Krein space quantization and New Quantum Algorithms","published":"2025-05-26T07:48:26Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n004"},{"id":"2505.20390","title":"Nonperturbative Quantum Gravity in a Closed Lorentzian Universe","published":"2025-05-26T18:00:00Z","primaryCategory":"hep-th","citationCount":19,"leafId":"n003"},{"id":"2506.08165","title":"Compact Temporal Geometry and the $T^2$ Framework for Quantum Gravity","published":"2025-06-09T19:24:26Z","primaryCategory":"hep-th","citationCount":0,"leafId":"n008"},{"id":"2506.09119","title":"Energy Correlators: A Journey From Theory to Experiment","published":"2025-06-10T18:00:01Z","primaryCategory":"hep-ph","citationCount":170,"leafId":"n005"},{"id":"2506.13091","title":"Observational signatures of quantum-corrected RN blackhole","published":"2025-06-16T04:44:34Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n008"},{"id":"2506.14886","title":"The Cosmological Constant from a Quantum Gravitational $θ$-Vacua and the Gravitational Hall Effect","published":"2025-06-17T18:00:14Z","primaryCategory":"gr-qc","citationCount":9,"leafId":"n002"},{"id":"2506.15291","title":"Classical-quantum gravity as quantum gravity in disguise","published":"2025-06-18T09:18:18Z","primaryCategory":"quant-ph","citationCount":5,"leafId":"n012"},{"id":"2506.17722","title":"Correspondence between 3BF and Einstein-Cartan formulations of quantum gravity","published":"2025-06-21T14:33:12Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n006"},{"id":"2507.07195","title":"Theory of Strongly Correlated Systems: An Introduction to Sachdev-Ye-Kitaev Model","published":"2025-07-09T18:10:54Z","primaryCategory":"hep-th","citationCount":8,"leafId":"n002"},{"id":"2507.08774","title":"The thermal backreaction of a scalar field in de Sitter spacetime","published":"2025-07-11T17:35:47Z","primaryCategory":"hep-th","citationCount":5,"leafId":"n009"},{"id":"2507.11652","title":"Conformal Turaev-Viro Theory","published":"2025-07-15T18:37:50Z","primaryCategory":"hep-th","citationCount":35,"leafId":"n002"},{"id":"2507.11713","title":"Can entanglement be mediated by a Koopmanian system?","published":"2025-07-15T20:32:13Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n012"},{"id":"2507.12696","title":"Triangulating quantum gravity in AdS$_3$","published":"2025-07-17T00:10:06Z","primaryCategory":"hep-th","citationCount":40,"leafId":"n002"},{"id":"2507.14131","title":"On the relation between perspective-neutral, algebraic, and effective quantum reference frames","published":"2025-07-18T17:58:04Z","primaryCategory":"quant-ph","citationCount":19,"leafId":"n013"},{"id":"2507.14296","title":"Asymptotic Safety and Canonical Quantum Gravity","published":"2025-07-18T18:11:15Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n002"},{"id":"2507.15795","title":"Quantum gravity black holes as dark matter?","published":"2025-07-21T16:56:18Z","primaryCategory":"gr-qc","citationCount":7,"leafId":"n009"},{"id":"2507.16800","title":"Entanglement Entropy of Quantum Corners","published":"2025-07-22T17:51:03Z","primaryCategory":"hep-th","citationCount":12,"leafId":"n009"},{"id":"2507.20313","title":"Relational Observables, Quiddities, and Structural Realism","published":"2025-07-27T15:10:30Z","primaryCategory":"physics.hist-ph","leafId":"n013"},{"id":"2507.22950","title":"Consequences of Undecidability in Physics on the Theory of Everything","published":"2025-07-29T10:03:45Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n010"},{"id":"2508.02883","title":"Bounding anisotropic Lorentz Invariance Violation from measurements of the effective energy scale of quantum gravity","published":"2025-08-04T20:25:33Z","primaryCategory":"astro-ph.HE","citationCount":4,"leafId":"n010"},{"id":"2508.05897","title":"A spacetime-covariant approach to inertial and accelerated quantum clocks in first-quantization","published":"2025-08-07T23:10:46Z","primaryCategory":"gr-qc","citationCount":3,"leafId":"n013"},{"id":"2508.06725","title":"Thermal and Optical Signatures of Einstein-Dyonic ModMax Black Holes with GUP and Plasma Modifications","published":"2025-08-08T21:44:23Z","primaryCategory":"gr-qc","citationCount":16,"leafId":"n008"},{"id":"2508.09679","title":"Foundational Structure of Local Amplitudes in Quantum Gravity","published":"2025-08-13T10:15:37Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n003"},{"id":"2508.11172","title":"Probes for String-Inspired Foam, Lorentz, and CPT Violations in Astrophysics","published":"2025-08-15T02:50:59Z","primaryCategory":"hep-ph","citationCount":7,"leafId":"n004"},{"id":"2509.13689","title":"Thermodynamic Split Conjecture and an Observational Test for Cosmological Entropy","published":"2025-09-17T04:36:23Z","primaryCategory":"hep-th","citationCount":5,"leafId":"n008"},{"id":"2509.17856","title":"Finite Entropy Implies Finite Dimension in Quantum Gravity","published":"2025-09-22T14:50:19Z","primaryCategory":"hep-th","citationCount":1,"leafId":"n005"},{"id":"2509.22129","title":"Thermodynamics of BTZ Black Holes in Bumblebee Gravity with Barrow Entropy with Cavity-Modification","published":"2025-09-26T09:51:58Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2509.22833","title":"Learning with errors may remain hard against quantum holographic attacks","published":"2025-09-26T18:38:27Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n003"},{"id":"2510.17513","title":"Quantum Mechanics Relative to a Quantum Reference System: a Relative State Approach","published":"2025-10-20T13:11:39Z","primaryCategory":"quant-ph","citationCount":1,"leafId":"n013"},{"id":"2510.20405","title":"Thermodynamics and statistical mechanical ensembles of black holes and self-gravitating matter","published":"2025-10-23T10:13:09Z","primaryCategory":"hep-th","citationCount":0,"leafId":"n008"},{"id":"2510.25843","title":"Semi-Classical Limit of Quantum Gravity on Corners","published":"2025-10-29T18:00:05Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n009"},{"id":"2510.26922","title":"Entanglement entropy in Loop Quantum Gravity and geometrical area law","published":"2025-10-30T18:33:58Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n006"},{"id":"2510.26926","title":"On the summation and triangulation independence of Lorentzian spinfoam amplitudes for all LQG","published":"2025-10-30T18:34:13Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n002"},{"id":"2511.04613","title":"Effective matter sectors from modified entropies","published":"2025-11-06T18:05:18Z","primaryCategory":"gr-qc","citationCount":26,"leafId":"n008"},{"id":"2511.05417","title":"Quantum Gravity, de Sitter Space, and Normalizability","published":"2025-11-07T16:45:25Z","primaryCategory":"hep-th","citationCount":3,"leafId":"n002"},{"id":"2511.06012","title":"Beyond Penrose tensor diagrams with the ZX calculus: Applications to quantum computing, quantum machine learning, condensed matter physics, and quantum gravity","published":"2025-11-08T13:42:53Z","primaryCategory":"quant-ph","citationCount":5,"leafId":"n006"},{"id":"2511.11726","title":"Universality of Quasinormal-Mode Shifts from Small Nonlocal Effective Couplings","published":"2025-11-13T05:04:01Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2511.14869","title":"From minimal-length quantum theory to modified gravity","published":"2025-11-18T19:38:10Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n008"},{"id":"2511.15760","title":"Thermal Vacuum Model for Cosmology without Inflaton","published":"2025-11-19T12:57:44Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n009"},{"id":"2511.20759","title":"Quantum coherent dynamics of quasiclassical spacetimes","published":"2025-11-25T19:00:06Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n008"},{"id":"2512.07929","title":"From Frame Covariance to the Swampland Distance Conjecture","published":"2025-12-08T19:00:00Z","primaryCategory":"hep-th","citationCount":2,"leafId":"n003"},{"id":"2512.07963","title":"Lorentzian threads and nonlocal computation in holography","published":"2025-12-08T19:01:01Z","primaryCategory":"hep-th","citationCount":10,"leafId":"n002"},{"id":"2512.10519","title":"Multicritical Dynamical Triangulations and Topological Recursion","published":"2025-12-11T10:42:03Z","primaryCategory":"hep-th","citationCount":2,"leafId":"n002"},{"id":"2512.13531","title":"Quantum Correlations and Gravity: From the Emergence of a Cosmological Constant to the Gravitation of Particles in Superposition","published":"2025-12-15T17:00:06Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n010"},{"id":"2601.07382","title":"Superspace worldline formalism approach to Quantum Gravity: dimensional reduction and Holography","published":"2026-01-12T10:02:15Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n002"},{"id":"2601.18967","title":"Classical emergence of the quantum-backreacted BTZ black hole from exponential electrodynamics","published":"2026-01-26T21:09:45Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n008"},{"id":"2601.20353","title":"GUP effects on Hawking temperature in a hot NUT Kerr Newman Kasuya Anti de Sitter black hole","published":"2026-01-28T08:14:27Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2602.04885","title":"Lecture Notes in Loop Quantum Gravity. LN4: Hamiltonian framework","published":"2026-01-07T17:32:13Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n013"},{"id":"2602.06543","title":"Seeing Page Curves and Islands with Blinders On","published":"2026-02-06T09:49:52Z","primaryCategory":"hep-th","citationCount":15,"leafId":"n008"},{"id":"2602.13387","title":"Physical Predictions in Closed Quantum Gravity","published":"2026-02-13T19:00:00Z","primaryCategory":"hep-th","citationCount":13,"leafId":"n003"},{"id":"2602.16219","title":"On the Possibility of Quantum Gravity Emerging from Geometry","published":"2026-02-18T06:51:15Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n009"},{"id":"2602.16782","title":"Spectral Spacetime Entropy for Quasifree Theories","published":"2026-02-18T19:00:03Z","primaryCategory":"hep-th","citationCount":5,"leafId":"n008"},{"id":"2603.10082","title":"Batalin-Fradkin-Vilkovisky quantization of Einstein gravity with off-diagonal solutions encoding Hořava type generating functions","published":"2026-03-10T09:58:16Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n003"},{"id":"2603.21941","title":"At the Corner of Quantum and Gravity","published":"2026-03-23T12:59:17Z","primaryCategory":"hep-th","citationCount":2,"leafId":"n009"},{"id":"2603.25292","title":"Non-Minimally Coupled Scalar Field, Area Quantization and Black Hole Entropy","published":"2026-03-26T10:32:38Z","primaryCategory":"gr-qc","citationCount":4,"leafId":"n008"},{"id":"2603.27180","title":"Quantum gravitodiamagnetic interaction","published":"2026-03-28T07:37:22Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n009"},{"id":"2604.02052","title":"Asymptotic Symmetries of the Holst Action at Spatial Infinity: Including Supertranslations","published":"2026-04-02T13:52:58Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n005"},{"id":"2604.11396","title":"Asymptotic Throat: The Geometric Inevitability of Regular Black Holes","published":"2026-04-13T12:40:26Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n008"},{"id":"2604.17272","title":"Generalized relative locality and causal sets","published":"2026-04-19T06:00:38Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n004"},{"id":"2604.19280","title":"A Lagrangian framework for canonical analysis for the Holst model with $β= 0$","published":"2026-04-21T09:49:43Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2605.05239","title":"Quantizing gravitational fields with an entropy-corrected action principle","published":"2026-05-03T01:57:57Z","primaryCategory":"quant-ph","citationCount":0,"leafId":"n013"},{"id":"2605.06093","title":"Singularity Resolution in Quantum Cosmology via Page-Wootters Formalism","published":"2026-05-07T12:13:05Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n013"},{"id":"2605.17935","title":"The problem of time: a path integral view","published":"2026-05-18T06:43:38Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n012"},{"id":"2605.18952","title":"A missing link: Brane networks and the Cobordism Conjecture","published":"2026-05-18T18:00:03Z","primaryCategory":"hep-th","citationCount":3,"leafId":"n004"},{"id":"2605.18977","title":"Collective excitations in quantum gravity condensates","published":"2026-05-18T18:01:04Z","primaryCategory":"gr-qc","citationCount":7,"leafId":"n009"},{"id":"2605.29159","title":"Asymptotically Safe Gravitational Form Factors from the Proper-Time Flow Equation","published":"2026-05-27T22:51:04Z","primaryCategory":"hep-th","citationCount":7,"leafId":"n005"},{"id":"2606.15224","title":"General Relativity and Background Independence","published":"2026-06-13T09:44:59Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n014"},{"id":"2606.17587","title":"On the entanglement induced by the deformation of phase-space","published":"2026-06-16T06:49:21Z","primaryCategory":"quant-ph","citationCount":0,"leafId":"n004"},{"id":"2606.17964","title":"UV/IR mixing as an artifact of non-covariant quantisation","published":"2026-06-16T14:14:16Z","primaryCategory":"hep-th","citationCount":0,"leafId":"n004"},{"id":"2606.20943","title":"Quantum Dust from the Curse of Dimensionality","published":"2026-06-18T21:14:39Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n002"},{"id":"2606.22187","title":"Fundamental Irreversibility from Discrete Time","published":"2026-06-20T18:33:13Z","primaryCategory":"quant-ph","citationCount":0,"leafId":"n008"},{"id":"2606.25072","title":"Diffeomorphism-Invariant Quantities in Phase Space: More than Correlations","published":"2026-06-23T18:30:25Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n006"},{"id":"2606.29307","title":"Scalar Vacuum Polarization in Loop Quantum Gravity Black Holes","published":"2026-06-28T10:03:54Z","primaryCategory":"gr-qc","citationCount":1,"leafId":"n008"},{"id":"2606.29819","title":"Gravitational time advancement effect in Bumblebee gravity for Earth bound systems","published":"2026-06-29T05:54:00Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n008"},{"id":"2607.14130","title":"Thin-Shell Wormholes from Entropy-Induced Black-Hole Geometries","published":"2026-07-07T00:12:18Z","primaryCategory":"gr-qc","citationCount":2,"leafId":"n008"},{"id":"2607.19958","title":"What may come beyond the Wheeler-DeWitt approach?","published":"2026-07-22T09:34:11Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n012"},{"id":"2607.23776","title":"Exploring Quantum Corners: How Curved Momentum Space Shapes BTZ Black Holes","published":"2026-07-26T17:53:53Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2607.24277","title":"Modified Mukhanov-Sasaki equation and primordial perturbations in $κ$-deformed non-commutative space-time","published":"2026-07-27T11:24:07Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n003"},{"id":"2607.25513","title":"Gravitational wave constraints on corrections to Bekenstein-Hawking Area Formula in classical F(R) gravity and quantum GR : implications for theory parameters","published":"2026-07-28T09:51:44Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2608.07568","title":"Celestial Holography, A Hitchhiker's Guide to the Celestial Sphere","published":"2026-08-03T19:07:01Z","primaryCategory":"hep-th","citationCount":0,"leafId":"n002"},{"id":"2608.09858","title":"On the Renormalization in Conformal Quantum Gravity","published":"2026-08-10T17:16:07Z","primaryCategory":"hep-th","citationCount":1,"leafId":"n002"},{"id":"2608.16532","title":"Quantum Permutations and Beyond Quantum Controlled Reference Frames","published":"2026-08-17T13:09:45Z","primaryCategory":"quant-ph","citationCount":0,"leafId":"n012"},{"id":"2608.17670","title":"Vacuum Polarization in Quantum-Corrected and Effective Black Hole Geometries: a High Performance Approach","published":"2026-08-18T11:41:37Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n009"},{"id":"2608.24002","title":"Gravitational Wave Parity-Violating Strain from Pulsar Glitches in Chern-Simons Modified Gravity","published":"2026-08-25T02:47:21Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n002"},{"id":"2609.03001","title":"Taxonomy of Potentials in Asymptotic Limits","published":"2026-09-02T18:00:00Z","primaryCategory":"hep-th","citationCount":6,"leafId":"n005"},{"id":"2609.10570","title":"A quantum theory of gravity","published":"2026-09-02T07:53:22Z","primaryCategory":"physics.gen-ph","citationCount":0,"leafId":"n012"},{"id":"2609.11010","title":"Axionic Wormholes in Metric-Affine Gravity","published":"2026-09-10T02:42:38Z","primaryCategory":"hep-ph","citationCount":0,"leafId":"n008"},{"id":"2610.14354","title":"No-Go Theorem for Phantom Crossing in Scalar-Tensor Gravity with Non-Minimal Derivative Coupling and Soft Scale-Invariance Breaking","published":"2026-10-09T21:58:44Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n008"},{"id":"2610.40791","title":"Relating approaches to interacting quantum clocks and systems","published":"2026-10-29T18:00:19Z","primaryCategory":"gr-qc","citationCount":0,"leafId":"n013"},{"id":"2611.04704","title":"Closed- and open-system characterization of the Yukawa-SYK model in real time","published":"2026-11-03T11:25:32Z","primaryCategory":"cond-mat.str-el","citationCount":0,"leafId":"n002"},{"id":"2611.16823","title":"Finite cyclic monodromy in BMS3 gravity","published":"2026-11-12T13:58:29Z","primaryCategory":"hep-th","citationCount":0,"leafId":"n005"},{"id":"2611.18827","title":"Gravitational Memory Correlators and BMS Symmetry","published":"2026-11-13T19:00:01Z","primaryCategory":"hep-th","citationCount":3,"leafId":"n005"}],"directions":[{"nodeId":"n002","openProblems":["固定边界长度或二面角的AdS3引力路径积分被断言等于Virasoro TQFT振幅的模平方（或Conformal Turaev-Viro配分函数），但这一等价目前只在少数拓扑上验证；可在亏格不小于2、含多个边界分量以及pleated曲面的情形精确计算两侧振幅并逐点比较，若模S变换关系出现不可消除的偏差即可否证。","有限截断JT/Liouville圆盘配分函数的1/|c|展开只在领头与次领头阶与FZZT渐近展开吻合；判定方式是计算到更高阶并保留有限边界长度ℓ的修正，与微观定义（矩阵模型或拓扑递归）的预言比较，若系数不符则有限截断方案需修改。","超空间世界线表述把Keldysh配分函数约化为欧氏3D引力与2D CFT生成泛函，但该约化在有限温度、非平凡Keldysh等高线与曲率平方修正下是否成立尚未检验；可在这些条件下重算并检查能量动量张量的Ward恒等式，若生成泛函不再匹配2D CFT即限制其全息解释。"],"angles":"该方向的特点是精确可算：三维引力的路径积分可化为组合或拓扑量子场论振幅，因而比一般量子引力更接近可判定的数学命题。当前进展集中在固定边界条件的半经典几何与配分函数，真正稀缺的是含物质场与高亏格拓扑的精确结果。新人应先掌握Virasoro TQFT与模S变换，再读世界线或全息约化，否则容易把不同边界条件的结果混为一谈。","crossDomain":[{"domain":"拓扑量子场论","bridge":"Virasoro TQFT与Conformal Turaev-Viro给出三角化引力量子振幅的严格组合框架，使路径积分可作有限维精确计算。","nodeIds":["n002"],"papers":["2507.12696"]},{"domain":"随机矩阵理论","bridge":"固定边界条件的引力振幅修正黑洞态OPE系数的高斯系综，可与随机矩阵系综的谱统计和本征值排斥直接对照。","nodeIds":["n002"],"papers":["2507.12696"]},{"domain":"二维共形场论","bridge":"Keldysh配分函数在规范场表述下化为2D CFT生成泛函，把量子引力的实时问题转成共形关联函数计算。","nodeIds":["n002"],"papers":["2601.07382"]}],"confidence":"grounded"},{"nodeId":"n003","openProblems":["闭宇宙在每个超选择扇区内物理Hilbert空间是一维的，2602.13387提出在扩大后的非约束Hilbert空间中条件化观测数据以恢复半经典预言；可在Hartle-Hawking无边界态上显式算出条件化后的两点关联与功率谱，与Planck或CMB-S4的n_s、r及谱跑动比较，若预言的涨落被指数压低到观测之下，则该框架不能被CMB检验。","微正则密度矩阵与garland型瞬子给出暴胀初条件，但在非最小Higgs暴胀的具体势中是否给出唯一的e-fold数与谱指数尚不清楚；可数值求解Wheeler-DeWitt约束的鞍点，扫描隐藏扇区场数与非最小耦合ξ，若e-fold数对ξ高度敏感且无法落进观测窗口即否证该初条件方案。","局域协变有效量子引力用BV-BRST与pAQFT把不可重整理论组织成截断微扰级数，并声称CMB是其最低阶检验；可在FLRW背景计算单圈Hadamard条件与Ward恒等式，检验截断参数的重整化群跑动是否与CMB限制相容，若必须引入新的有限反项才能保持局域协变性，则截断解释受限。"],"angles":"该方向是形式体系与观测之间最窄也最关键的接口：一边是一维Hilbert空间、微正则系综等概念问题，一边是CMB的精度数据。现有工作多停在框架陈述，真正把条件化概率或瞬子初条件算成可观测谱参数的很少；这既是空白也是机会。新人需要同时熟悉Wheeler-DeWitt半经典近似与CMB数据处理，否则难以判断哪些所谓预言其实只是重述。","crossDomain":[{"domain":"宇宙学观测（CMB）","bridge":"有效量子引力的截断参数最终要通过CMB功率谱的n_s、r与跑动来检验，这是该形式体系少有的经验出口。","nodeIds":["n003"],"papers":["2212.07800","2602.13387"]},{"domain":"统计力学与系综理论","bridge":"微正则密度矩阵把宇宙量子态写成Wheeler-DeWitt本征态的等权混合，可直接借用系综与热化语言讨论宇宙学常数问题。","nodeIds":["n003"],"papers":["2212.13077"]},{"domain":"粒子物理唯象","bridge":"非最小Higgs暴胀把电弱扇区与暴胀能标联系起来，隐藏高自旋扇区则被用来解释Planck能标与暴胀能标之间的层级。","nodeIds":["n003"],"papers":["2212.13077"]}],"confidence":"tentative"},{"nodeId":"n004","openProblems":["量子Riemannian几何中量子Levi-Civita联络既不唯一也非必然存在，有限离散空间与模糊球上已构造的模型只覆盖少数例子；可对给定双模Ω^1枚举允许联络、计算曲率与量子Einstein张量，若某类模型不存在满足实谱与经典极限的联络，则该模型不能作为量子引力候选。","κ-Minkowski上规范理论的一阶微扰破坏规范不变性，2407.02023把它列为量子时空的常见病；可构造基于Drinfeld twist或非交换分区单位的规范作用量，验证Ward恒等式到一圈，若找不到使恒等式成立的twist或分区单位，则该框架的规范扇区不自洽。","非交换时空的两点函数出现UV/IR混合发散，谱维度在紫外是否回到有限值尚无定论；可在模糊球上计算单圈自能与谱维度流，检验是否出现有限固定点，并把残余的洛伦兹破缺型修正与n010的观测界限对照，若修正超出界限则该类模型被现象学排除。"],"angles":"这是数学上最成熟、物理上最沉默的叶：谱三元组、量子联络、模糊球等工具有严格定义，但从模型到可观测量的通道尚未打通。κ-Minkowski的规范不变性破坏与UV/IR混合是两个反复出现的硬障碍，而不是技术细节。新人的合理切入点是先把一个有限模型（如n-gon）的谱维度与质量谱算清楚，再谈现象学。","crossDomain":[{"domain":"算子代数与非交换几何","bridge":"谱三元组与Connes距离把时空几何编码进算子代数，量子联络与曲率由此获得严格定义。","nodeIds":["n004"],"papers":["2206.02259","2402.18536"]},{"domain":"量子群与Hopf代数","bridge":"κ-Minkowski由Drinfeld twist与量子群对称性刻画，形变参数直接控制非对易强度与守恒律。","nodeIds":["n004"],"papers":["2407.02023"]},{"domain":"矩阵模型与模糊球物理","bridge":"模糊球以矩阵代数逼近球面，其矩阵模型极限与凝聚态中的模糊球量子霍尔系统共享同一数学结构。","nodeIds":["n004"],"papers":["2402.18536"]}],"confidence":"grounded"},{"nodeId":"n005","openProblems":["BRST构造给出Poincaré型IOSp(10|10)整体对称性，并通过quartet机制证明物理S矩阵幺正；但证明是微扰的，且依赖扩展de Donder规范与标量规范的特定选择。可在两圈及一般Weyl不变作用量上检验quartet上同调是否仍剔除负范数态，若出现非零负范数物理态或光学定理被破坏即否证微扰幺正性。","2403.04056声称共形对称可从规范固定与Faddeev-Popov鬼场作用导出而不依赖经典作用量，这一导出共形对称是否对Weyl几何中含质量Weyl规范场的情形同样成立尚需确认；可对一般Weyl不变理论重复BRST构造并检查IOSp(10|10)代数闭合，若代数只在特定规范下闭合，则结论应限定为规范依赖的陈述。","自发破缺图像要求引力子与dilaton作为Nambu-Goldstone玻色子严格无质量，但Weyl几何中Weyl规范场获得质量，两者是否矛盾尚无超出微扰论的判据；可计算dilaton的有效势与量子质量修正，若出现非零质量则自发破缺图像不完整，或需重新识别Nambu-Goldstone场。"],"angles":"该叶内部高度自洽：同一组作者用BRST与quartet机制把Weyl共形引力的量子化、对称性破缺与幺正性串成一条链，被引中位数11也说明其基础地位。问题在于这条链几乎不与观测或紫外完备性接触，共形对称从规范固定导出这一点的哲学含义也尚未被独立检验。新人应先核对规范选择与上同调计算，否则容易把规范依赖的结论当作物理结论。","crossDomain":[{"domain":"规范场论与BRST上同调","bridge":"quartet机制与物理子空间的定义直接借用非阿贝尔规范理论的BRST上同调方法。","nodeIds":["n005"],"papers":["2204.11200","2403.04056"]},{"domain":"共形场论","bridge":"引力的共形对称自发破缺到Poincaré，并把引力子与dilaton识别为Nambu-Goldstone玻色子，可与共形场论的算符谱语言对照。","nodeIds":["n005"],"papers":["2403.04056"]},{"domain":"Weyl几何与引力度规理论","bridge":"Weyl几何中的Weyl规范场质量为自发破缺提供具体实现，同时带出与无质量Nambu-Goldstone场的张力。","nodeIds":["n005"],"papers":["2209.14533"]}],"confidence":"grounded"},{"nodeId":"n006","openProblems":["ZXH演算已能图解计算3jm、4jm与6j符号，但是否能在多项式时间内化简任意自旋网络并处理15j符号尚无复杂度结果；可实现ZXH重写系统并对一般闭合图测量重写步数，若某类图需要指数规模重写或无法约化到标准形，则图演算不能作为圈量子引力振幅的可扩展算法。","固定面积态下von Neumann代数给出面积律并产生对数修正，其系数能否与圈量子引力黑洞熵的微观计数逐项对照仍开放；可对同一面积谱分别计算代数熵与态计数熵的系数及对数项，若两者不一致则需修正态的选择或代数类型。","张量群场论中体与边界映射的等距性由纠缠结构的一个一般条件保证，但该条件只在无物质、平凡拓扑的开放图上验证；可加入标量物质与非平凡图拓扑，检验等距性条件并计算边界约化密度矩阵的Rényi熵是否满足全息不等式，若不满足则该映射不具备全息解释。"],"angles":"该叶把三种很少对话的语言放在一起：量子计算图演算、von Neumann代数熵、张量网络全息映射。它们的共同点是都把自旋网络当作可组合对象，但组合规则与物理态的选取并不统一。面积律是目前唯一可定量比较的交点，也是最值得先做的检验。","crossDomain":[{"domain":"量子计算与ZX演算","bridge":"ZXH图语言把SU(2)表示论与自旋网络翻译成量子电路图，使符号计算可借用量子编译的化简规则。","nodeIds":["n006"],"papers":["2111.03114"]},{"domain":"量子信息与纠缠熵","bridge":"规范不变导致的非因子化Hilbert空间需用von Neumann代数定义熵，这一工具直接来自量子信息与代数量子场论。","nodeIds":["n006"],"papers":["2510.26922"]},{"domain":"张量网络与全息对偶","bridge":"把自旋网络数据分成体与边界两部分即得到张量网络式的体边界等距映射，为全息对偶提供离散模型。","nodeIds":["n006"],"papers":["2105.06454"]}],"confidence":"tentative"},{"nodeId":"n008","openProblems":["GUP、rainbow引力与曲率动量空间三条修正路径都给出熵-面积关系的有限Planck尺度偏离，但参数高度可调，彼此难以区分；可把三类模型统一拟合到同一组黑洞观测（EHT阴影、X射线连续谱、引力波ringdown），用贝叶斯证据比较，若后验仍不可区分则需更高精度观测或新的判别量。","ModMax黑洞的量子修正熵导致近视界零能量条件与弱能量条件违反，2508.06725把违反归因于修正熵而非经典电动力学；可计算修正能量动量张量的近视界行为并核对Hawking辐射的能量守恒，若违反不能由负能量通量或量子不等式解释，则模型的热力学不自洽。","曲率动量空间对BTZ质量作有限重正化，并修正视界半径、温度与熵；可进一步计算无质量粒子返回时间的几何与动力学两部分修正，并与BTZ/CFT2热场双态的纠缠熵演化（Page曲线）比较，若修正后的返回时间不满足幺正演化预期，则该机制与全息对偶冲突。"],"angles":"这是全图谱增长最快（+1.05）、平均年龄最轻（1.86年）的叶，说明修正黑洞热力学的产出速度远高于其概念整合速度。大量论文在同一组可调参数上做小幅变体，导致模型丰富而判别力弱；EHT与引力波观测开始提供外部约束，但尚未被系统纳入。新人的风险是重复计算已知的修正熵，机会在于建立跨模型的统一判别量。","crossDomain":[{"domain":"非线性电动力学（ModMax）","bridge":"ModMax在保持电磁对偶与共形不变的同时引入非线性参数γ，使黑洞解带有可调的电荷与光学响应。","nodeIds":["n008"],"papers":["2508.06725"]},{"domain":"等离子体天体物理与引力透镜","bridge":"Gauss-Bonnet定理计算的偏折角在等离子体与axion-plasmon环境中呈频率依赖，可把黑洞光学与暗物质探测联系起来。","nodeIds":["n008"],"papers":["2508.06725"]},{"domain":"双狭义相对论与rainbow引力","bridge":"rainbow函数由圈量子引力与伽马射线暴动机，把洛伦兹破缺编码进度规，从而改写视界热力学稳定性。","nodeIds":["n008"],"papers":["2209.00960"]},{"domain":"AdS3/CFT2","bridge":"BTZ黑洞的熵与温度在CFT2中有微观对应，曲率动量空间的修正是检验全息熵公式的离散途径。","nodeIds":["n008"],"papers":["2607.23776"]}],"confidence":"tentative"},{"nodeId":"n009","openProblems":["corner proposal用二维扩展角对称群的表示论构造候选Hilbert空间，并通过相干态恢复Bekenstein-Hawking面积律；但该恢复只在静态球对称时空成立，可对Kerr或含标量毛的视界构造角对称表示并计算熵，若面积律系数不再普适，则该解释依赖对称性限制。","GFT凝聚态的平均场流体力学自然产生phantom-like暗能量并渐近de Sitter，2105.03751认为无需额外phantom物质；可把含标量物质参考系的GFT模型数值演化到晚期，拟合DESI与超新星的w(z)，若w(z)穿越-1的形态或声速与数据不符，则排除该机制。","corner对称性构造的量子态与GFT凝聚态是否是同一物理态空间的两个描述尚无映射；可在球对称情形把corner相干态映射到GFT凝聚态，比较量子几何算符的期望值与涨落，若无法匹配同一经典几何，则两条路径只是形式上的平行。"],"angles":"该叶实际上包含两条很少互相引用的路线：一条从边界或角对称性出发，一条从GFT凝聚态出发，二者都声称描述球对称量子几何。它们共享用相干态恢复经典几何的策略，却在Hilbert空间与动力学上各说各话；把两者显式对接是最有价值的一步。暗能量预言是少有的观测出口，但目前依赖平均场近似。","crossDomain":[{"domain":"群表示论与辛几何","bridge":"扩展角对称群的表示论、余伴随轨道与Perelomov相干态，为量子引力的Hilbert空间提供对称性分类。","nodeIds":["n009"],"papers":["2603.21941"]},{"domain":"宇宙学与暗能量观测","bridge":"GFT凝聚态的平均场方程给出w(z)与加速膨胀，可直接与DESI、超新星的暗能量状态方程拟合。","nodeIds":["n009"],"papers":["2105.03751"]},{"domain":"凝聚态与玻色-爱因斯坦凝聚","bridge":"把GFT凝聚态当作玻色-爱因斯坦凝聚处理，用平均场流体力学提取宇宙学动力学，是方法上的直接移植。","nodeIds":["n009"],"papers":["2105.03751","2305.18902"]}],"confidence":"tentative"},{"nodeId":"n010","openProblems":["把E_QG,2限制转换为SME非双折射、CPT守恒系数c^(6)_(I)jm时，现有工作多给方向平均或少数分量；可用多源联合似然同时拟合方向依赖的SME系数，若各向异性分量的后验与零一致且误差不随源数缩小，则说明当前数据只支持各向同性约束。","光子时间延迟（GRB、AGN、脉冲星）与IceCube中微子振荡给出的LIV限制是否统计一致尚未系统检验；可把两类数据集纳入同一分层贝叶斯模型，把源内禀时间延迟作为冗余参数，若合并后张力显著超过系统误差，则说明某一类观测存在未建模的系统效应。","线性（n=1）与二次（n=2）LIV的能标依赖在现有数据上难以区分；可模拟Cherenkov望远镜阵列对GRB 221009A类事件的响应，比较n=1与n=2模型的拟合优度与ΔAIC，若ΔAIC不足以判别则需等待更高能量或更远源的事件。"],"angles":"这是全图谱最接近实验的叶，11篇论文共享同一套从时间延迟到能标再到SME系数的流水线。当前所有结果都与零一致，真正的进展不在于把界限再收紧一个数量级，而在于把系统误差（源内禀延迟、光谱能量依赖）和不同信使的相容性讲清楚。新人应先把似然方法与SME转换搞对，再谈量子引力能标。","crossDomain":[{"domain":"伽马射线天文学与瞬变源","bridge":"GRB、AGN耀发与脉冲星的能量相关时间延迟是LIV最直接的观测量，H.E.S.S.、MAGIC与VERITAS的联合分析提供统一似然。","nodeIds":["n010"],"papers":["2201.02087","2508.02883"]},{"domain":"中微子物理与IceCube","bridge":"大气中微子振荡对SME的洛伦兹破缺系数敏感，IceCube的十年数据把光子之外的信使纳入同一有效场论框架。","nodeIds":["n010"],"papers":["2302.08998"]},{"domain":"统计推断与分层贝叶斯","bridge":"多源联合似然与冗余参数建模是把源内禀延迟与传播效应分离的关键统计工具。","nodeIds":["n010"],"papers":["2201.02087"]}],"confidence":"grounded"},{"nodeId":"n012","openProblems":["2405.08895证明在扩展位形空间（把embedding坐标作为动力学变量）中时间演化只是坐标变换，规范固定后消失；但这一平凡性依赖扩展相空间与特定规范，可在不同规范与边界条件下计算Dirac括号与演化算符，若存在规范不变的非平凡演化可观测量即否证该结论。","2605.17935把路径积分的cosine问题解释为时间反演不变性与time-neutral边界态的自然结果，并提出good-clock态选择前向传播；可在EPRL或自旋泡沫正则化中显式引入clock自由度并计算过渡振幅，若仍得到cos形式而无法选出exp(iS/ħ)，则该解释不适用于该正则化。","Entropic Dynamics把量子动力学视为信息处理规则，并用many-time形式构造协变理论；可从其保守量导出与Wheeler-DeWitt约束对易的演化方程，检验半经典极限是否回到Tomonaga-Schwinger方程，若无法复现该极限则Entropic Dynamics与正则量子引力不相容。"],"angles":"该叶的核心争论是时间是否真的消失：一侧用扩展相空间论证演化平凡，另一侧用路径积分与clock态论证时间可涌现。两种叙述并不必然矛盾，但缺少同一玩具模型上的正面对照；把2405.08895的规范论证与2605.17935的路径积分模型放在同一系统里比较，是最直接的检验。新人需区分坐标时间与关系时间，否则容易各说各话。","crossDomain":[{"domain":"量子信息与熵动力学","bridge":"Entropic Dynamics把量子演化视为概率推断的更新，用信息几何而非作用量原理构造动力学。","nodeIds":["n012"],"papers":["2105.07042"]},{"domain":"路径积分与自旋泡沫","bridge":"cosine问题在自旋泡沫的物理内积中具体出现，路径积分视角把时间涌现与边界态选择联系起来。","nodeIds":["n012"],"papers":["2605.17935"]},{"domain":"广义相对论与ADM分解","bridge":"扩展相空间中的embedding坐标与Dirac约束分析直接继承ADM分解与规范固定技术。","nodeIds":["n012"],"papers":["2405.08895"]}],"confidence":"tentative"},{"nodeId":"n013","openProblems":["perspective-neutral框架对一般unimodular李群成立，但当量子参考系取向有非平凡各向同性群时只能分辨各向同性不变性质；可对具体各向同性群（如U(1)）构造关系可观测量并检验其代数是否完备，若存在任何量子参考系都无法分辨的可观测量，则该限制是实质性的而非技术性的。","相对态方法从Ricci-flat Kähler-Einstein方程导出相对演化，并在线性非相对论极限回到标准量子力学；可把该框架推广到弯曲时空并计算能级修正，若修正小于当前实验精度（如原子钟或干涉仪），则它只是诠释性重构而非可检验理论。","Page-Wootters形式在GFT中的实现依赖参数化与Dirac量子化，2407.03432证明单clock情形与deparametrised理论等价；可构造两clock（multi-fingered time）的GFT模型并显式验证trinity of relational dynamics，若等价性破坏，则Page-Wootters诠释在非微扰量子引力中需修正。"],"angles":"该叶把量子引力的时间问题转成量子参考系与概率诠释问题，工具是Hilbert空间、POVM与条件概率，而非时空几何。2110.13824的perspective-neutral框架在概念上最完整，2407.03432则把它第一次带进非微扰GFT；两者之间还缺一个共同的玩具模型。当前主要风险是数学精致但无可检验预言。","crossDomain":[{"domain":"量子基础与量子参考系","bridge":"内部量子参考系与perspective-neutral表述把相对于谁变成可计算的量子坐标变换与条件概率。","nodeIds":["n013"],"papers":["2110.13824","2510.17513"]},{"domain":"群论与辛几何","bridge":"一般unimodular李群的相干态给出协变POVM，余伴随轨道与矩映射把经典与量子描述接起来。","nodeIds":["n013"],"papers":["2110.13824"]},{"domain":"群场论与非微扰量子引力","bridge":"参数化GFT使Dirac量子化可用，从而把Page-Wootters形式应用于非微扰量子引力。","nodeIds":["n013"],"papers":["2407.03432"]}],"confidence":"tentative"},{"nodeId":"n014","openProblems":["随机形式与重整化群的重求和被声称给出规范无关的长期对数，但现有验证多在标量非线性sigma模型；可在牛顿规范与同步规范中计算同一引力子长期对数并比较重求和后的功率谱，若规范依赖性不消失则方案尚未完备。","2501.05077与2409.12003把重求和技术推广到量子引力，得到由引力子涨落驱动的Langevin方程；可计算两圈引力子自能的tail部分，检验Langevin或Fokker-Planck解是否重现显式两圈结果，若不符则噪声核需扩展或随机形式假设失效。","长期对数在长暴胀后使微扰论失效，重求和谱应对CMB大尺度（低l）留下可区分印记；可把重求和功率谱与Planck低l数据及宇宙方差比较，若修正远小于样本方差则当前观测无法检验该方案。"],"angles":"这是全图谱最小（7篇）、内聚度最高（0.48）的叶：一条技术路线被反复打磨，从非线性sigma模型推进到量子引力。它的价值在于把微扰论何时失效变成可计算的长期对数重求和，风险则在于规范依赖与de Sitter背景的特殊性。新人应先掌握Starobinsky随机形式与曲率相关重整化，再看量子引力推广。","crossDomain":[{"domain":"随机过程与统计物理","bridge":"Starobinsky随机形式把长波引力子涨落写成Langevin方程，长期对数由此转为随机微分方程的解。","nodeIds":["n014"],"papers":["2409.12003","2110.08715"]},{"domain":"重整化群与有效场论","bridge":"曲率相关重整化提供紫外对数的重求和，与随机形式互补，共同覆盖tail与紫外两类来源。","nodeIds":["n014"],"papers":["2110.08715"]},{"domain":"宇宙学与暴胀","bridge":"重求和的对象是暴胀期间持续产生的引力子对CMB功率谱的修正，直接关联原初扰动观测。","nodeIds":["n014"],"papers":["2501.05077"]}],"confidence":"grounded"}]};window.__FIELD_ATLAS_ACTION__=null;</script>
+<script>/* Field Atlas workbench. Plain browser JavaScript; no external libraries. */
+(() => {
+  'use strict'
+
+  const $ = (selector) => document.querySelector(selector)
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  const num = (value) => Number(value ?? 0).toLocaleString('zh-CN')
+  const signed = (value) => `${Number(value) >= 0 ? '+' : ''}${Number(value ?? 0).toFixed(2)}`
+  const short = (value, length = 23) => {
+    const text = String(value ?? '')
+    return text.length > length ? `${text.slice(0, length - 1)}…` : text
+  }
+  const palette = ['#3157d5', '#138a64', '#9a58b4', '#c26918', '#157a8a', '#b5445c', '#64748b', '#7560c8']
+  const state = {
+    data: null,
+    byId: new Map(),
+    papers: new Map(),
+    directions: new Map(),
+    selected: null,
+    collapsed: new Set(),
+    query: '',
+    tab: 'overview',
+    positions: new Map(),
+    graphWidth: 0,
+    graphHeight: 0,
+    transform: { x: 30, y: 30, k: 1 },
+    pan: null,
+    toastTimer: null,
+    buildJob: null,
+    buildPoll: null,
+    buildClock: null,
+  }
+
+  function nodeName(node) {
+    return node?.label?.name || node?.name || node?.id || ''
+  }
+
+  function topAncestor(node) {
+    let current = node
+    while (current && current.depth > 1) current = state.byId.get(current.parent)
+    return current || node
+  }
+
+  function branchColor(node) {
+    if (!node || node.depth === 0) return '#3157d5'
+    const top = topAncestor(node)
+    const tops = state.data.tree.filter((n) => n.depth === 1).sort((a, b) => a.id.localeCompare(b.id))
+    return palette[Math.max(0, tops.findIndex((n) => n.id === top?.id)) % palette.length]
+  }
+
+  function ancestorsOf(id) {
+    const result = []
+    let node = state.byId.get(id)
+    while (node) {
+      result.unshift(node)
+      node = state.byId.get(node.parent)
+    }
+    return result
+  }
+
+  function leavesUnder(node) {
+    if (!node) return []
+    if (node.children.length === 0) return node.depth > 0 ? [node] : []
+    return node.children.flatMap((id) => leavesUnder(state.byId.get(id)))
+  }
+
+  function toast(text) {
+    let element = $('.toast')
+    if (!element) {
+      element = document.createElement('div')
+      element.className = 'toast'
+      document.body.appendChild(element)
+    }
+    element.textContent = text
+    clearTimeout(state.toastTimer)
+    state.toastTimer = setTimeout(() => element.remove(), 1800)
+  }
+
+  function shell() {
+    const { manifest, root } = state.data
+    const corpus = manifest.corpus
+    const embedded = window.__FIELD_ATLAS_DATA__ !== null
+    document.title = `${manifest.field} · Field Atlas`
+    $('#app').innerHTML = `
+      <div class="workbench">
+        <header class="topbar">
+          <div class="brand"><div class="brand-mark">FA</div><div><div class="brand-title">Field Atlas</div><div class="brand-sub">科研工作台 · 交互式知识树</div></div></div>
+          <div class="corpus-title"><strong>${esc(manifest.field)}</strong><span>${esc(corpus.from)} → ${esc(corpus.to)} · ${esc(root)}</span></div>
+          <div class="top-stats">
+            <div class="stat-chip"><b>${num(corpus.retrieved)}</b>论文</div>
+            <div class="stat-chip"><b>${num(manifest.tree.leaves)}</b>方向</div>
+            <div class="stat-chip"><b>${num(manifest.analysis.citationEdges)}</b>引用边</div>
+          </div>
+          ${embedded ? '' : '<button class="tool-btn primary" id="new-atlas" title="在同一工作台生成并打开新图谱">＋ 生成图谱</button><button class="tool-btn" id="reload" title="重新读取图谱">↻ 刷新</button>'}
+        </header>
+        <main class="layout">
+          <aside class="sidebar">
+            <div class="pane-head"><div class="eyebrow">Sub-directions</div><div class="pane-title">细分方向</div><div class="search-wrap"><input id="direction-search" class="search" placeholder="搜索方向、关键词或编号…" aria-label="搜索方向"></div></div>
+            <div id="direction-list" class="direction-list"></div>
+          </aside>
+          <section class="canvas-pane">
+            <div class="canvas-toolbar">
+              <span class="toolbar-label">领域知识树</span>
+              <button class="tool-btn" id="zoom-out" title="缩小">−</button>
+              <button class="tool-btn" id="zoom-in" title="放大">＋</button>
+              <button class="tool-btn" id="fit" title="适应画布">适应</button>
+              <span class="tool-sep"></span>
+              <button class="tool-btn" id="expand-all" title="展开全部节点">展开</button>
+              <button class="tool-btn" id="collapse-all" title="只保留一级方向">折叠</button>
+              <span class="tool-sep"></span>
+              <button class="tool-btn" id="export-svg" title="导出矢量图">SVG</button>
+              <button class="tool-btn" id="export-png" title="导出位图">PNG</button>
+            </div>
+            <div class="tree-viewport" id="tree-viewport"><svg id="tree" class="tree-svg" tabindex="0" role="img" aria-label="可交互领域知识树"></svg></div>
+            <div class="canvas-status"><span>滚轮缩放 · 空白拖拽 · 单击查看 · 双击折叠</span><span id="visible-count"></span><span id="zoom-label">100%</span></div>
+          </section>
+          <aside class="inspector">
+            <div id="inspector-head" class="inspector-head"></div>
+            <div class="tabs" role="tablist">
+              <button class="tab" data-tab="overview" role="tab">概览</button>
+              <button class="tab" data-tab="problems" role="tab">Open problems</button>
+              <button class="tab" data-tab="cross" role="tab">交叉</button>
+              <button class="tab" data-tab="papers" role="tab">论文</button>
+            </div>
+            <div id="inspector-body" class="inspector-body"></div>
+          </aside>
+        </main>
+      </div>`
+
+    $('#direction-search').addEventListener('input', (event) => {
+      state.query = event.target.value.trim().toLowerCase()
+      renderDirections()
+    })
+    $('#direction-search').addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      const first = matchingLeaves()[0]
+      if (first) selectNode(first.id, true)
+    })
+    $('#direction-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-node]')
+      if (button) selectNode(button.dataset.node, true)
+    })
+    document.querySelectorAll('[data-tab]').forEach((button) => button.addEventListener('click', () => {
+      state.tab = button.dataset.tab
+      renderInspector()
+    }))
+    $('#zoom-in').addEventListener('click', () => zoomBy(1.25))
+    $('#zoom-out').addEventListener('click', () => zoomBy(0.8))
+    $('#fit').addEventListener('click', fitTree)
+    $('#expand-all').addEventListener('click', () => { state.collapsed.clear(); renderTree(); fitTree() })
+    $('#collapse-all').addEventListener('click', () => {
+      state.collapsed = new Set(state.data.tree.filter((n) => n.depth === 1).map((n) => n.id))
+      if (!isVisible(state.selected)) state.selected = state.data.manifest.tree.rootId
+      renderTree(); renderDirections(); fitTree()
+    })
+    $('#export-svg').addEventListener('click', exportSvg)
+    $('#export-png').addEventListener('click', exportPng)
+    $('#reload')?.addEventListener('click', () => loadRemote(state.data.root))
+    $('#new-atlas')?.addEventListener('click', openBuildDialog)
+    bindCanvas()
+  }
+
+  function matchingLeaves() {
+    const leaves = state.data.tree.filter((n) => n.depth > 0 && n.children.length === 0)
+    if (!state.query) return leaves
+    return leaves.filter((node) => [node.id, nodeName(node), ...node.keywords].join(' ').toLowerCase().includes(state.query))
+  }
+
+  function renderDirections() {
+    const matches = new Set(matchingLeaves().map((n) => n.id))
+    const tops = state.data.tree.filter((n) => n.depth === 1).sort((a, b) => b.stats.size - a.stats.size)
+    let html = ''
+    for (const top of tops) {
+      const leaves = leavesUnder(top).filter((n) => matches.has(n.id)).sort((a, b) => b.stats.size - a.stats.size)
+      if (leaves.length === 0) continue
+      html += `<div class="direction-group">${esc(short(nodeName(top), 28))} · ${leaves.length}</div>`
+      for (const node of leaves) {
+        const analysis = state.directions.get(node.id)
+        html += `<button class="direction-item ${state.selected === node.id ? 'active' : ''}" data-node="${esc(node.id)}" title="${esc(nodeName(node))}">
+          <span class="direction-name">${analysis ? '◆ ' : '◇ '}${esc(nodeName(node))}</span><span class="direction-count">${node.stats.size}p</span>
+          <span class="direction-keywords">${esc(node.keywords.slice(0, 4).join(' · '))}</span>
+        </button>`
+      }
+    }
+    $('#direction-list').innerHTML = html || '<div class="empty">没有匹配的方向。</div>'
+  }
+
+  function visibleChildren(node) {
+    return state.collapsed.has(node.id) ? [] : node.children.map((id) => state.byId.get(id)).filter(Boolean)
+  }
+
+  function isVisible(id) {
+    return state.positions.has(id)
+  }
+
+  function layoutTree() {
+    const root = state.byId.get(state.data.manifest.tree.rootId)
+    const positions = new Map()
+    const ROW = 86
+    const COL = 246
+    const LEFT = 38
+    const TOP = 36
+    let cursor = 0
+    let maxDepth = 0
+    function place(node) {
+      maxDepth = Math.max(maxDepth, node.depth)
+      const children = visibleChildren(node)
+      let y
+      if (children.length === 0) {
+        y = TOP + cursor * ROW
+        cursor += 1
+      } else {
+        const childYs = children.map(place)
+        y = (Math.min(...childYs) + Math.max(...childYs)) / 2
+      }
+      positions.set(node.id, { x: LEFT + node.depth * COL, y, node })
+      return y
+    }
+    if (root) place(root)
+    state.positions = positions
+    state.graphWidth = LEFT + maxDepth * COL + 232
+    state.graphHeight = Math.max(220, TOP + Math.max(0, cursor - 1) * ROW + 110)
+  }
+
+  function wrappedLabel(text) {
+    const value = String(text)
+    if (value.length <= 17) return [short(value, 18), '']
+    return [short(value.slice(0, 17), 18), short(value.slice(17), 18)]
+  }
+
+  function renderTree() {
+    layoutTree()
+    const selectedPath = new Set(ancestorsOf(state.selected).map((n) => n.id))
+    let edges = ''
+    let nodes = ''
+    for (const [id, position] of state.positions) {
+      const node = position.node
+      for (const child of visibleChildren(node)) {
+        const target = state.positions.get(child.id)
+        if (!target) continue
+        const x1 = position.x + 190
+        const y1 = position.y + 31
+        const x2 = target.x
+        const y2 = target.y + 31
+        const bend = Math.max(45, (x2 - x1) * 0.48)
+        edges += `<path class="tree-edge ${selectedPath.has(id) && selectedPath.has(child.id) ? 'active' : ''}" d="M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}"/>`
+      }
+    }
+    for (const [id, position] of state.positions) {
+      const node = position.node
+      const hasChildren = node.children.length > 0
+      const collapsed = state.collapsed.has(id)
+      const [line1, line2] = wrappedLabel(nodeName(node))
+      const growthClass = node.stats.growth >= 0 ? 'up' : 'down'
+      nodes += `<g class="tree-node ${state.selected === id ? 'selected' : ''}" data-tree-node="${esc(id)}" transform="translate(${position.x},${position.y})" tabindex="0" role="button" aria-label="${esc(nodeName(node))}，${node.stats.size} 篇">
+        <title>${esc(nodeName(node))} · ${node.stats.size} 篇 · 增长 ${signed(node.stats.growth)}</title>
+        <rect class="node-card" width="190" height="62" rx="10" style="--node-color:${branchColor(node)}"/>
+        <path class="node-band" d="M10 0h4v62H10a10 10 0 0 1-10-10V10A10 10 0 0 1 10 0z"/>
+        <text class="node-id" x="174" y="14" text-anchor="end">${esc(id)}</text>
+        <text class="node-title" x="15" y="${line2 ? 23 : 29}">${esc(line1)}${line2 ? `<tspan x="15" dy="15">${esc(line2)}</tspan>` : ''}</text>
+        <text class="node-meta" x="15" y="52">${node.stats.size} papers · <tspan class="${growthClass}">${signed(node.stats.growth)}</tspan></text>
+        ${hasChildren ? `<g data-toggle="${esc(id)}" transform="translate(176,48)"><circle class="node-toggle" r="8"/><text class="node-toggle-text" text-anchor="middle" y="4">${collapsed ? '+' : '−'}</text></g>` : ''}
+      </g>`
+    }
+    const svg = $('#tree')
+    // Keep SVG user units equal to CSS pixels. A viewBox sized to the graph
+    // would make the browser fit it once and our pan/zoom fit it a second time.
+    svg.removeAttribute('viewBox')
+    svg.innerHTML = `<g id="tree-world" transform="translate(${state.transform.x},${state.transform.y}) scale(${state.transform.k})">${edges}${nodes}</g>`
+    $('#visible-count').textContent = `${state.positions.size}/${state.data.tree.length} 节点`
+    $('#zoom-label').textContent = `${Math.round(state.transform.k * 100)}%`
+  }
+
+  function applyTransform() {
+    const world = $('#tree-world')
+    if (world) world.setAttribute('transform', `translate(${state.transform.x},${state.transform.y}) scale(${state.transform.k})`)
+    $('#zoom-label').textContent = `${Math.round(state.transform.k * 100)}%`
+  }
+
+  function fitTree() {
+    const viewport = $('#tree-viewport')
+    if (!viewport || state.graphWidth === 0) return
+    const width = viewport.clientWidth
+    const height = viewport.clientHeight
+    const k = Math.max(0.25, Math.min(1.25, (width - 36) / state.graphWidth, (height - 36) / state.graphHeight))
+    state.transform = { k, x: (width - state.graphWidth * k) / 2, y: (height - state.graphHeight * k) / 2 }
+    applyTransform()
+  }
+
+  function zoomBy(factor, clientX, clientY) {
+    const viewport = $('#tree-viewport')
+    const rect = viewport.getBoundingClientRect()
+    const px = clientX === undefined ? rect.width / 2 : clientX - rect.left
+    const py = clientY === undefined ? rect.height / 2 : clientY - rect.top
+    const old = state.transform
+    const k = Math.max(0.25, Math.min(2.8, old.k * factor))
+    const ratio = k / old.k
+    state.transform = { k, x: px - (px - old.x) * ratio, y: py - (py - old.y) * ratio }
+    applyTransform()
+  }
+
+  function focusNode(id) {
+    const position = state.positions.get(id)
+    const viewport = $('#tree-viewport')
+    if (!position || !viewport) return
+    const k = Math.max(state.transform.k, 0.85)
+    state.transform = {
+      k,
+      x: viewport.clientWidth / 2 - (position.x + 95) * k,
+      y: viewport.clientHeight / 2 - (position.y + 31) * k,
+    }
+    applyTransform()
+  }
+
+  function selectNode(id, reveal) {
+    if (!state.byId.has(id)) return
+    state.selected = id
+    for (const ancestor of ancestorsOf(id)) state.collapsed.delete(ancestor.id)
+    if (state.tab === 'problems' && state.byId.get(id).children.length > 0) state.tab = 'overview'
+    renderTree()
+    renderDirections()
+    renderInspector()
+    if (reveal) requestAnimationFrame(() => focusNode(id))
+  }
+
+  function toggleNode(id) {
+    if (state.collapsed.has(id)) state.collapsed.delete(id)
+    else state.collapsed.add(id)
+    if (!state.byId.has(state.selected) || !ancestorsOf(state.selected).some((n) => n.id === id)) {
+      // Selection outside this subtree is unaffected.
+    } else if (state.collapsed.has(id) && state.selected !== id) state.selected = id
+    renderTree(); renderDirections(); renderInspector()
+  }
+
+  function bindCanvas() {
+    const svg = $('#tree')
+    svg.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-toggle]')
+      if (toggle) { event.stopPropagation(); toggleNode(toggle.dataset.toggle); return }
+      const node = event.target.closest('[data-tree-node]')
+      if (node) selectNode(node.dataset.treeNode, false)
+    })
+    svg.addEventListener('dblclick', (event) => {
+      const node = event.target.closest('[data-tree-node]')
+      if (node && state.byId.get(node.dataset.treeNode).children.length > 0) toggleNode(node.dataset.treeNode)
+    })
+    svg.addEventListener('keydown', (event) => {
+      const node = event.target.closest('[data-tree-node]')
+      if (node && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectNode(node.dataset.treeNode, false) }
+      if (event.key === '+' || event.key === '=') zoomBy(1.25)
+      if (event.key === '-') zoomBy(0.8)
+      if (event.key === '0') fitTree()
+    })
+    svg.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      zoomBy(Math.exp(-event.deltaY * 0.0012), event.clientX, event.clientY)
+    }, { passive: false })
+    svg.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || event.target.closest('[data-tree-node]')) return
+      state.pan = { x: event.clientX, y: event.clientY, tx: state.transform.x, ty: state.transform.y }
+      svg.setPointerCapture(event.pointerId)
+      svg.classList.add('panning')
+    })
+    svg.addEventListener('pointermove', (event) => {
+      if (!state.pan) return
+      state.transform.x = state.pan.tx + event.clientX - state.pan.x
+      state.transform.y = state.pan.ty + event.clientY - state.pan.y
+      applyTransform()
+    })
+    const endPan = () => { state.pan = null; svg.classList.remove('panning') }
+    svg.addEventListener('pointerup', endPan)
+    svg.addEventListener('pointercancel', endPan)
+    new ResizeObserver(() => {
+      // Preserve the user's view on ordinary resizing; only fit before the first interaction.
+      if (!svg.dataset.interacted) fitTree()
+    }).observe($('#tree-viewport'))
+    svg.addEventListener('pointerdown', () => { svg.dataset.interacted = '1' })
+    svg.addEventListener('wheel', () => { svg.dataset.interacted = '1' }, { passive: true })
+  }
+
+  function signalHtml(gap) {
+    const other = gap.b ? ` ↔ ${esc(nodeName(state.byId.get(gap.b)))}` : ''
+    return `<div class="signal"><b>${esc(gap.kind)}</b>${other}<br>${esc(gap.detail)}</div>`
+  }
+
+  function paperHtml(paper) {
+    return `<a class="paper-card" href="https://arxiv.org/abs/${encodeURIComponent(paper.id)}" target="_blank" rel="noreferrer">
+      <div class="paper-title">${esc(paper.title)}</div><div class="paper-meta">arXiv:${esc(paper.id)} · ${esc(paper.published.slice(0, 4))} · ${paper.citationCount === undefined ? 'cites n/a' : `${num(paper.citationCount)} cites`}</div></a>`
+  }
+
+  function renderInspector() {
+    const node = state.byId.get(state.selected)
+    if (!node) return
+    const analysis = state.directions.get(node.id)
+    const growthClass = node.stats.growth >= 0 ? 'up' : 'down'
+    const path = ancestorsOf(node.id).map((n) => nodeName(n)).join(' / ')
+    $('#inspector-head').innerHTML = `<div class="inspector-id">${esc(node.id)} · DEPTH ${node.depth}</div><div class="inspector-title">${esc(nodeName(node))}</div>
+      <div class="metric-row"><span class="metric"><b>${num(node.stats.size)}</b> 篇</span><span class="metric ${growthClass}">增长 <b>${signed(node.stats.growth)}</b></span><span class="metric">被引中位数 <b>${num(node.stats.citationMedian)}</b></span></div>`
+    document.querySelectorAll('[data-tab]').forEach((button) => button.classList.toggle('active', button.dataset.tab === state.tab))
+    const body = $('#inspector-body')
+    if (state.tab === 'overview') {
+      const gaps = state.data.manifest.analysis.gaps.filter((g) => g.a === node.id || g.b === node.id)
+      body.innerHTML = `
+        <div class="section"><div class="section-title">位置</div><div class="path-line">${esc(path)}</div></div>
+        <div class="section"><div class="section-title">方向概述</div><p class="summary">${esc(node.label?.summary || node.summary || '尚未写入概述。')}</p></div>
+        <div class="section"><div class="section-title">关键词</div><div class="keyword-list">${node.keywords.slice(0, 8).map((k) => `<span class="keyword">${esc(k)}</span>`).join('')}</div></div>
+        ${node.risingTerms.length ? `<div class="section"><div class="section-title">上升词</div><div class="keyword-list">${node.risingTerms.slice(0, 6).map((t) => `<span class="keyword">${esc(t.term)} +${esc(t.score)}</span>`).join('')}</div></div>` : ''}
+        ${gaps.length ? `<div class="section"><div class="section-title">结构信号 · 候选而非结论</div>${gaps.slice(0, 5).map(signalHtml).join('')}</div>` : ''}
+        ${analysis?.confidence ? `<span class="confidence">方向判断：${analysis.confidence === 'grounded' ? '有语料支撑' : '初步，需要读原文确认'}</span>` : ''}`
+    } else if (state.tab === 'problems') {
+      body.innerHTML = analysis ? `
+        <div class="section"><div class="section-title">Open problems · 模型判断</div>${(analysis.openProblems || []).map((problem, i) => `<div class="problem"><span class="problem-no">${i + 1}</span><p>${esc(problem)}</p></div>`).join('') || '<div class="empty">尚未写入 open problems。</div>'}</div>
+        <div class="section"><div class="section-title">思考</div><p class="summary">${esc(analysis.angles || '尚未写入。')}</p><span class="confidence">${analysis.confidence === 'grounded' ? '有语料支撑' : '初步，需要读原文确认'}</span></div>` : '<div class="empty">这个节点还没有方向分析。对叶子方向调用 field_atlas_directions 后，open problems 与思考会显示在这里。</div>'
+    } else if (state.tab === 'cross') {
+      body.innerHTML = analysis?.crossDomain?.length ? `<div class="section"><div class="section-title">与其它领域的交叉</div>${analysis.crossDomain.map((item) => `<div class="cross-card"><div class="cross-domain">${esc(item.domain)}</div><p>${esc(item.bridge)}</p>${(item.nodeIds?.length || item.papers?.length) ? `<div class="evidence">证据：${esc([...(item.nodeIds || []), ...(item.papers || []).map((id) => `arXiv:${id}`)].join(' · '))}</div>` : ''}</div>`).join('')}</div>` : '<div class="empty">尚未写入跨领域交叉。交叉项应说明另一领域、可迁移的机制，以及本语料中承载证据的节点或论文。</div>'
+    } else {
+      const representativeIds = node.representatives || []
+      const allIds = node.papers || representativeIds
+      const ordered = [...new Set([...representativeIds, ...allIds])]
+        .map((id) => state.papers.get(id)).filter(Boolean)
+        .sort((a, b) => (b.citationCount ?? -1) - (a.citationCount ?? -1))
+      body.innerHTML = `<div class="section"><div class="section-title">${num(ordered.length)} 篇 · 按被引排序，代表论文优先</div>${ordered.slice(0, 80).map(paperHtml).join('') || '<div class="empty">该节点没有论文。</div>'}</div>`
+    }
+    body.scrollTop = 0
+  }
+
+  function portableSvg() {
+    const original = $('#tree')
+    const clone = original.cloneNode(true)
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    clone.setAttribute('viewBox', `0 0 ${state.graphWidth} ${state.graphHeight}`)
+    clone.setAttribute('width', String(state.graphWidth))
+    clone.setAttribute('height', String(state.graphHeight))
+    const styles = getComputedStyle(document.documentElement)
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+    style.textContent = `:root{--panel:${styles.getPropertyValue('--panel')};--line:${styles.getPropertyValue('--line')};--ink:${styles.getPropertyValue('--ink')};--muted:${styles.getPropertyValue('--muted')};--faint:${styles.getPropertyValue('--faint')};--accent:${styles.getPropertyValue('--accent')}}.tree-edge{fill:none;stroke:var(--line);stroke-width:1.4}.tree-edge.active{stroke:var(--accent);stroke-width:2}.node-card{fill:var(--panel);stroke:var(--line)}.tree-node.selected .node-card{stroke:var(--accent);stroke-width:2}.node-title{fill:var(--ink);font:620 12px sans-serif}.node-meta{fill:var(--muted);font:10px monospace}.node-id{fill:var(--faint);font:9px monospace}.node-toggle{fill:var(--panel);stroke:var(--line)}.node-toggle-text{fill:var(--muted);font:12px monospace}`
+    clone.insertBefore(style, clone.firstChild)
+    return new XMLSerializer().serializeToString(clone)
+  }
+
+  function download(blob, extension) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `${state.data.manifest.slug || 'field-atlas'}-tree.${extension}`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+  }
+
+  function exportSvg() {
+    download(new Blob([portableSvg()], { type: 'image/svg+xml;charset=utf-8' }), 'svg')
+    toast('已导出当前交互树的 SVG')
+  }
+
+  function exportPng() {
+    const source = portableSvg()
+    const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }))
+    const image = new Image()
+    image.onload = () => {
+      const scale = 2
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(state.graphWidth * scale)
+      canvas.height = Math.ceil(state.graphHeight * scale)
+      const context = canvas.getContext('2d')
+      context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg')
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob((blob) => { if (blob) { download(blob, 'png'); toast('已导出 2× PNG') } URL.revokeObjectURL(url) }, 'image/png')
+    }
+    image.onerror = () => { URL.revokeObjectURL(url); toast('PNG 导出失败，请改用 SVG') }
+    image.src = url
+  }
+
+  function buildApi(path) {
+    return new URL(path, document.baseURI)
+  }
+
+  function openBuildDialog() {
+    const existing = $('#build-dialog')
+    if (existing) {
+      if (!existing.open) existing.showModal()
+      renderBuildJob(state.buildJob)
+      return
+    }
+    const current = state.data?.manifest
+    const today = new Date().toISOString().slice(0, 10)
+    const defaultFrom = `${Math.max(1991, Number(today.slice(0, 4)) - 5)}-01-01`
+    const concepts = current?.corpus?.concepts?.join('\n') || ''
+    const categories = current?.corpus?.categories?.join(' ') || ''
+    document.body.insertAdjacentHTML('beforeend', `<dialog class="build-dialog" id="build-dialog">
+      <form id="build-form" class="build-card">
+        <div class="build-head"><div><div class="eyebrow">New field atlas</div><h2>生成并查看新图谱</h2></div><button type="button" class="dialog-close" id="build-close" aria-label="关闭">×</button></div>
+        <p class="build-intro">检索、引用增强、聚类、SQLite、综述和交互树在此连续完成；生成后自动载入。</p>
+        <label class="field-label">研究方向<input data-build-input id="build-field" class="field-input" value="${esc(current?.field || '')}" placeholder="例如：Machine learning for gravitational waves" required></label>
+        <label class="field-label">英文概念组 <span>每组一行，组间 AND；同义写法用 | 分隔</span><textarea data-build-input id="build-concepts" class="field-textarea" placeholder="gravitational wave|gravitational-wave&#10;machine learning|deep learning|neural network" required>${esc(concepts)}</textarea></label>
+        <div class="field-grid">
+          <label class="field-label">开始日期<input data-build-input id="build-from" class="field-input" type="date" value="${esc(current?.corpus?.from || defaultFrom)}" required></label>
+          <label class="field-label">结束日期<input data-build-input id="build-to" class="field-input" type="date" value="${esc(current?.corpus?.to || today)}" required></label>
+          <label class="field-label">论文上限<input data-build-input id="build-max" class="field-input" type="number" min="20" max="1200" value="${esc(current?.corpus?.requestedMax || 500)}" required></label>
+          <label class="field-label">随机种子<input data-build-input id="build-seed" class="field-input" type="number" value="${esc(current?.tree?.seed || 20261203)}" required></label>
+        </div>
+        <label class="field-label">arXiv 分类 <span>可选，空格或逗号分隔</span><input data-build-input id="build-categories" class="field-input mono" value="${esc(categories)}" placeholder="gr-qc astro-ph.IM"></label>
+        <label class="field-label">输出目录 <span>绝对路径；留空使用“文档/FieldAtlas”</span><input data-build-input id="build-out" class="field-input mono" placeholder="C:\\Users\\me\\Documents\\FieldAtlas"></label>
+        <label class="check-label"><input data-build-input id="build-offline" type="checkbox"> 仅使用目标图谱目录中的缓存（离线重建）</label>
+        <label class="check-label"><input data-build-input id="build-label" type="checkbox" checked> 生成后自动撰写节点名称与概述（调用当前默认模型）</label>
+        <div class="build-status" id="build-status" hidden>
+          <div class="build-status-line"><span class="build-stage" id="build-stage"></span><span id="build-elapsed" class="build-elapsed"></span></div>
+          <div class="build-detail" id="build-detail"></div>
+          <div class="build-error" id="build-error"></div>
+        </div>
+        <div class="build-actions"><button type="button" class="tool-btn" id="build-cancel" hidden>取消任务</button><span class="build-note">构建期间可关闭此窗口，任务继续运行</span><button type="submit" class="load-button" id="build-submit">开始生成</button></div>
+      </form>
+    </dialog>`)
+    const dialog = $('#build-dialog')
+    $('#build-close').addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close() })
+    $('#build-form').addEventListener('submit', startBuild)
+    $('#build-cancel').addEventListener('click', cancelBuild)
+    dialog.showModal()
+    if (state.buildJob) renderBuildJob(state.buildJob)
+  }
+
+  function renderBuildJob(job) {
+    const active = job && (job.status === 'queued' || job.status === 'running')
+    for (const selector of ['#new-atlas', '#start-build']) {
+      const button = $(selector)
+      if (button) button.textContent = active ? '正在生成…' : (selector === '#new-atlas' ? '＋ 生成图谱' : '＋ 生成新图谱')
+    }
+    const dialog = $('#build-dialog')
+    if (!dialog) return
+    dialog.querySelectorAll('[data-build-input]').forEach((input) => { input.disabled = Boolean(active) })
+    $('#build-submit').hidden = Boolean(active)
+    $('#build-cancel').hidden = !active
+    const panel = $('#build-status')
+    panel.hidden = !job
+    clearInterval(state.buildClock)
+    if (!job) return
+    panel.dataset.state = job.status
+    const stages = { queued: '等待执行', prepare: '准备', crawl: 'arXiv 检索', enrich: 'INSPIRE 增强', cluster: '向量化与聚类', render: '渲染 Wiki', database: '数据库与综述', label: 'LLM 名称与概述', cancelling: '正在取消', done: '生成完成', error: '生成失败', cancelled: '已取消' }
+    $('#build-stage').textContent = stages[job.stage] || stages[job.status] || job.stage || job.status
+    $('#build-detail').textContent = job.detail || ''
+    $('#build-error').textContent = job.error || job.warning || ''
+    const elapsed = () => { $('#build-elapsed').textContent = `${Math.round(Number(job.elapsedMs || 0) / 1000)} s` }
+    elapsed()
+    if (active) {
+      const started = Date.now() - Number(job.elapsedMs || 0)
+      state.buildClock = setInterval(() => {
+        const element = $('#build-elapsed')
+        if (element) element.textContent = `${Math.round((Date.now() - started) / 1000)} s`
+      }, 1000)
+    }
+  }
+
+  async function startBuild(event) {
+    event.preventDefault()
+    const submit = $('#build-submit')
+    submit.disabled = true
+    try {
+      const body = {
+        field: $('#build-field').value.trim(),
+        concepts: $('#build-concepts').value.split(/\r?\n/).map((v) => v.trim()).filter(Boolean),
+        from: $('#build-from').value,
+        to: $('#build-to').value,
+        outDir: $('#build-out').value.trim(),
+        categories: $('#build-categories').value.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean),
+        maxPapers: Number($('#build-max').value),
+        seed: Number($('#build-seed').value),
+        offline: $('#build-offline').checked,
+        autoLabel: $('#build-label').checked,
+      }
+      const url = buildApi('api/build')
+      url.searchParams.set('op', 'start')
+      url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
+      url.searchParams.set('payload', JSON.stringify(body))
+      const response = await fetch(url, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.buildJob = { id: payload.jobId, status: 'queued', stage: 'queued', detail: '任务已进入队列', elapsedMs: 0 }
+      renderBuildJob(state.buildJob)
+      void pollBuild(payload.jobId)
+    } catch (error) {
+      state.buildJob = { status: 'error', stage: 'error', detail: '无法启动构建', error: error instanceof Error ? error.message : String(error), elapsedMs: 0 }
+      renderBuildJob(state.buildJob)
+    } finally {
+      submit.disabled = false
+    }
+  }
+
+  async function pollBuild(id) {
+    let failures = 0
+    while (state.buildJob?.id === id) {
+      try {
+        const url = buildApi('api/build')
+        url.searchParams.set('id', id)
+        const response = await fetch(url, { cache: 'no-store' })
+        const job = await response.json()
+        if (!response.ok) throw new Error(job.error || `HTTP ${response.status}`)
+        failures = 0
+        state.buildJob = job
+        renderBuildJob(job)
+        if (job.status === 'done') {
+          const loaded = await loadRemote(job.root)
+          if (loaded && job.warning) {
+            job.detail = '图谱已生成并打开；自动标注未完成'
+            renderBuildJob(job)
+            return
+          }
+          if (loaded) {
+            state.buildJob = null
+            $('#build-dialog')?.close()
+            toast(job.warning ? `图谱已打开；${job.warning}` : `已生成并打开：${job.papers} 篇论文 · ${job.nodes} 个节点${job.labelled ? ` · ${job.labelled} 个概述` : ''}`)
+          } else {
+            job.error = `图谱已写入 ${job.root}，但自动载入失败；请关闭此窗口后打开该目录。`
+            renderBuildJob(job)
+          }
+          return
+        }
+        if (job.status === 'error' || job.status === 'cancelled') return
+      } catch (error) {
+        failures += 1
+        if (failures >= 5) {
+          state.buildJob = { ...state.buildJob, detail: '无法读取任务状态；请保持应用运行并稍后重试', error: error instanceof Error ? error.message : String(error) }
+          renderBuildJob(state.buildJob)
+          failures = 0
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 800))
+    }
+  }
+
+  async function cancelBuild() {
+    const job = state.buildJob
+    if (!job?.id) return
+    $('#build-cancel').disabled = true
+    try {
+      const url = buildApi('api/build')
+      url.searchParams.set('id', job.id)
+      url.searchParams.set('op', 'cancel')
+      url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
+      const response = await fetch(url, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.buildJob = payload
+      renderBuildJob(payload)
+    } catch (error) {
+      state.buildJob = { ...job, error: error instanceof Error ? error.message : String(error) }
+      renderBuildJob(state.buildJob)
+    } finally {
+      $('#build-cancel').disabled = false
+    }
+  }
+
+  function init(data) {
+    state.data = data
+    state.byId = new Map(data.tree.map((node) => [node.id, node]))
+    state.papers = new Map(data.papers.map((paper) => [paper.id, paper]))
+    state.directions = new Map(data.directions.map((entry) => [entry.nodeId, entry]))
+    state.selected = data.manifest.tree.rootId
+    state.collapsed = new Set()
+    state.query = ''
+    state.tab = 'overview'
+    shell()
+    renderDirections()
+    renderTree()
+    renderInspector()
+    requestAnimationFrame(fitTree)
+  }
+
+  function loadScreen(root, error) {
+    $('#app').innerHTML = `<div class="load-screen"><form class="load-card" id="load-form">
+      <div class="brand"><div class="brand-mark">FA</div><div><div class="brand-title">Field Atlas</div><div class="brand-sub">交互式领域工作台</div></div></div>
+      <h1>生成或打开领域图谱</h1><p>从研究方向和时间窗开始，在同一工作台完成检索、聚类、综述与知识树；也可以打开已有图谱继续分析。</p>
+      <div class="load-actions"><button class="load-button" id="start-build" type="button">＋ 生成新图谱</button></div>
+      <div class="load-divider">打开已有图谱</div>
+      <div class="load-row"><input class="load-input" id="atlas-root" value="${esc(root || '')}" placeholder="包含 atlas.json 的绝对目录" aria-label="图谱目录"><button class="load-button secondary" type="submit">打开图谱</button></div>
+      ${error ? `<div class="load-error">${esc(error)}</div>` : ''}
+      <div class="load-note">也可以直接打开图谱目录中的 workbench.html；那个文件内嵌数据，完全离线可用。</div>
+    </form></div>`
+    $('#load-form').addEventListener('submit', (event) => {
+      event.preventDefault()
+      loadRemote($('#atlas-root').value.trim())
+    })
+    $('#start-build').addEventListener('click', openBuildDialog)
+    renderBuildJob(state.buildJob)
+  }
+
+  async function loadRemote(root) {
+    if (!root) { loadScreen('', ''); return false }
+    loadScreen(root, '正在读取…')
+    try {
+      const url = new URL('api/atlas', document.baseURI)
+      url.searchParams.set('root', root)
+      const response = await fetch(url)
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      const page = new URL(document.baseURI)
+      page.searchParams.set('root', root)
+      history.replaceState(null, '', page.href)
+      init(payload)
+      return true
+    } catch (error) {
+      loadScreen(root, error instanceof Error ? error.message : String(error))
+      return false
+    }
+  }
+
+  const embedded = window.__FIELD_ATLAS_DATA__
+  if (embedded) init(embedded)
+  else loadRemote(new URLSearchParams(location.search).get('root') || '')
+})()
+</script>
+</body>
+</html>

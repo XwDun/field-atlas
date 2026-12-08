@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" viewBox="0 0 900 460" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="900" height="460" fill="#fbfaf7"/>
+<text x="56" y="26" font-size="15" font-weight="600" fill="#222">Yearly composition (papers per sub-field)</text>
+<line x1="56" y1="364.0" x2="876" y2="364.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="368.0" font-size="10" fill="#7a7469" text-anchor="end">0</text>
+<line x1="56" y1="260.0" x2="876" y2="260.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="264.0" font-size="10" fill="#7a7469" text-anchor="end">10</text>
+<line x1="56" y1="156.0" x2="876" y2="156.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="160.0" font-size="10" fill="#7a7469" text-anchor="end">20</text>
+<line x1="56" y1="52.0" x2="876" y2="52.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="48" y="56.0" font-size="10" fill="#7a7469" text-anchor="end">30</text>
+<rect x="163.7" y="187.2" width="58.0" height="176.8" fill="#2f6f9f" opacity="0.85"><title>2020 · 深度学习检测与波形建模: 17</title></rect>
+<rect x="163.7" y="166.4" width="58.0" height="20.8" fill="#c25e4c" opacity="0.85"><title>2020 · 神经后验估计: 2</title></rect>
+<rect x="163.7" y="114.4" width="58.0" height="52.0" fill="#5b8c5a" opacity="0.85"><title>2020 · 量子压缩与噪声抑制: 5</title></rect>
+<rect x="163.7" y="62.4" width="58.0" height="52.0" fill="#8a6bbf" opacity="0.85"><title>2020 · 多信使定位与预警: 5</title></rect>
+<text x="192.7" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2020</text>
+<rect x="437.0" y="291.2" width="58.0" height="72.8" fill="#2f6f9f" opacity="0.85"><title>2021 · 深度学习检测与波形建模: 7</title></rect>
+<rect x="437.0" y="260.0" width="58.0" height="31.2" fill="#c25e4c" opacity="0.85"><title>2021 · 神经后验估计: 3</title></rect>
+<rect x="437.0" y="228.8" width="58.0" height="31.2" fill="#5b8c5a" opacity="0.85"><title>2021 · 量子压缩与噪声抑制: 3</title></rect>
+<rect x="437.0" y="187.2" width="58.0" height="41.6" fill="#8a6bbf" opacity="0.85"><title>2021 · 多信使定位与预警: 4</title></rect>
+<text x="466.0" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2021</text>
+<rect x="710.3" y="291.2" width="58.0" height="72.8" fill="#2f6f9f" opacity="0.85"><title>2022 · 深度学习检测与波形建模: 7</title></rect>
+<rect x="710.3" y="197.6" width="58.0" height="93.6" fill="#c25e4c" opacity="0.85"><title>2022 · 神经后验估计: 9</title></rect>
+<rect x="710.3" y="145.6" width="58.0" height="52.0" fill="#5b8c5a" opacity="0.85"><title>2022 · 量子压缩与噪声抑制: 5</title></rect>
+<rect x="710.3" y="114.4" width="58.0" height="31.2" fill="#8a6bbf" opacity="0.85"><title>2022 · 多信使定位与预警: 3</title></rect>
+<text x="739.3" y="380.0" font-size="10" fill="#5f5a52" text-anchor="middle">2022</text>
+<rect x="56.0" y="397.0" width="9" height="9" fill="#2f6f9f"/>
+<text x="70.0" y="406.0" font-size="10" fill="#3c3a35">深度学习检测与波形建模 (31)</text>
+<rect x="329.3" y="397.0" width="9" height="9" fill="#c25e4c"/>
+<text x="343.3" y="406.0" font-size="10" fill="#3c3a35">神经后验估计 (14)</text>
+<rect x="602.7" y="397.0" width="9" height="9" fill="#5b8c5a"/>
+<text x="616.7" y="406.0" font-size="10" fill="#3c3a35">量子压缩与噪声抑制 (13)</text>
+<rect x="56.0" y="415.0" width="9" height="9" fill="#8a6bbf"/>
+<text x="70.0" y="424.0" font-size="10" fill="#3c3a35">多信使定位与预警 (12)</text>
+</svg>

@@ -1,0 +1,37 @@
+{
+  "name": "dsh-field-atlas",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Field Atlas: arXiv + INSPIRE knowledge-tree workbench for DeepSeek Harness",
+  "type": "module",
+  "main": "lib/src/index.js",
+  "exports": {
+    ".": "./lib/src/index.js",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ],
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "smoke": "node lib/scripts/smoke.js",
+    "smoke:client": "node scripts/client-smoke.mjs",
+    "atlas": "node lib/scripts/atlas-cli.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "license": "MIT",
+  "icon": "./icon.svg"
+}
