@@ -12,7 +12,7 @@
 
 **作品版本：** 0.8.0
 
-**作品链接：** 未提供公开仓库；Playground 提交编号为 `141915`。
+**作品链接：** https://github.com/XwDun/field-atlas （tag `v0.8.0`）；Playground 提交编号为 `141915`。
 
 **交付物：** 可安装的 DSH 插件、配套 Skill、70 篇离线样例、三组真实语料的完整产物、验证记录与交互工作台。完整提交包为 `field-atlas-0.8.0.zip`。
 
