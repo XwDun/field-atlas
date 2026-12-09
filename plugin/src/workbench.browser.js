@@ -474,6 +474,25 @@
     return new URL(path, document.baseURI)
   }
 
+  const LAST_BUILD_KEY = 'field-atlas:last-build'
+
+  function readLastBuild() {
+    try {
+      const value = JSON.parse(localStorage.getItem(LAST_BUILD_KEY) || 'null')
+      return value && typeof value === 'object' ? value : null
+    } catch {
+      return null
+    }
+  }
+
+  function saveLastBuild(body) {
+    try {
+      localStorage.setItem(LAST_BUILD_KEY, JSON.stringify(body))
+    } catch {
+      // A blocked storage backend must not prevent the build.
+    }
+  }
+
   function openBuildDialog() {
     const existing = $('#build-dialog')
     if (existing) {
@@ -482,28 +501,35 @@
       return
     }
     const current = state.data?.manifest
+    const last = current ? null : readLastBuild()
+    const remembered = (key, fallback) => last?.[key] ?? fallback
     const today = new Date().toISOString().slice(0, 10)
     const defaultFrom = `${Math.max(1991, Number(today.slice(0, 4)) - 5)}-01-01`
-    const concepts = current?.corpus?.concepts?.join('\n') || ''
-    const categories = current?.corpus?.categories?.join(' ') || ''
+    const concepts = current?.corpus?.concepts?.join('\n') || (Array.isArray(last?.concepts) ? last.concepts.join('\n') : '')
+    const categories = current?.corpus?.categories?.join(' ') || (Array.isArray(last?.categories) ? last.categories.join(' ') : '')
     document.body.insertAdjacentHTML('beforeend', `<dialog class="build-dialog" id="build-dialog">
       <form id="build-form" class="build-card">
         <div class="build-head"><div><div class="eyebrow">New field atlas</div><h2>生成并查看新图谱</h2></div><button type="button" class="dialog-close" id="build-close" aria-label="关闭">×</button></div>
-        <p class="build-intro">检索、引用增强、聚类、SQLite、综述和交互树在此连续完成；生成后自动载入。</p>
-        <label class="field-label">研究方向<input data-build-input id="build-field" class="field-input" value="${esc(current?.field || '')}" placeholder="例如：Machine learning for gravitational waves" required></label>
+        <p class="build-intro">检索、引用增强、聚类、SQLite、综述和交互树在此连续完成；生成后可自动命名节点并撰写方向分析，随后直接载入。</p>
+        <label class="field-label">研究方向<input data-build-input id="build-field" class="field-input" value="${esc(current?.field || remembered('field', ''))}" placeholder="例如：Machine learning for gravitational waves" required></label>
         <label class="field-label">英文概念组 <span>每组一行，组间 AND；同义写法用 | 分隔</span><textarea data-build-input id="build-concepts" class="field-textarea" placeholder="gravitational wave|gravitational-wave&#10;machine learning|deep learning|neural network" required>${esc(concepts)}</textarea></label>
         <div class="field-grid">
-          <label class="field-label">开始日期<input data-build-input id="build-from" class="field-input" type="date" value="${esc(current?.corpus?.from || defaultFrom)}" required></label>
-          <label class="field-label">结束日期<input data-build-input id="build-to" class="field-input" type="date" value="${esc(current?.corpus?.to || today)}" required></label>
-          <label class="field-label">论文上限<input data-build-input id="build-max" class="field-input" type="number" min="20" max="1200" value="${esc(current?.corpus?.requestedMax || 500)}" required></label>
-          <label class="field-label">随机种子<input data-build-input id="build-seed" class="field-input" type="number" value="${esc(current?.tree?.seed || 20261203)}" required></label>
+          <label class="field-label">开始日期<input data-build-input id="build-from" class="field-input" type="date" value="${esc(current?.corpus?.from || remembered('from', defaultFrom))}" required></label>
+          <label class="field-label">结束日期<input data-build-input id="build-to" class="field-input" type="date" value="${esc(current?.corpus?.to || remembered('to', today))}" required></label>
+          <label class="field-label">论文上限<input data-build-input id="build-max" class="field-input" type="number" min="20" max="1200" value="${esc(current?.corpus?.requestedMax || remembered('maxPapers', 500))}" required></label>
+          <label class="field-label">随机种子<input data-build-input id="build-seed" class="field-input" type="number" value="${esc(current?.tree?.seed || remembered('seed', 20261203))}" required></label>
         </div>
         <label class="field-label">arXiv 分类 <span>可选，空格或逗号分隔</span><input data-build-input id="build-categories" class="field-input mono" value="${esc(categories)}" placeholder="gr-qc astro-ph.IM"></label>
-        <label class="field-label">输出目录 <span>绝对路径；留空使用“文档/FieldAtlas”</span><input data-build-input id="build-out" class="field-input mono" placeholder="C:\\Users\\me\\Documents\\FieldAtlas"></label>
-        <label class="check-label"><input data-build-input id="build-offline" type="checkbox"> 仅使用目标图谱目录中的缓存（离线重建）</label>
-        <label class="check-label"><input data-build-input id="build-label" type="checkbox" checked> 生成后自动撰写节点名称与概述（调用当前默认模型）</label>
+        <label class="field-label">输出目录 <span>绝对路径；留空使用“文档/FieldAtlas”</span><input data-build-input id="build-out" class="field-input mono" value="${esc(remembered('outDir', ''))}" placeholder="C:\\Users\\me\\Documents\\FieldAtlas"></label>
+        <div class="build-options">
+          <label class="check-label"><input data-build-input id="build-offline" type="checkbox" ${remembered('offline', false) ? 'checked' : ''}> 仅使用目标图谱目录中的缓存（离线重建）</label>
+          <label class="check-label"><input data-build-input id="build-label" type="checkbox" ${remembered('autoLabel', true) ? 'checked' : ''}> 生成后自动撰写节点名称与概述（调用当前默认模型）</label>
+          <label class="check-label"><input data-build-input id="build-directions" type="checkbox" ${remembered('autoDirections', true) ? 'checked' : ''}> 同时撰写每个叶子方向的分析（open problems 与跨领域连接）</label>
+          <p class="build-hint">方向分析依赖节点名称，勾选后自动包含上一步；它按叶子逐个调用模型，通常需要 1–4 分钟，可在状态栏取消。</p>
+        </div>
         <div class="build-status" id="build-status" hidden>
           <div class="build-status-line"><span class="build-stage" id="build-stage"></span><span id="build-elapsed" class="build-elapsed"></span></div>
+          <div class="build-progress"><div id="build-progress-bar"></div></div>
           <div class="build-detail" id="build-detail"></div>
           <div class="build-error" id="build-error"></div>
         </div>
@@ -515,6 +541,16 @@
     dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close() })
     $('#build-form').addEventListener('submit', startBuild)
     $('#build-cancel').addEventListener('click', cancelBuild)
+    $('#build-directions').addEventListener('change', (event) => {
+      if (event.target.checked) $('#build-label').checked = true
+    })
+    $('#build-label').addEventListener('change', (event) => {
+      if (!event.target.checked && $('#build-directions').checked) {
+        event.target.checked = true
+        toast('方向分析需要节点名称，已保留“名称与概述”')
+      }
+    })
+    if ($('#build-directions').checked) $('#build-label').checked = true
     dialog.showModal()
     if (state.buildJob) renderBuildJob(state.buildJob)
   }
@@ -535,8 +571,13 @@
     clearInterval(state.buildClock)
     if (!job) return
     panel.dataset.state = job.status
-    const stages = { queued: '等待执行', prepare: '准备', crawl: 'arXiv 检索', enrich: 'INSPIRE 增强', cluster: '向量化与聚类', render: '渲染 Wiki', database: '数据库与综述', label: 'LLM 名称与概述', cancelling: '正在取消', done: '生成完成', error: '生成失败', cancelled: '已取消' }
+    const stages = { queued: '等待执行', prepare: '准备', crawl: 'arXiv 检索', enrich: 'INSPIRE 增强', cluster: '向量化与聚类', render: '渲染 Wiki', database: '数据库与综述', label: 'LLM 名称与概述', directions: '方向分析', cancelling: '正在取消', done: '生成完成', error: '生成失败', cancelled: '已取消' }
+    const order = ['prepare', 'crawl', 'enrich', 'cluster', 'render', 'database', 'label', 'directions']
+    const position = order.indexOf(job.stage)
+    const percent = job.status === 'done' ? 100 : position < 0 ? 4 : Math.max(4, Math.round(((position + 0.35) / order.length) * 100))
     $('#build-stage').textContent = stages[job.stage] || stages[job.status] || job.stage || job.status
+    const progress = $('#build-progress-bar')
+    if (progress) progress.style.width = `${job.status === 'cancelled' ? Math.min(percent, 96) : percent}%`
     $('#build-detail').textContent = job.detail || ''
     $('#build-error').textContent = job.error || job.warning || ''
     const elapsed = () => { $('#build-elapsed').textContent = `${Math.round(Number(job.elapsedMs || 0) / 1000)} s` }
@@ -566,7 +607,9 @@
         seed: Number($('#build-seed').value),
         offline: $('#build-offline').checked,
         autoLabel: $('#build-label').checked,
+        autoDirections: $('#build-directions').checked,
       }
+      saveLastBuild(body)
       const url = buildApi('api/build')
       url.searchParams.set('op', 'start')
       url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
@@ -607,7 +650,7 @@
           if (loaded) {
             state.buildJob = null
             $('#build-dialog')?.close()
-            toast(job.warning ? `图谱已打开；${job.warning}` : `已生成并打开：${job.papers} 篇论文 · ${job.nodes} 个节点${job.labelled ? ` · ${job.labelled} 个概述` : ''}`)
+            toast(job.warning ? `图谱已打开；${job.warning}` : `已生成并打开：${job.papers} 篇论文 · ${job.nodes} 个节点${job.labelled ? ` · ${job.labelled} 个概述` : ''}${job.directed ? ` · ${job.directed}/${job.leafTotal} 个方向` : ''}`)
           } else {
             job.error = `图谱已写入 ${job.root}，但自动载入失败；请关闭此窗口后打开该目录。`
             renderBuildJob(job)

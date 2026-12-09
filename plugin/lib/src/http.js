@@ -136,12 +136,14 @@ export class HttpClient {
         }
         this.stats.requests += 1;
         this.stats.bytes += body.length;
-        await writeJson(cachePath, {
-            url,
-            status: 200,
-            fetchedAt: new Date().toISOString(),
-            body,
-        });
+        if (this.opts.writeCache !== false) {
+            await writeJson(cachePath, {
+                url,
+                status: 200,
+                fetchedAt: new Date().toISOString(),
+                body,
+            });
+        }
         this.opts.onRequest?.(url, false, Date.now() - started);
         return body;
     }

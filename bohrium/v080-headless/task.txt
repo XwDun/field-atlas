@@ -1,0 +1,11 @@
+You are testing the Field Atlas 0.8.0 plugin. Work only on the atlas at:
+C:\Users\phrixa\Desktop\第四期\科研-2\bohrium\v080-headless\atlas
+
+Use the field_atlas tools; do not read or edit tree.json, corpus.jsonl or directions.json by hand.
+
+1. Call field_atlas_inspect for n001 and for n002. Read the representative abstracts it returns.
+2. Call field_atlas_directions once with entries for n001 and n002. For each: exactly 3 openProblems that name a calculation, observation or counterexample that would settle it; a 2-4 sentence angles; at least one crossDomain whose papers list only arXiv ids from that node's representatives; confidence grounded or tentative.
+3. Call field_atlas_verify with online=false.
+4. Report: the db-directions line from verify, plus one sentence on whether the new entries were accepted.
+
+Do not call field_atlas_build, field_atlas_label, or any shell command that writes outside that atlas directory.

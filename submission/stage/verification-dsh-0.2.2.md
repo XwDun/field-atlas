@@ -267,3 +267,41 @@ ok no desktop browser exceptions
 每批调用的模型路由、采样参数、系统提示词、用户输入和原始响应保存到 `llm-labels.jsonl`。标注异常或取消时，构建任务返回完成状态、图谱路径和明确警告，保留已生成图谱。
 
 已执行假模型回归：5 个节点均获得非空概述，根节点名称保持领域名，论文成员与子节点数组不变，模型日志存在；任务层同时通过标注成功、标注失败保留图谱、互斥与取消检查。按用户要求，0.7.0 不再继续执行真实模型的桌面回归，直接提交。
+
+## 易用性与模型稳健性（插件 0.8.0）
+
+0.8.0 按 0.7.0 实测问题修改，测试覆盖以下行为：
+
+- **标注批量与截断**：4 节点/批、`maxTokens=6144`；`max-tokens` 时自动二分，单节点提高到 8192。假模型强制首批返回 `max-tokens`，最终 5/5 标注完成，日志保留 `label-error` 与拆分记录。
+- **重复与多余条目**：真实 `deepseek-flash` 会重复返回同一节点，并在根批次额外返回一级分支标签。解析器改为忽略重复与多余项，只要求每个输入节点至少出现一次；假模型回归断言 `duplicates=1`、`extra=1` 时仍整批成功。
+- **根概述覆盖**：根节点最后生成，输入包含全部一级分支的名称与概述；生成后按真实树检查名称覆盖，缺项自动重写，仍缺则补确定性句子。真实回归中根概述覆盖 4/4 分支，`rootRepaired=false`。
+- **一键方向分析**：工作台新增默认勾选的“同时撰写每个叶子方向的分析”，逐叶子写 3 项 open problems、`angles` 与带证据的 `crossDomain`；每叶写完即落盘，失败叶记录后继续，重跑只补缺失项。`llm-directions.jsonl` 保存逐次请求、响应、校验与证据过滤。
+- **证据范围**：`field_atlas_directions` 与自动方向分析只接受该节点成员/代表论文的 arXiv id；越界 id 被丢弃并在结果中报告。空 `openProblems`、空 `angles`、空 `crossDomain` 的条目会删除数据库行，不再计为已覆盖。
+- **重建清理**：`renderAll` 删除当前树/语料中不存在的 `wiki/nodes/*.md`、`wiki/papers/*.md` 与旧 SVG；假模型在标注前放入 `n999.md` 与 `9999.99999.md`，标注后两者均被删除。
+- **只读在线核对**：`verify --online` 使用 `writeCache:false`。在样例副本上对比核对前后 `cache/` 全部文件 SHA-256，7 个文件、0 行差异，结果 16/16。
+
+真实模型回归（非 DSH 运行时，使用与插件相同的 `generateAtlasLabels` / `generateAtlasDirections` 代码和官方 `deepseek-flash` 流式接口）：
+
+```
+LABELS {"applied":5,"total":5,"batches":2,"splits":0,"rootRepaired":false,"rootMissing":[]}
+DIRECTIONS {"applied":4,"skipped":0,"failed":[],"total":4}
+PASS — 15/15 checks
+ok labels: 4/4 nodes labelled by the LLM
+ok db-directions: 4/4 leaf directions carry open problems
+```
+
+产物：`bohrium/v080-real-model/atlas/`。
+
+安装 0.8.0 后的 DSH headless 回归：模型实际调用 `field_atlas_inspect`（n001、n002）、`field_atlas_directions`、`field_atlas_verify`；工具返回 `directions written: 2, cleared: 0`，核对 15/15，`db-directions: 4/4`。轨迹：`bohrium/v080-headless/out.jsonl`。
+
+假模型命令：
+
+```
+npm run smoke:label
+npm run smoke:directions
+npm run smoke:workbench
+npm run smoke
+npm run smoke:client
+```
+
+全部通过。语义正确性仍不在自动核对范围内，节点名称与 open problems 需抽查代表论文。

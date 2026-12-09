@@ -1,6 +1,20 @@
 # Field Atlas — DSH 插件
 
-把一个研究方向和一段时间窗变成**可核对的知识树**：arXiv 检索 → INSPIRE 引用增强 → 层次聚类 → LLM 标注 → 静态 wiki（含逐篇证据与 SVG 图）。
+把一个研究方向和一段时间窗变成**可核对的知识树**：arXiv 检索 → INSPIRE 引用增强 → 层次聚类 → LLM 标注 → 方向分析 → 静态 wiki（含逐篇证据与 SVG 图）。
+
+## 0.8.0：把多步流程收进一次点击
+
+0.7 的实测暴露了几处会中断研究流程的问题，0.8 按“研究者只填一次表、其余自动完成”重排：
+
+- **一次生成名称、概述与方向分析**：工作台新增“同时撰写每个叶子方向的分析”复选框，默认与标注一起勾选。生成后自动调用当前默认模型写 `open problems`、`angles`、`crossDomain`，不再需要另开会话手动调用 `field_atlas_directions`。
+- **标注不再因输出截断整批丢失**：批量由 8 降到 4，输出上限 6144；遇到 `max-tokens` 自动二分重试，单节点再提高到 8192。日志记录每次拆分与失败原因。
+- **根概述不再漏一级分支**：根节点最后生成，提示词直接列出全部一级分支的名称与概述；生成后再做一次覆盖检查，缺哪个分支就自动重写，仍缺时用确定性句子补齐。
+- **方向分析可续跑、可取消、证据受限**：每个叶子单独一次请求，写完即落盘；失败的叶子记录后继续下一个，重新运行只补缺失项，不覆盖已有分析。跨领域证据只接受该叶子代表论文的 arXiv id，越界 id 会被丢弃并在结果中报告。
+- **空方向不再算“已覆盖”**：`applyDirections` 与 `verify` 只统计带非空 `openProblems` 的叶子；显式清空会删除数据库行，而不是留下空记录。
+- **重建不再留旧页面**：`renderAll` 会删除当前树/语料中已不存在的 `wiki/nodes/*.md`、`wiki/papers/*.md` 与旧图，避免小语料重建后仍能点到旧节点。
+- **在线核对只读**：`verify --online` 使用 `writeCache: false`，回查 arXiv 不再改写 `cache/`，核对前后缓存哈希一致。
+- **状态可见**：构建对话框增加阶段进度条；标注、方向分析与取消都在同一状态栏显示，关闭窗口任务仍继续。
+- **表单记住上次输入**：研究方向、概念组、时间窗、上限、种子、分类与选项保存在本地，下次打开自动回填。
 
 ## 环境
 
@@ -49,7 +63,7 @@ dsh --patch "<DSH_HOME>\profiles\web\field-atlas.patch.yml" --profile web
 | --- | --- | --- |
 | `field_atlas_build` | `field`, `concepts`, `from`, `to`, `outDir`, `categories?`, `maxPapers?`, `offline?`, `seed?` | 检索、聚类、分析、渲染 wiki，同步 SQLite 与综述草稿，返回结构摘要 |
 | `field_atlas_label` | `atlasDir`, `labels[{nodeId,name,summary,note?}]` | 写入 LLM 标注，重渲染 wiki、数据库与综述（不改结构） |
-| `field_atlas_directions` | `atlasDir`, `directions[{nodeId,openProblems?,angles?,crossDomain?,confidence?}]` | 为细分方向写入 open problems、思考与跨领域交叉，重生成 `review.md` |
+| `field_atlas_directions` | `atlasDir`, `directions[{nodeId,openProblems,angles?,crossDomain?,confidence?}]` | 为细分方向写入 3 条 open problems、思考与跨领域交叉；证据 id 限定在该节点内，重生成 `review.md` |
 | `field_atlas_query` | `atlasDir`, `sql`, `limit?` | 只读 SQL 查询 `atlas.db`，返回文本表 |
 | `field_atlas_inspect` | `atlasDir`, `nodeId?` | 读节点证据：关键词与权重、代表论文摘要、上升词、结构信号、已写分析 |
 | `field_atlas_verify` | `atlasDir`, `online?` | 15 项一致性检查；`online` 额外回查 arXiv，共 16 项 |
@@ -67,19 +81,21 @@ concepts = ["gravitational wave|gravitational-wave",
 
 ## 一次典型会话
 
+最省事的方式是在工作台勾选默认的两项模型步骤，生成结束后图谱、名称、概述与方向分析都已就位；下列工具调用用于复核或修正自动结果。
+
 1. `field_atlas_build` — 得到摘要：一级结构、叶子方向（含 id 与关键词）、结构信号。
-2. 对可疑或关键的节点调用 `field_atlas_inspect`，读代表论文摘要再判断。
+2. 对可疑或关键的节点调用 `field_atlas_inspect`，读代表论文摘要再判断；它返回的证据 id 可直接用于下一步。
 3. 用 `field_atlas_label` 一次性写入全部节点的名称、2–4 句概述与注意事项。
-4. 用 `field_atlas_directions` 为每个叶子写 open problems、思考与跨领域交叉；`review.md` 随之重生成。
-5. `field_atlas_verify`（加 `online: true`）确认 16 项检查通过（离线 15 项）。
+4. 用 `field_atlas_directions` 为每个叶子写 3 条可判定的 open problems、思考与跨领域交叉；`review.md` 随之重生成。重新调用某节点会替换该节点，空条目会清除它。
+5. `field_atlas_verify`（加 `online: true`）确认 16 项检查通过（离线 15 项）；`db-directions` 一行给出带 open problems 的叶子数。
 6. 需要取数时用 `field_atlas_query` 查 `atlas.db`；`survey.md` 由研究者自己写，工具只给结构与证据。
 
 ## 交互工作台
 
 每个图谱都会生成 **`workbench.html`**：单文件、数据与代码全部内嵌，双击即可离线查看。DSH 0.2.x 左侧有全局 **Field Atlas 科研工作台** 按钮，点击即在主区域打开；已有会话的右栏也保留 Field Atlas 页面。
 
-- **生成与查看同页**：点击首页或顶部的「生成图谱」，填写研究方向、英文概念组、时间窗、输出目录、分类、论文上限与随机种子；可勾选离线缓存重建。页面显示构建阶段和耗时，可取消任务，完成后自动打开新图谱，不再复制 `atlasDir`。
-- **自动名称与概述**：默认勾选“生成后自动撰写节点名称与概述”，通过 DSH 当前默认模型分批生成 `label.name` / `label.summary` / `label.note`，包括根节点概述；不改变论文归属与树结构。模型输入、路由和原始响应保存为 `llm-labels.jsonl`。标注失败时保留并打开已生成图谱，同时显示警告。
+- **生成与查看同页**：点击首页或顶部的「生成图谱」，填写研究方向、英文概念组、时间窗、输出目录、分类、论文上限与随机种子；可勾选离线缓存重建。表单会记住上次输入。页面用进度条显示构建、标注与方向分析阶段和耗时，可取消任务，完成后自动打开新图谱，不再复制 `atlasDir`。
+- **一键模型步骤**：默认勾选“生成后自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”。标注按 4 个节点一批生成 `label.name` / `label.summary` / `label.note`，包括根节点概述；遇到输出截断自动拆分重试。方向分析逐叶子写 3 条 open problems、思考与跨领域交叉，通常需 1–4 分钟。模型输入、路由与原始响应分别保存为 `llm-labels.jsonl`、`llm-directions.jsonl`。任一步失败都会保留并打开已生成图谱，状态栏给出缺失项与重试建议。
 - **打开已有图谱**：在首页粘贴包含 `atlas.json` 的目录；已有页面可刷新同一图谱。
 
 - 中央树：滚轮缩放、空白拖拽、单击选中、双击或 `+/−` 折叠节点、一键展开/折叠、适应画布。
@@ -103,7 +119,8 @@ concepts = ["gravitational wave|gravitational-wave",
   workbench.html      可离线打开的交互工作台：可缩放/折叠树、搜索、节点证据、SVG/PNG 导出
   directions.json     已写入的方向分析（与 atlas.db 的 directions 表一致）
   labels.json         最近一次 LLM 标注
-  llm-labels.jsonl    自动标注的模型路由、提示词、输入与原始响应（勾选自动标注时）
+  llm-labels.jsonl    自动标注的模型路由、提示词、输入、原始响应与截断重试记录
+  llm-directions.jsonl 自动方向分析的逐叶子请求、响应、校验结果与证据过滤记录
   run.log             每次 HTTP 请求、缓存命中与阶段计数
   cache/              原始响应（离线重放的依据）
   wiki/
@@ -152,7 +169,7 @@ SELECT node_id, confidence FROM directions;
 ## 可靠性与复现
 
 - 论文先按 arXiv id 排序再向量化，k-means 用固定种子与两种初始化（farthest-first + k-means++）取最优；同一语料两次离线构建的 `tree.json` 逐字节一致（已验证）。
-- `field_atlas_verify` 检查：arXiv id 唯一与格式、叶子覆盖与互斥、节点规模一致、代表论文属于本节点、INSPIRE 标题一致性（区分“改名”与“错配”）、被引数为非负、wiki 内部链接全部可达、标注覆盖率；`online` 时抽样回查 arXiv 标题。
+- `field_atlas_verify` 检查：arXiv id 唯一与格式、叶子覆盖与互斥、节点规模一致、代表论文属于本节点、INSPIRE 标题一致性（区分“改名”与“错配”）、被引数为非负、wiki 内部链接全部可达、标注覆盖率、带非空 open problems 的叶子数；`online` 时抽样回查 arXiv 标题，且不改写缓存。
 - 引用层只在 INSPIRE 覆盖率 ≥25% 且语料内引用边 ≥30 时启用；否则显式标注“引用层未启用”，不输出边界信号。
 
 ## 已知限制
@@ -161,7 +178,8 @@ SELECT node_id, confidence FROM directions;
 - 质心余弦会产生假边界（语料中 `survey` 类文本尤其明显），因此边界信号必须回到代表论文核对。
 - INSPIRE 覆盖 hep-th/hep-ph/gr-qc/astro-ph；`cs.*` 语料的引用层通常自动关闭，此时只有结构信号、没有引用信号。
 - 时间窗 ≤3 年时，“增长”主要由领域整体扩张驱动，不能用于方向间比较。
-- LLM 标注可能与论文内容不符；`verify` 只能检查覆盖率与链接，不能检查语义，需抽查。
+- LLM 标注与方向分析可能与论文内容不符；`verify` 只能检查覆盖率、证据 id 是否属于该节点与链接，不能检查语义，需抽查代表论文。
+- 方向分析按叶子逐次调用模型，叶子越多耗时越长；模型不可用时不影响图谱、wiki 与数据观察，重新运行只补缺失叶子。
 - `review.md` 里的 open problems / 思考 / 交叉是判断而非测量，只有「数据观察」是算出来的；`confidence` 标 `tentative` 的段落需要读原文确认。
 - 左侧主工作台不要求会话；右栏作为备选视图，只在已有会话时提供。首次打开需要粘贴一次 `atlasDir`。
 - `node:sqlite` 需要 Node ≥22.5；DSH 0.2.x 自带 Node 24，0.1.x 若用更老的 Node 就没有数据库（其余产物不受影响）。
@@ -174,12 +192,16 @@ SELECT node_id, confidence FROM directions;
 npm install --ignore-scripts                 # 仅开发依赖 TypeScript
 npm run build                               # 生成随包提交的 lib/（安装者无需执行）
 npm run smoke                               # 编译入口的 0.2.2 契约、presenter、并发与取消
+npm run smoke:label                         # 假模型：批量标注、截断自动拆分、根概述覆盖、旧 wiki 清理
+npm run smoke:directions                    # 假模型：逐叶子方向分析、证据过滤、续跑与覆盖统计
+npm run smoke:workbench                     # 一键标注 + 方向分析的任务编排、单任务互斥与取消
 node scripts/client-smoke.mjs               # 左侧主面板、右栏、模块导出与桌面 URL
-node scripts/workbench-build-smoke.mjs       # 工作台构建 API、页面令牌、单任务互斥与取消
 node scripts/atlas-cli.ts build --field "demo" --concepts "gravitational wave,machine learning" `
   --from 2020-01-01 --to 2022-12-31 --out ..\samples --max 60   # 无 DSH 的同一条代码路径
 node scripts/atlas-cli.ts build ... --max-inflight 1 --inspire-delay 600   # 复现改前的串行行为，用于 A/B
 node scripts/atlas-cli.ts verify --atlas <dir> --online
 ```
+
+无界面运行 DSH 时，任务文本用 stdin 传入（`dsh headless -`，PowerShell 下配合 `Start-Process -RedirectStandardInput`）；把任务直接写成位置参数会被 shell 改写。自动标注与方向分析需要当前默认模型，headless 子进程不继承桌面凭据，需在子进程环境变量中设置 `DEEPSEEK_API_KEY`，值从本机凭据库读取，不写入仓库或日志。
 
 源码：`src/arxiv.ts`（检索与 Atom 解析）、`src/inspire.ts`（引用图）、`src/text.ts`（分词与 TF-IDF）、`src/cluster.ts`（球面 k-means 与层次划分）、`src/analyze.ts`（关键词、增长、边界信号）、`src/wiki.ts`、`src/figures.ts`、`src/atlas.ts`（编排）、`src/workbench.ts` + `src/workbench.browser.js` + `src/workbench.css`（交互工作台与只读路由）、`client.js`（DSH 左侧主工作台与右栏入口）、`src/index.ts`（工具注册）。安装入口使用包内已编译的 `lib/src/index.js`。

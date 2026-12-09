@@ -5,7 +5,7 @@
  * names/summaries with LLM-written ones without touching the structure.
  */
 import { join } from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir, unlink } from 'node:fs/promises';
 import { atlasPaths, ensureDir, isoDate, readJson, RunLog, slugify, writeJson, writeText, yearOf } from "./util.js";
 import { HttpClient } from "./http.js";
 import { searchArxiv } from "./arxiv.js";
@@ -15,7 +15,7 @@ import { buildHierarchy, distanceMatrix } from "./cluster.js";
 import { analyze } from "./analyze.js";
 import { renderGraph, renderIndex, renderNodePage, renderPaperPage, renderTimeline, renderTreePage, paperFile, } from "./wiki.js";
 import { figureSet, summarizeStructure } from "./figures.js";
-import { openAtlasDb, queryAtlasText, readAtlasDirections, syncAtlas, writeDirections, } from "./db.js";
+import { deleteDirections, openAtlasDb, queryAtlasText, readAtlasDirections, syncAtlas, writeDirections, } from "./db.js";
 import { renderReview } from "./review.js";
 import { renderWorkbenchFile } from "./workbench.js";
 const USER_AGENT = 'dsh-field-atlas/0.1 (research tool; contact: local user)';
@@ -216,6 +216,16 @@ export async function buildAtlas(opts) {
     opts.onProgress?.('done', `完成：${papers.length} 篇论文，${analysis.tree.length} 个节点`);
     return { root, digest, manifest };
 }
+async function pruneStale(dir, keep, suffix) {
+    let removed = 0;
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith(suffix) || keep.has(entry.name))
+            continue;
+        await unlink(join(dir, entry.name));
+        removed += 1;
+    }
+    return removed;
+}
 async function renderAll(paths, ctx) {
     await ensureDir(paths.nodes);
     await ensureDir(paths.papers);
@@ -230,9 +240,17 @@ async function renderAll(paths, ctx) {
     for (const paper of ctx.papers.values()) {
         await writeText(join(paths.papers, paperFile(paper.id)), renderPaperPage(paper, ctx));
     }
-    for (const fig of figureSet({ manifest: ctx.manifest, tree: ctx.tree })) {
+    const figures = figureSet({ manifest: ctx.manifest, tree: ctx.tree });
+    for (const fig of figures) {
         await writeText(join(paths.figures, fig.name), fig.svg);
     }
+    // Rebuilding the same directory must not leave pages for nodes or papers that
+    // no longer exist (a smaller corpus or a different seed changes the id set).
+    const pruned = (await pruneStale(paths.nodes, new Set(ctx.tree.map((n) => `${n.id}.md`)), '.md')) +
+        (await pruneStale(paths.papers, new Set([...ctx.papers.keys()].map((id) => paperFile(id))), '.md')) +
+        (await pruneStale(paths.figures, new Set(figures.map((f) => f.name)), '.svg'));
+    if (pruned > 0)
+        await new RunLog(paths.log).add('render', 'pruned', { files: pruned });
     await writeJson(join(paths.root, 'subdirections.json'), subdirectionExport(ctx));
     await writeJson(join(paths.root, 'graph.json'), graphExport(ctx));
 }
@@ -337,7 +355,7 @@ function buildDigest(manifest, tree, papers, timings = {}) {
     lines.push(`review: ${join(manifest.root, 'review.md')}`);
     lines.push(`workbench: ${join(manifest.root, 'workbench.html')} (interactive; also available as the Field Atlas page in DSH's right sidebar)`);
     lines.push(`db: ${join(manifest.root, 'atlas.db')}`);
-    lines.push('next: call field_atlas_label to name the nodes, field_atlas_directions to write open problems, then field_atlas_verify.');
+    lines.push('next: in the workbench click “生成后自动撰写节点名称与概述 + 方向分析” for a one-click pass, or call field_atlas_label → field_atlas_directions → field_atlas_verify individually.');
     return lines.join('\n');
 }
 function sec(ms) {
@@ -414,11 +432,33 @@ export async function applyDirections(root, entries) {
     const papers = new Map((await loadCorpus(paths.corpus)).map((p) => [p.id, p]));
     const byId = new Map(tree.map((n) => [n.id, n]));
     const unknown = entries.filter((e) => !byId.has(e.nodeId)).map((e) => e.nodeId);
-    const accepted = entries.filter((e) => byId.has(e.nodeId));
+    let droppedEvidence = 0;
+    // Evidence ids are constrained to the node's own membership. A model that
+    // invents an id should not be able to attach an unrelated paper to a claim.
+    const accepted = entries.filter((e) => byId.has(e.nodeId)).map((entry) => {
+        const allowed = new Set(byId.get(entry.nodeId)?.papers ?? []);
+        const crossDomain = (entry.crossDomain ?? []).map((cross) => {
+            const kept = (cross.papers ?? []).filter((id) => {
+                if (allowed.has(id))
+                    return true;
+                droppedEvidence += 1;
+                return false;
+            });
+            return { ...cross, papers: kept.length > 0 ? kept : undefined };
+        });
+        return { ...entry, crossDomain };
+    });
+    const isCleared = (entry) => (entry.openProblems?.length ?? 0) === 0 &&
+        (entry.angles ?? '').trim().length === 0 &&
+        (entry.crossDomain?.length ?? 0) === 0;
+    const cleared = accepted.filter(isCleared).map((e) => e.nodeId);
+    const toWrite = accepted.filter((e) => !isCleared(e));
     const db = openAtlasDb(root);
     let written = 0;
+    let removed = 0;
     try {
-        written = writeDirections(db, accepted);
+        written = writeDirections(db, toWrite);
+        removed = deleteDirections(db, cleared);
     }
     finally {
         db.close();
@@ -427,13 +467,15 @@ export async function applyDirections(root, entries) {
     await writeText(join(root, 'review.md'), renderReview({ manifest, tree, papers, directions, dbFile: 'atlas.db' }));
     await writeJson(join(root, 'directions.json'), [...directions.values()]);
     manifest.files.workbench = 'workbench.html';
+    manifest.files.directions = 'directions.json';
     await writeJson(paths.manifest, manifest);
     await renderWorkbenchFile(root);
-    await new RunLog(paths.log).add('directions', 'written', { written, unknown, review: 'review.md', workbench: 'workbench.html' });
+    await new RunLog(paths.log).add('directions', 'written', { written, cleared: removed, droppedEvidence, unknown, review: 'review.md', workbench: 'workbench.html' });
     const leaves = tree.filter((n) => n.children.length === 0 && n.depth > 0);
-    const covered = leaves.filter((n) => directions.has(n.id)).length;
+    const covered = leaves.filter((n) => (directions.get(n.id)?.openProblems?.length ?? 0) > 0).length;
     return [
-        `directions written: ${written}${unknown.length > 0 ? `, unknown node ids: ${unknown.join(', ')}` : ''}`,
+        `directions written: ${written}, cleared: ${removed}${unknown.length > 0 ? `, unknown node ids: ${unknown.join(', ')}` : ''}` +
+            (droppedEvidence > 0 ? `, dropped ${droppedEvidence} evidence ids outside the node` : ''),
         `coverage: ${covered}/${leaves.length} leaf directions have open problems`,
         `review regenerated: ${join(root, 'review.md')}`,
     ].join('\n');
@@ -619,7 +661,6 @@ export async function verifyAtlas(root, opts = { online: false }) {
     const badCount = papers.filter((p) => p.inspire !== undefined && (!Number.isFinite(p.inspire.citationCount) || p.inspire.citationCount < 0));
     add('inspire-counts', badCount.length === 0, badCount.length === 0 ? 'citation counts are non-negative integers' : `${badCount.length} invalid`);
     // Wiki link integrity.
-    const { readdir } = await import('node:fs/promises');
     let broken = 0;
     let links = 0;
     const walk = async (dir) => {
@@ -673,8 +714,10 @@ export async function verifyAtlas(root, opts = { online: false }) {
             const paperRows = db.prepare('SELECT count(*) c FROM papers WHERE leaf_id IS NULL').get().c;
             add('db-counts', counts.p === papers.length && counts.n === tree.length, `papers ${counts.p}/${papers.length}, nodes ${counts.n}/${tree.length}, citations ${counts.e}, papers without a leaf ${paperRows}`);
             const leaves = tree.filter((n) => n.children.length === 0 && n.depth > 0);
-            const covered = db.prepare('SELECT count(*) c FROM directions').get().c;
-            add('db-directions', true, `${covered}/${leaves.length} leaf directions carry open problems (optional; field_atlas_directions writes them)`);
+            const covered = db.prepare('SELECT count(*) c FROM directions WHERE json_array_length(open_problems_json) > 0').get().c;
+            add('db-directions', true, covered > 0
+                ? `${covered}/${leaves.length} leaf directions carry open problems (optional; field_atlas_directions writes them)`
+                : `0/${leaves.length} leaf directions carry open problems (optional; the workbench can write them after labelling)`);
         }
         finally {
             db.close();
@@ -685,7 +728,9 @@ export async function verifyAtlas(root, opts = { online: false }) {
         add('workbench-present', workbenchOk, workbenchOk ? 'workbench.html embeds the interactive tree and atlas data' : 'workbench.html missing or incomplete');
     }
     if (opts.online) {
-        const http = new HttpClient({ cacheDir: paths.cache, offline: false, userAgent: USER_AGENT });
+        // A verification pass must not mutate the replay cache; it is a read-only
+        // check, and a refreshed title otherwise changes cache/ hashes for no reason.
+        const http = new HttpClient({ cacheDir: paths.cache, offline: false, userAgent: USER_AGENT, writeCache: false });
         const sample = papers.filter((_, i) => i % Math.max(1, Math.floor(papers.length / 6)) === 0).slice(0, 6);
         const q = sample.map((p) => p.id).join(',');
         try {

@@ -1,0 +1,92 @@
+{
+  "schema": "field-atlas/1",
+  "field": "Gravitational-wave denoising (sample)",
+  "slug": "gravitational-wave-denoising-sample",
+  "root": "samples\\gravitational-wave-denoising-sample",
+  "createdAt": "2026-12-03",
+  "corpus": {
+    "field": "Gravitational-wave denoising (sample)",
+    "query": "((abs:\"gravitational wave\" OR ti:\"gravitational wave\")) AND ((abs:\"deep learning\" OR ti:\"deep learning\") OR (abs:\"denoising\" OR ti:\"denoising\") OR (abs:\"noise reduction\" OR ti:\"noise reduction\")) AND submittedDate:[202001010000 TO 202212312359]",
+    "concepts": [
+      "gravitational wave",
+      "deep learning|denoising|noise reduction"
+    ],
+    "categories": [],
+    "from": "2020-01-01",
+    "to": "2022-12-31",
+    "requestedMax": 70,
+    "retrieved": 70,
+    "arxivTotal": 106,
+    "inspireMatched": 70,
+    "citationEdges": 130,
+    "fetchedAt": "2026-12-03T17:20:12.668Z",
+    "offline": true,
+    "requests": {
+      "arxiv": 1,
+      "inspire": 5
+    }
+  },
+  "tree": {
+    "rootId": "n000",
+    "nodes": 5,
+    "leaves": 4,
+    "maxDepth": 1,
+    "topK": 4,
+    "seed": 20261203
+  },
+  "analysis": {
+    "citationEdges": 130,
+    "crossClusterEdges": 76,
+    "citationCoverage": 1,
+    "citationLayer": "inspire",
+    "gaps": [
+      {
+        "kind": "rising",
+        "a": "n004",
+        "score": 0.714,
+        "detail": "\"source\" used in 5 recent vs 0 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n001",
+        "score": 0.622,
+        "detail": "\"black\" used in 12 recent vs 4 earlier papers of this node"
+      },
+      {
+        "kind": "rising",
+        "a": "n003",
+        "score": 0.55,
+        "detail": "\"signal\" used in 6 recent vs 1 earlier papers of this node"
+      }
+    ]
+  },
+  "labels": {
+    "applied": 4,
+    "total": 4,
+    "updatedAt": "2026-12-09T16:04:03.073Z"
+  },
+  "files": {
+    "corpus": "corpus.jsonl",
+    "tree": "tree.json",
+    "wiki": "wiki/index.md",
+    "figures": "wiki/figures/tree.svg",
+    "log": "run.log",
+    "review": "review.md",
+    "db": "atlas.db",
+    "directions": "directions.json",
+    "workbench": "workbench.html",
+    "llmLog": "llm-labels.jsonl"
+  },
+  "timings": {
+    "crawlMs": 7,
+    "enrichMs": 21,
+    "vectorizeMs": 18,
+    "clusterMs": 23,
+    "analyzeMs": 12,
+    "renderMs": 53,
+    "totalMs": 134,
+    "httpRequests": 0,
+    "httpCached": 6,
+    "peakInFlight": 0
+  }
+}

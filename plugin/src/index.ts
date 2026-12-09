@@ -17,6 +17,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { buildAtlas, applyLabels, applyDirections, inspectAtlas, verifyAtlas, queryDatabase } from './atlas.ts'
 import { registerWorkbenchRoutes } from './workbench.ts'
 import { generateAtlasLabels } from './llm-label.ts'
+import { generateAtlasDirections } from './llm-directions.ts'
 
 export const name = 'field-atlas'
 export const inject = ['tools']
@@ -83,12 +84,22 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
   // The web server is absent in headless profiles. A conditional injection adds
   // the read-only workbench route where it exists without weakening tool loading.
   if (typeof ctx.inject === 'function') {
-    ctx.inject(['webServer'], (injected) => registerWorkbenchRoutes(injected, (options) => buildAtlas(options), (root, signal, onProgress) => {
-      const llm = injected.get('llm') as Parameters<typeof generateAtlasLabels>[0]['llm'] | undefined
-      const agentDefaultModel = injected.get('agentDefaultModel') as Parameters<typeof generateAtlasLabels>[0]['agentDefaultModel'] | undefined
-      if (!llm || !agentDefaultModel) throw new Error('请先在 DSH 中配置并选择默认模型')
-      return generateAtlasLabels({ llm, agentDefaultModel }, root, signal, onProgress)
-    }))
+    ctx.inject(['webServer'], (injected) => registerWorkbenchRoutes(
+      injected,
+      (options) => buildAtlas(options),
+      (root, signal, onProgress) => {
+        const llm = injected.get('llm') as Parameters<typeof generateAtlasLabels>[0]['llm'] | undefined
+        const agentDefaultModel = injected.get('agentDefaultModel') as Parameters<typeof generateAtlasLabels>[0]['agentDefaultModel'] | undefined
+        if (!llm || !agentDefaultModel) throw new Error('请先在 DSH 中配置并选择默认模型')
+        return generateAtlasLabels({ llm, agentDefaultModel }, root, signal, onProgress)
+      },
+      (root, signal, onProgress) => {
+        const llm = injected.get('llm') as Parameters<typeof generateAtlasDirections>[0]['llm'] | undefined
+        const agentDefaultModel = injected.get('agentDefaultModel') as Parameters<typeof generateAtlasDirections>[0]['agentDefaultModel'] | undefined
+        if (!llm || !agentDefaultModel) throw new Error('请先在 DSH 中配置并选择默认模型')
+        return generateAtlasDirections({ llm, agentDefaultModel }, root, signal, onProgress)
+      },
+    ))
   }
   ctx.tools.register({
     name: 'field_atlas_build',
@@ -101,7 +112,8 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
       'Give English concept phrases (arXiv is English): e.g. field="ML for gravitational waves", ' +
       'concepts=["gravitational wave","machine learning","neural network"]. ' +
       'Then call field_atlas_label to name the nodes, field_atlas_directions to write open problems for each ' +
-      'sub-direction, and field_atlas_verify to check every claim.',
+      'sub-direction, and field_atlas_verify to check every claim. The workbench can run all three after a build with ' +
+      'one click; use the individual tools when reviewing or correcting its output.',
     parameters: {
       field: { type: 'string', required: true, description: 'Human-readable field name, used as the atlas title and directory slug.' },
       concepts: {
@@ -238,12 +250,14 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
   ctx.tools.register({
     name: 'field_atlas_directions',
     description:
-      'Write per-sub-direction analysis into the atlas database and regenerate review.md. ' +
-      'For each node id returned by field_atlas_build, supply concrete open problems (each naming what would settle it), ' +
-      'a short reflection on what is over- or under-explored, and cross-domain links that name the other field, the ' +
-      'bridge, and the node or arXiv ids that carry the evidence in this corpus. Only judgements are written; no ' +
-      'numbers, clustering or membership change. Mark confidence as "grounded" when the linked papers support the claim ' +
-      'and "tentative" when it is an extrapolation.',
+      'The supported writer for per-sub-direction analysis: call it for every leaf node returned by field_atlas_build, ' +
+      'do not hand-edit directions.json or compose the analysis in review.md. For each node supply exactly three concrete ' +
+      'open problems (each naming the calculation, observation or counterexample that would settle it), a short reflection ' +
+      'on what is over- or under-explored, and cross-domain links naming the other field, the bridge, and arXiv ids from ' +
+      'that node. Evidence ids outside the node are dropped and reported, so call field_atlas_inspect first. ' +
+      'Only judgements are written; no numbers, clustering or membership change. Mark confidence "grounded" when the ' +
+      'linked papers support the claim and "tentative" when it is an extrapolation. Re-calling a node replaces its entry; ' +
+      'an entry with no problems, angles or links clears it.',
     parameters: {
       atlasDir: { type: 'string', required: true, description: 'Atlas root returned by field_atlas_build.' },
       directions: {
@@ -383,7 +397,9 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
     description:
       'Read one atlas node (or the top-level overview) with its evidence: keywords and c-TF-IDF scores, growth, ' +
       'citation statistics, three representative papers with abstract excerpts, rising terms, children, and any ' +
-      'structural signal involving the node. Use it before labelling a node or when the user asks what a sub-field contains.',
+      'structural signal involving the node. This is the intended way to read the atlas: call it before labelling or ' +
+      'writing directions instead of parsing tree.json/corpus.jsonl by hand, because it returns the exact evidence ids ' +
+      'that field_atlas_directions accepts and keeps the reasoning traceable.',
     parameters: {
       atlasDir: { type: 'string', required: true, description: 'Atlas root.' },
       nodeId: { type: 'string', description: 'Node id (n003). Omit for the field overview.' },
@@ -419,8 +435,9 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
     description:
       'Check atlas integrity and provenance: unique/well-formed arXiv ids, every paper in exactly one leaf, ' +
       'representative membership, INSPIRE join agreement between arXiv and INSPIRE titles, citation counts, ' +
-      'every internal wiki link resolving, and label coverage. With online=true it also re-fetches a sample of ' +
-      'papers from the live arXiv API and compares titles, which catches a corrupted or stale corpus.',
+      'every internal wiki link resolving, label coverage, and how many leaves carry open problems. With online=true ' +
+      'it also re-fetches a sample of papers from the live arXiv API and compares titles; that check is read-only and ' +
+      'does not rewrite cache/.',
     parameters: {
       atlasDir: { type: 'string', required: true, description: 'Atlas root.' },
       online: { type: 'boolean', description: 'Also re-check sampled papers against the live arXiv API.' },

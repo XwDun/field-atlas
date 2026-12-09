@@ -112,6 +112,7 @@ function buildInput(value) {
     const seed = Number(body.seed ?? 20261203);
     if (!Number.isFinite(seed))
         throw new Error('随机种子必须是数字');
+    const autoDirections = body.autoDirections === true;
     return {
         options: {
             field,
@@ -124,7 +125,9 @@ function buildInput(value) {
             offline: body.offline === true,
             seed: Math.round(seed),
         },
-        autoLabel: body.autoLabel === true,
+        // Directions need node names; enabling them implies the labelling step.
+        autoLabel: body.autoLabel === true || autoDirections,
+        autoDirections,
     };
 }
 function publicJob(job) {
@@ -140,12 +143,14 @@ function publicJob(job) {
         nodes: job.nodes,
         leaves: job.leaves,
         labelled: job.labelled,
+        directed: job.directed,
+        leafTotal: job.leafTotal,
         warning: job.warning,
         elapsedMs: Date.now() - job.createdAt,
     };
 }
 /** Host routes for the workbench. Atlas reads and explicit user-started builds share this page. */
-export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels) {
+export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels, executeDirections) {
     const webServer = ctx.webServer;
     const jobs = new Map();
     // DSH 0.2.2 resources admit GET/HEAD only. Mutating operations therefore use
@@ -186,7 +191,7 @@ export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels) {
                     catch (error) {
                         return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400);
                     }
-                    const { options, autoLabel } = parsed;
+                    const { options, autoLabel, autoDirections } = parsed;
                     const controller = new AbortController();
                     const now = Date.now();
                     const job = {
@@ -221,20 +226,56 @@ export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels) {
                                 try {
                                     if (!executeLabels)
                                         throw new Error('当前环境没有可用的模型标注服务');
-                                    job.labelled = await executeLabels(result.root, controller.signal, (stage, detail) => {
+                                    const labelled = await executeLabels(result.root, controller.signal, (stage, detail) => {
                                         job.stage = stage;
                                         job.detail = detail;
                                         job.updatedAt = Date.now();
                                     });
+                                    job.labelled = labelled.applied;
                                 }
                                 catch (error) {
                                     job.warning = `${controller.signal.aborted ? '自动标注已取消' : '自动标注失败'}：${error instanceof Error ? error.message : String(error)}；图谱已保留，可稍后重试。`;
                                     job.updatedAt = Date.now();
                                 }
                             }
+                            if (autoDirections) {
+                                if (!job.labelled) {
+                                    job.warning = `${job.warning ? `${job.warning} ` : ''}方向分析已跳过：节点名称未生成。`;
+                                }
+                                else if (!executeDirections) {
+                                    job.warning = `${job.warning ? `${job.warning} ` : ''}方向分析已跳过：当前环境没有可用的模型服务。`;
+                                }
+                                else {
+                                    job.stage = 'directions';
+                                    job.detail = '正在为每个叶子方向撰写 open problems 与跨领域连接（可能需要数分钟）';
+                                    job.updatedAt = Date.now();
+                                    try {
+                                        const directed = await executeDirections(result.root, controller.signal, (stage, detail) => {
+                                            job.stage = stage;
+                                            job.detail = detail;
+                                            job.updatedAt = Date.now();
+                                        });
+                                        job.directed = directed.applied;
+                                        job.leafTotal = directed.total;
+                                        if (directed.failed.length > 0) {
+                                            job.warning = `${job.warning ? `${job.warning} ` : ''}方向分析完成 ${directed.applied}/${directed.total}，未完成：${directed.failed.join('、')}；重新运行可补齐。`;
+                                        }
+                                    }
+                                    catch (error) {
+                                        job.warning = `${job.warning ? `${job.warning} ` : ''}${controller.signal.aborted ? '方向分析已取消' : '方向分析未完成'}：${error instanceof Error ? error.message : String(error)}；图谱与节点概述已保留，可重新运行补齐。`;
+                                        job.updatedAt = Date.now();
+                                    }
+                                }
+                            }
                             job.status = 'done';
                             job.stage = 'done';
-                            job.detail = job.warning ? '图谱已生成；自动标注未完成' : (job.labelled ? `图谱与 ${job.labelled} 个节点概述已生成，正在载入` : '图谱已生成，正在载入工作台');
+                            job.detail = job.warning
+                                ? '图谱已生成；部分模型步骤未完成'
+                                : job.directed
+                                    ? `图谱、${job.labelled} 个节点概述与 ${job.directed}/${job.leafTotal} 个方向已生成，正在载入`
+                                    : job.labelled
+                                        ? `图谱与 ${job.labelled} 个节点概述已生成，正在载入`
+                                        : '图谱已生成，正在载入工作台';
                             job.updatedAt = Date.now();
                         }
                         catch (error) {

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial">
+<rect width="960" height="560" fill="#fbfaf7"/>
+<text x="8" y="24" font-size="15" font-weight="600" fill="#222">Gravitational-wave denoising (sample) · 70 papers · treemap by sub-field</text>
+<g><title>深度学习波形检测 — 31 papers, growth -0.323</title>
+<rect x="8.0" y="36.0" width="416.1" height="514.0" fill="#2f6f9f" opacity="0.14" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="14.0" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">深度学习波形检测</text>
+<text x="14.0" y="68.0" font-size="11" fill="#44586a">31 papers · -0.32</text>
+</g>
+<g><title>贝叶斯后验神经网络推断 — 14 papers, growth 0.286</title>
+<rect x="426.1" y="36.0" width="362.1" height="265.6" fill="#c25e4c" opacity="0.14" stroke="#c25e4c" stroke-width="1.2"/>
+<text x="432.1" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">贝叶斯后验神经网络推断</text>
+<text x="432.1" y="68.0" font-size="11" fill="#44586a">14 papers · +0.29</text>
+</g>
+<g><title>压缩真空量子噪声抑制 — 13 papers, growth -0.077</title>
+<rect x="426.1" y="303.6" width="362.1" height="246.4" fill="#5b8c5a" opacity="0.14" stroke="#5b8c5a" stroke-width="1.2"/>
+<text x="432.1" y="320.6" font-size="12" font-weight="600" fill="#1b2b3a">压缩真空量子噪声抑制</text>
+<text x="432.1" y="335.6" font-size="11" fill="#44586a">13 papers · -0.08</text>
+</g>
+<g><title>多信使天区定位 — 12 papers, growth -0.125</title>
+<rect x="790.2" y="36.0" width="159.8" height="514.0" fill="#8a6bbf" opacity="0.14" stroke="#8a6bbf" stroke-width="1.2"/>
+<text x="796.2" y="53.0" font-size="12" font-weight="600" fill="#1b2b3a">多信使天区定位</text>
+<text x="796.2" y="68.0" font-size="11" fill="#44586a">12 papers · -0.13</text>
+</g>
+</svg>

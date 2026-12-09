@@ -28,6 +28,8 @@ export interface HttpClientOptions {
   maxInFlight?: number
   /** Per-host minimum spacing between request *starts*, in ms. */
   delays?: Record<string, number>
+  /** Persist responses to cacheDir (default true). Read-only checks pass false. */
+  writeCache?: boolean
   onRequest?: (url: string, cached: boolean, ms: number) => void
 }
 
@@ -158,12 +160,14 @@ export class HttpClient {
 
     this.stats.requests += 1
     this.stats.bytes += body.length
-    await writeJson(cachePath, {
-      url,
-      status: 200,
-      fetchedAt: new Date().toISOString(),
-      body,
-    } satisfies CacheEntry)
+    if (this.opts.writeCache !== false) {
+      await writeJson(cachePath, {
+        url,
+        status: 200,
+        fetchedAt: new Date().toISOString(),
+        body,
+      } satisfies CacheEntry)
+    }
     this.opts.onRequest?.(url, false, Date.now() - started)
     return body
   }

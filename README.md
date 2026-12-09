@@ -50,8 +50,19 @@
 - **结构化**：`atlas.json`（清单）、`corpus.jsonl`（每篇含 INSPIRE 记录与语料内引用）、`tree.json`（节点、成员、关键词、年度、上升词）、`subdirections.json`（叶子方向机读表）、`graph.json`（引用边）。
 - **可查询**：`atlas.db`（SQLite，`node:sqlite` 直开，无 npm 依赖；papers/nodes/citations/signals/directions 加 FTS5 全文索引）。每次 build 重写语料派生表，保留仍指向有效节点的 `directions`，所以重跑不会丢掉已写的分析。
 - **可阅读**：`review.md` —— 领域地图 + 每个细分方向一节，节内先给「数据观察」（篇数、增长、被引中位数、上升词、边界信号，全部由代码算出），再给「Open problems」「思考」「与其它领域的交叉」（来自 `field_atlas_directions`，按条标注 `grounded` / `tentative`），最后是阅读路径、方法与局限。
-- **可交互**：DSH 0.2.x 左侧 **Field Atlas 科研工作台** 将生成与查看整合到同一主面板：填写方向、概念组、时间窗与输出目录，查看进度或取消，完成后自动打开新树；也可打开已有图谱。中央树缩放/拖拽/折叠，右侧联动概述、open problems、跨领域交叉与论文，支持 SVG/PNG 导出。每个图谱另生成可离线查看的单文件 `workbench.html`。
+- **可交互**：DSH 0.2.x 左侧 **Field Atlas 科研工作台** 将生成与查看整合到同一主面板：填写方向、概念组、时间窗与输出目录，查看进度或取消，完成后自动打开新树；也可打开已有图谱。0.8.0 起默认在一次任务里完成建图、节点命名与每个叶子的方向分析，表单记住上次输入，状态栏显示阶段进度。中央树缩放/拖拽/折叠，右侧联动概述、open problems、跨领域交叉与论文，支持 SVG/PNG 导出。每个图谱另生成可离线查看的单文件 `workbench.html`。
 - 另有 `wiki/`（index/tree/timeline/graph + 每节点页 + 每篇论文页 + SVG 图）、`run.log`、`cache/`（离线重放依据）。
+
+### 0.8.0：按实测问题改的易用性
+
+- 工作台一次生成即可完成建图、节点名称/概述与每个叶子的方向分析；方向分析逐叶写入，失败可续跑，不再需要另开会话调用工具。
+- 标注批量由 8 降到 4、上限 6144；`max-tokens` 自动二分重试，单节点提高到 8192。模型重复返回同一节点或额外返回上下文标签时，忽略重复/多余项而不是整批失败。
+- 根节点最后生成，提示词列出全部一级分支；生成后检查覆盖，缺项自动重写，仍缺则补确定性句子。
+- 空方向不再计为已覆盖；显式清空会删除数据库行。重建会清理不再存在的 wiki 节点/论文页与旧图。
+- `verify --online` 不再写 `cache/`，核对前后缓存哈希一致。
+- 表单记住上次输入，进度条显示构建、标注与方向分析阶段；关闭对话框任务继续。
+
+真实 `deepseek-flash` 回归与 DSH headless 0.8.0 工具回归的结果见 `bohrium/Field-Atlas-作品提交文档.md` 第 3.1 节与 `artifacts/verification-dsh-0.2.2.md`。
 
 ## 五、安装与运行
 
@@ -78,7 +89,7 @@ dsh --patch "<DSH_HOME>\profiles\web\field-atlas.patch.yml" --profile web
 
 以启动日志 `[field-atlas] plugin loaded: six tools + interactive workbench` 作为加载成功的标志。覆盖层里的 `name` 必须是 `file:///C:/.../src/index.ts`（DSH 以 ESM specifier 加载，裸 `C:\` 路径会报 `ERR_UNSUPPORTED_ESM_URL_SCHEME`），`install.ps1` 会自动转换；bundle 方式按包名解析，并使用包内编译后的 `lib/src/index.js`，因此可在 `node_modules` 中正常激活。
 
-进入左侧 **Field Atlas 科研工作台** 后，点击 **生成图谱**，在同一页面完成参数填写、进度查看、取消与结果自动载入。输出目录留空时写入 `文档/FieldAtlas`；勾选离线模式可复用目标图谱的 `cache/`。默认勾选自动 LLM 标注，使用当前默认模型为包括根节点在内的所有节点撰写名称与概述，并将请求/响应保存为 `llm-labels.jsonl`；标注失败不会删除已生成图谱。Open problems 与跨领域分析仍可通过 `field_atlas_directions` 继续写入同一图谱。
+进入左侧 **Field Atlas 科研工作台** 后，点击 **生成图谱**，在同一页面完成参数填写、进度查看、取消与结果自动载入。输出目录留空时写入 `文档/FieldAtlas`；勾选离线模式可复用目标图谱的 `cache/`。0.8.0 默认勾选两个模型步骤：先用当前默认模型为包括根节点在内的所有节点撰写名称与概述，再逐叶子写 open problems、思考与跨领域交叉；请求/响应分别保存为 `llm-labels.jsonl`、`llm-directions.jsonl`。截断会自动拆分重试，方向分析逐叶落盘、失败可续跑；任一步失败都不会删除已生成图谱。
 
 模型驱动的工具调用已在 headless profile 跑通：`dsh plugin --profile headless add <plugin>` 把插件装成 bundle，配 `DEEPSEEK_API_KEY` 后，模型自己调用 `field_atlas_inspect` / `field_atlas_verify` / `field_atlas_build`，回答里带出只有工具才有的数字（节点名与 31 篇、关键词、11/11、70 篇 5 节点的分段耗时）。密钥由使用者在会话中提供，未写入仓库、缓存或提交包；原始记录（含未配置密钥时的报错）见 `artifacts/verification-dsh-0.2.2.md`。
 

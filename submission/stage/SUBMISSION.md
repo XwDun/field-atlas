@@ -10,7 +10,7 @@
 ## 文件与阅读顺序
 
 1. `README.md` — 为什么做（真实困难、原做法卡在哪）、能力、安装与运行、可靠性设计、实际产出、局限。**先读这个。**
-2. `field-atlas-0.7.0.zip` — 完整交付包：`plugin/`（TS 源码 + 已编译 `lib/` + 交互工作台 + bundle/client 声明 + 安装脚本）、`skill/`（把使用流程固定成 Skill）、`samples/`（70 篇离线样例 + 预期核对输出 + 已写入的方向分析 + 离线交互树）、`artifacts/`（两轮真实运行的完整产物，含 `atlas.db`、`review.md`、`workbench.html`、`cache/`、wiki、SVG 图、`survey.md`、DSH 0.2.2 的加载、性能与 UI 测试记录）。
+2. `field-atlas-0.8.0.zip` — 完整交付包：`plugin/`（TS 源码 + 已编译 `lib/` + 交互工作台 + bundle/client 声明 + 安装脚本）、`skill/`（把使用流程固定成 Skill）、`samples/`（70 篇离线样例 + 预期核对输出 + 已写入的方向分析 + 离线交互树）、`artifacts/`（真实运行产物与验证记录，含 0.8.0 真实模型与 DSH headless 回归）。
 3. `survey.md` — 机器学习 × 引力波语料的研究备忘：结构表、18 个叶子方向、四条边界信号的逐条可信度判断、三个带否证条件的候选选题。它与插件生成的 `review.md` 分工不同：前者是研究者的判断，后者是可重生成的综述。
 4. `tree.png` — 该语料知识树的渲染预览（由插件生成的 SVG 转成 PNG）。
 5. `workbench.png` — 25 节点交互工作台的实际浏览器截图；交互回归记录见 `verification-dsh-0.2.2.md`。
@@ -52,7 +52,7 @@ node plugin/scripts/atlas-cli.ts verify --atlas samples\gravitational-wave-denoi
 
 ## 交互工作台
 
-**生成与查看已在同一工作台整合**：点击首页或顶部「生成图谱」，填写方向、概念组、时间窗、输出目录等参数，查看阶段与耗时，可取消；完成后自动打开生成结果。0.7.0 默认提供“生成后自动撰写节点名称与概述”，使用 DSH 当前默认模型并保存 `llm-labels.jsonl`；该步骤已通过假模型回归，按用户要求未再执行真实模型桌面验证。也可以打开已有 `atlasDir`。每个图谱目录另含数据与代码全内嵌的 `workbench.html`，用于离线查看。左侧搜索细分方向，中央树支持缩放、拖拽、折叠与点选，右侧联动概述、open problems、跨领域交叉和论文，可导出 SVG/PNG。真实 Edge 回归覆盖点选、折叠/展开、缩放、搜索与两种导出；真实 Web 和桌面端均完成图形表单生成与自动载入。详见包内 `artifacts/verification-dsh-0.2.2.md`。
+**生成与查看已在同一工作台整合**：点击首页或顶部「生成图谱」，填写方向、概念组、时间窗、输出目录等参数，查看阶段进度与耗时，可取消；完成后自动打开生成结果。0.8.0 默认勾选“自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”，一次调用当前默认模型完成两步，并分别保存 `llm-labels.jsonl` 与 `llm-directions.jsonl`。标注遇到截断会自动二分重试，根概述会检查一级分支覆盖；方向分析逐叶落盘、失败可续跑。真实 `deepseek-flash` 回归完成 5/5 标注与 4/4 方向分析，DSH headless 0.8.0 回归完成 `inspect → directions → verify`。也可以打开已有 `atlasDir`。每个图谱目录另含数据与代码全内嵌的 `workbench.html`，用于离线查看。左侧搜索细分方向，中央树支持缩放、拖拽、折叠与点选，右侧联动概述、open problems、跨领域交叉和论文，可导出 SVG/PNG。真实 Edge 回归覆盖点选、折叠/展开、缩放、搜索与两种导出；真实 Web 和桌面端均完成图形表单生成与自动载入。详见包内 `artifacts/verification-dsh-0.2.2.md`。
 
 ## 性能与 0.2.2 契约
 
@@ -68,7 +68,7 @@ node plugin/scripts/atlas-cli.ts verify --atlas samples\gravitational-wave-denoi
 
 ## 需要如实说明的边界
 
-模型驱动的工具调用已在 headless profile 跑通：插件按 bundle 装入，模型自己调用 `field_atlas_inspect`、`field_atlas_verify` 与 `field_atlas_build`，返回只可能来自工具的数字（31 篇 / deep·learning·waveform / 11/11 / 70 篇 5 节点与分段耗时）。`DEEPSEEK_API_KEY` 由使用者在会话中提供，未写入仓库、缓存或本提交包。原始记录见包内 `artifacts/verification-dsh-0.2.2.md`。
+模型驱动的工具调用已在 headless profile 跑通：插件按 bundle 装入，模型自己调用 `field_atlas_inspect`、`field_atlas_verify` 与 `field_atlas_build`，返回只可能来自工具的数字（31 篇 / deep·learning·waveform / 11/11 / 70 篇 5 节点与分段耗时）。0.8.0 又完成一次 headless 回归：模型调用 `inspect → directions → verify`，写入 n001/n002 两个叶子并通过 15/15。`DEEPSEEK_API_KEY` 由使用者在会话中提供，未写入仓库、缓存或本提交包。原始记录见包内 `artifacts/verification-dsh-0.2.2.md`。
 
 这两轮运行是本次会话中完成的真实使用，能证明插件在真实语料上跑通、产物可核对、结论可回溯；它不是长期课题使用的证据。要把"科研收益"做实，需要用使用者自己的方向再跑一次，并把据此做出的判断（例如因此排除或新增某个方向）留在 `survey.md` 里。
 

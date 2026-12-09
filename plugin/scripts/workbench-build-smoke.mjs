@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { registerWorkbenchRoutes } from '../lib/src/workbench.js'
 
-function capture(executor, labeler) {
+function capture(executor, labeler, director) {
   let route
   let disposed = 0
-  registerWorkbenchRoutes({ webServer: { register(value) { route = value; return () => { disposed += 1 } } } }, executor, labeler)
+  registerWorkbenchRoutes({ webServer: { register(value) { route = value; return () => { disposed += 1 } } } }, executor, labeler, director)
   return { request: (req) => route.resource(req), dispose: () => disposed, token: async () => {
     const html = await (await route.resource(new Request('http://localhost/field-atlas/'))).text()
     return html.match(/__FIELD_ATLAS_ACTION__="([^"]+)"/)?.[1]
@@ -33,7 +33,7 @@ const valid = {
   }, async (root, signal, onProgress) => {
     assert.equal(root, 'C:/tmp/demo-atlas')
     onProgress('label', 'test labels')
-    return 5
+    return { applied: 5 }
   })
   const key = await host.token()
   assert.ok(key)
@@ -57,6 +57,33 @@ const valid = {
   assert.equal(observed.concepts.length, 2)
   assert.ok(observed.outDir.length > 3)
   console.log('ok build API validation, progress, completion and result metadata')
+}
+
+{
+  let directedRoot
+  const host = capture(async () => ({
+    root: 'C:/tmp/one-click-atlas', digest: 'ok', manifest: { corpus: { retrieved: 70 }, tree: { nodes: 5, leaves: 4 } },
+  }), async () => ({ applied: 5 }), async (root, signal, onProgress) => {
+    assert.equal(root, 'C:/tmp/one-click-atlas')
+    assert.ok(signal instanceof AbortSignal)
+    onProgress('directions', 'test directions')
+    directedRoot = root
+    return { applied: 4, skipped: 0, failed: [], total: 4 }
+  })
+  const key = await host.token()
+  const started = await host.request(startRequest(key, { ...valid, autoDirections: true }))
+  assert.equal(started.status, 202)
+  const { jobId } = await started.json()
+  await new Promise((r) => setTimeout(r, 20))
+  const job = await (await host.request(new Request(`http://localhost/field-atlas/api/build?id=${jobId}`))).json()
+  assert.equal(job.status, 'done')
+  assert.equal(directedRoot, 'C:/tmp/one-click-atlas')
+  assert.equal(job.labelled, 5)
+  assert.equal(job.directed, 4)
+  assert.equal(job.leafTotal, 4)
+  assert.equal(job.warning, undefined)
+  assert.ok(job.detail.includes('4/4'))
+  console.log('ok one-click label + directions pipeline reports both stages')
 }
 
 {

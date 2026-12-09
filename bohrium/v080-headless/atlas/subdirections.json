@@ -1,0 +1,291 @@
+{
+  "schema": "field-atlas/subdirections/1",
+  "field": "Gravitational-wave denoising (sample)",
+  "generatedAt": "2026-12-03T17:20:13.069Z",
+  "corpus": {
+    "papers": 70,
+    "from": "2020-01-01",
+    "to": "2022-12-31",
+    "query": "((abs:\"gravitational wave\" OR ti:\"gravitational wave\")) AND ((abs:\"deep learning\" OR ti:\"deep learning\") OR (abs:\"denoising\" OR ti:\"denoising\") OR (abs:\"noise reduction\" OR ti:\"noise reduction\")) AND submittedDate:[202001010000 TO 202212312359]"
+  },
+  "items": [
+    {
+      "nodeId": "n001",
+      "name": "深度学习检测与波形建模",
+      "parent": "Gravitational-wave denoising (sample)",
+      "size": 31,
+      "growth": -0.323,
+      "citationMedian": 20,
+      "internalCitationsMean": 1.48,
+      "keywords": [
+        "deep",
+        "learning",
+        "waveform",
+        "network",
+        "template",
+        "detection",
+        "gravitational"
+      ],
+      "risingTerms": [
+        "black",
+        "hole",
+        "binary",
+        "matched",
+        "coalescence",
+        "computational"
+      ],
+      "representatives": [
+        {
+          "id": "2211.13789",
+          "title": "Detection of Einstein Telescope gravitational wave signals from binary black holes using deep learning",
+          "year": 2022,
+          "authors": [
+            "Wathela Alhassan",
+            "Tomasz Bulik",
+            "Mariusz Suchenek"
+          ],
+          "citations": 14,
+          "arxiv": "https://arxiv.org/abs/2211.13789"
+        },
+        {
+          "id": "2110.01883",
+          "title": "Employing Deep Learning for Detection of Gravitational Waves from Compact Binary Coalescences",
+          "year": 2021,
+          "authors": [
+            "Chetan Verma",
+            "Amit Reza",
+            "Dilip Krishnaswamy",
+            "Sarah Caudill"
+          ],
+          "citations": 10,
+          "arxiv": "https://arxiv.org/abs/2110.01883"
+        },
+        {
+          "id": "2101.05685",
+          "title": "Deep Learning Model on Gravitational Waveforms in Merging and Ringdown Phases of Binary Black Hole Coalescences",
+          "year": 2021,
+          "authors": [
+            "Joongoo Lee",
+            "Sang Hoon Oh",
+            "Kyungmin Kim",
+            "Gihyuk Cho"
+          ],
+          "citations": 21,
+          "arxiv": "https://arxiv.org/abs/2101.05685"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 0.622,
+          "detail": "\"black\" used in 12 recent vs 4 earlier papers of this node"
+        }
+      ]
+    },
+    {
+      "nodeId": "n002",
+      "name": "神经后验估计",
+      "parent": "Gravitational-wave denoising (sample)",
+      "size": 14,
+      "growth": 0.286,
+      "citationMedian": 26.5,
+      "internalCitationsMean": 3.29,
+      "keywords": [
+        "posterior",
+        "bayesian",
+        "distribution",
+        "inference",
+        "sampling",
+        "virgo",
+        "model"
+      ],
+      "risingTerms": [],
+      "representatives": [
+        {
+          "id": "2106.12594",
+          "title": "Real-time gravitational-wave science with neural posterior estimation",
+          "year": 2021,
+          "authors": [
+            "Maximilian Dax",
+            "Stephen R. Green",
+            "Jonathan Gair",
+            "Jakob H. Macke"
+          ],
+          "citations": 387,
+          "arxiv": "https://arxiv.org/abs/2106.12594"
+        },
+        {
+          "id": "2008.03312",
+          "title": "Complete parameter inference for GW150914 using deep learning",
+          "year": 2020,
+          "authors": [
+            "Stephen R. Green",
+            "Jonathan Gair"
+          ],
+          "citations": 133,
+          "arxiv": "https://arxiv.org/abs/2008.03312"
+        },
+        {
+          "id": "2210.05686",
+          "title": "Neural Importance Sampling for Rapid and Reliable Gravitational-Wave Inference",
+          "year": 2022,
+          "authors": [
+            "Maximilian Dax",
+            "Stephen R. Green",
+            "Jonathan Gair",
+            "Michael Pürrer"
+          ],
+          "citations": 180,
+          "arxiv": "https://arxiv.org/abs/2210.05686"
+        }
+      ],
+      "signals": []
+    },
+    {
+      "nodeId": "n003",
+      "name": "量子压缩与噪声抑制",
+      "parent": "Gravitational-wave denoising (sample)",
+      "size": 13,
+      "growth": -0.077,
+      "citationMedian": 32,
+      "internalCitationsMean": 1,
+      "keywords": [
+        "reduction",
+        "squeezed",
+        "squeezing",
+        "noise",
+        "technique",
+        "quantum",
+        "broadband"
+      ],
+      "risingTerms": [
+        "signal",
+        "binary",
+        "event",
+        "gaussian",
+        "glitch",
+        "data"
+      ],
+      "representatives": [
+        {
+          "id": "2003.10672",
+          "title": "Frequency-Dependent Squeezed Vacuum Source for Broadband Quantum Noise Reduction in Advanced Gravitational-Wave Detectors",
+          "year": 2020,
+          "authors": [
+            "Yuhang Zhao",
+            "Naoki Aritomi",
+            "Eleonora Capocasa",
+            "Matteo Leonardi"
+          ],
+          "citations": 102,
+          "arxiv": "https://arxiv.org/abs/2003.10672"
+        },
+        {
+          "id": "2005.10292",
+          "title": "First demonstration of 6 dB quantum noise reduction in a kilometer scale gravitational wave observatory",
+          "year": 2020,
+          "authors": [
+            "James Lough",
+            "Emil Schreiber",
+            "Fabio Bergamin",
+            "Hartmut Grote"
+          ],
+          "citations": 116,
+          "arxiv": "https://arxiv.org/abs/2005.10292"
+        },
+        {
+          "id": "2004.00210",
+          "title": "Estimation of losses in a 300 m filter cavity and quantum noise reduction in the KAGRA gravitational-wave detector",
+          "year": 2020,
+          "authors": [
+            "Eleonora Capocasa",
+            "Matteo Barsuglia",
+            "Jérôme Degallaix",
+            "Laurent Pinard"
+          ],
+          "citations": 37,
+          "arxiv": "https://arxiv.org/abs/2004.00210"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 0.55,
+          "detail": "\"signal\" used in 6 recent vs 1 earlier papers of this node"
+        }
+      ]
+    },
+    {
+      "nodeId": "n004",
+      "name": "多信使定位与预警",
+      "parent": "Gravitational-wave denoising (sample)",
+      "size": 12,
+      "growth": -0.125,
+      "citationMedian": 33,
+      "internalCitationsMean": 2.08,
+      "keywords": [
+        "electromagnetic",
+        "neutron",
+        "star",
+        "messenger",
+        "observation",
+        "sky",
+        "merger"
+      ],
+      "risingTerms": [
+        "source",
+        "observation",
+        "latency",
+        "coalescence",
+        "electromagnetic",
+        "rapid"
+      ],
+      "representatives": [
+        {
+          "id": "2207.14522",
+          "title": "Rapid localization of gravitational wave sources from compact binary coalescences using deep learning",
+          "year": 2022,
+          "authors": [
+            "Chayan Chatterjee",
+            "Manoj Kovalam",
+            "Linqing Wen",
+            "Damon Beveridge"
+          ],
+          "citations": 36,
+          "arxiv": "https://arxiv.org/abs/2207.14522"
+        },
+        {
+          "id": "2301.03558",
+          "title": "Pre-merger sky localization of gravitational waves from binary neutron star mergers using deep learning",
+          "year": 2022,
+          "authors": [
+            "Chayan Chatterjee",
+            "Linqing Wen"
+          ],
+          "citations": 26,
+          "arxiv": "https://arxiv.org/abs/2301.03558"
+        },
+        {
+          "id": "2012.03963",
+          "title": "Deep Learning with Quantized Neural Networks for Gravitational Wave Forecasting of Eccentric Compact Binary Coalescence",
+          "year": 2020,
+          "authors": [
+            "Wei Wei",
+            "E. A. Huerta",
+            "Mengshen Yun",
+            "Nicholas Loutrel"
+          ],
+          "citations": 29,
+          "arxiv": "https://arxiv.org/abs/2012.03963"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "rising",
+          "score": 0.714,
+          "detail": "\"source\" used in 5 recent vs 0 earlier papers of this node"
+        }
+      ]
+    }
+  ]
+}

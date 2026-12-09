@@ -160,14 +160,22 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .check-label { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: 15px 0; font-size: 12px; }
 .check-label input { accent-color: var(--accent); }
+.build-options { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 4px; }
+.build-options .check-label { margin: 11px 0; }
+.build-hint { color: var(--faint); font-size: 10.5px; line-height: 1.5; margin: -6px 0 4px; }
 .build-status { border: 1px solid var(--line); background: var(--panel-soft); border-radius: 10px; padding: 13px 14px; margin-top: 17px; }
 .build-status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .build-stage { color: var(--accent); font-weight: 680; }
 .build-elapsed { color: var(--faint); font: 11px var(--mono); }
+.build-progress { height: 5px; border-radius: 999px; overflow: hidden; background: var(--line); margin-top: 11px; }
+#build-progress-bar { height: 100%; width: 0; background: var(--accent); transition: width .45s ease; }
 .build-detail { color: var(--muted); margin-top: 7px; line-height: 1.5; }
 .build-error { color: var(--warn); margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .build-status[data-state="done"] .build-stage { color: var(--good); }
+.build-status[data-state="done"] #build-progress-bar { background: var(--good); }
 .build-status[data-state="error"] .build-stage { color: var(--warn); }
+.build-status[data-state="error"] #build-progress-bar,
+.build-status[data-state="cancelled"] #build-progress-bar { background: var(--warn); }
 .build-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
 .build-actions .load-button { margin-left: auto; }
 .build-note { color: var(--faint); font-size: 10px; flex: 1; }

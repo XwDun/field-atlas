@@ -211,6 +211,27 @@ export function readDirections(db) {
     }
     return out;
 }
+/** Remove analysis rows that were explicitly cleared by the caller. */
+export function deleteDirections(db, nodeIds) {
+    if (nodeIds.length === 0)
+        return 0;
+    const stmt = db.prepare('DELETE FROM directions WHERE node_id = ?');
+    let removed = 0;
+    db.exec('BEGIN');
+    try {
+        for (const nodeId of nodeIds) {
+            const before = db.prepare('SELECT count(*) c FROM directions WHERE node_id = ?').get(nodeId);
+            stmt.run(nodeId);
+            removed += before.c;
+        }
+        db.exec('COMMIT');
+    }
+    catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+    }
+    return removed;
+}
 function parseJson(text, fallback) {
     if (text === null)
         return fallback;

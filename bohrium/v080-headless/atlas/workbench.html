@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Field Atlas · 交互式领域工作台</title>
+<style>:root {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --panel-soft: #f8fafc;
+  --ink: #172033;
+  --muted: #667085;
+  --faint: #98a2b3;
+  --line: #e4e9f0;
+  --accent: #3157d5;
+  --accent-soft: #edf2ff;
+  --accent-ink: #2748b8;
+  --good: #138a64;
+  --warn: #b25c09;
+  --shadow: 0 8px 30px rgba(25, 38, 70, .08);
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #11151d;
+    --panel: #181e28;
+    --panel-soft: #1d2430;
+    --ink: #e7ecf4;
+    --muted: #a4afbf;
+    --faint: #748094;
+    --line: #2b3443;
+    --accent: #8ba7ff;
+    --accent-soft: #253454;
+    --accent-ink: #b7c9ff;
+    --good: #58caa4;
+    --warn: #e7ad65;
+    --shadow: 0 8px 30px rgba(0, 0, 0, .25);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font-size: 13px; }
+button, input, textarea { font: inherit; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.boot { padding: 40px; color: var(--muted); }
+.workbench { height: 100vh; display: grid; grid-template-rows: 64px minmax(0, 1fr); }
+.topbar { display: flex; align-items: center; gap: 18px; padding: 0 22px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 225px; }
+.brand-mark { width: 31px; height: 31px; border-radius: 9px; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 750; font-size: 15px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.brand-title { font-weight: 680; font-size: 15px; letter-spacing: .01em; }
+.brand-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.corpus-title { min-width: 0; flex: 1; }
+.corpus-title strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.corpus-title span { display: block; color: var(--muted); margin-top: 3px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-stats { display: flex; gap: 7px; flex-shrink: 0; }
+.stat-chip { background: var(--panel-soft); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--muted); white-space: nowrap; }
+.stat-chip b { color: var(--ink); font-family: var(--mono); margin-right: 4px; }
+.layout { min-height: 0; display: grid; grid-template-columns: 248px minmax(320px, 1fr) 350px; }
+.sidebar, .inspector { min-height: 0; background: var(--panel); display: flex; flex-direction: column; }
+.sidebar { border-right: 1px solid var(--line); }
+.inspector { border-left: 1px solid var(--line); }
+.pane-head { padding: 17px 16px 12px; flex-shrink: 0; }
+.eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: var(--faint); font-weight: 700; }
+.pane-title { font-size: 14px; font-weight: 650; margin-top: 5px; }
+.search-wrap { position: relative; margin-top: 12px; }
+.search-wrap:before { content: "⌕"; position: absolute; left: 10px; top: 6px; color: var(--faint); font-size: 18px; }
+.search { width: 100%; border: 1px solid var(--line); background: var(--panel-soft); color: var(--ink); border-radius: 8px; padding: 8px 10px 8px 30px; }
+.search::placeholder { color: var(--faint); }
+.direction-list { overflow: auto; padding: 0 9px 16px; min-height: 0; }
+.direction-group { color: var(--faint); font-size: 10px; padding: 13px 8px 5px; text-transform: uppercase; letter-spacing: .06em; }
+.direction-item { width: 100%; border: 0; background: transparent; text-align: left; border-radius: 8px; padding: 9px 9px; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; margin: 2px 0; }
+.direction-item:hover { background: var(--panel-soft); }
+.direction-item.active { background: var(--accent-soft); color: var(--accent-ink); }
+.direction-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.direction-count { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+.direction-keywords { grid-column: 1 / -1; color: var(--faint); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.direction-item.active .direction-count, .direction-item.active .direction-keywords { color: var(--accent-ink); opacity: .8; }
+.canvas-pane { min-width: 0; min-height: 0; display: grid; grid-template-rows: 48px minmax(0, 1fr) 30px; position: relative; }
+.canvas-toolbar { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.toolbar-label { color: var(--muted); margin-right: auto; padding-left: 3px; }
+.tool-btn { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; min-width: 30px; height: 30px; padding: 0 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.tool-btn:hover { background: var(--panel-soft); border-color: var(--faint); }
+.tool-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.tool-sep { height: 19px; width: 1px; background: var(--line); margin: 0 3px; }
+.tree-viewport { min-height: 0; min-width: 0; position: relative; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(var(--line) .7px, transparent .7px); background-size: 18px 18px; }
+.tree-svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; touch-action: none; }
+.tree-svg.panning { cursor: grabbing; }
+.tree-edge { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.tree-edge.active { stroke: var(--accent); stroke-width: 2; opacity: .8; }
+.tree-node { cursor: pointer; }
+.node-card { fill: var(--panel); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 3px rgba(28, 39, 63, .06)); }
+.tree-node:hover .node-card { stroke: var(--accent); }
+.tree-node.selected .node-card { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 4px 8px rgba(49,87,213,.16)); }
+.node-band { fill: var(--node-color, var(--accent)); }
+.node-title { fill: var(--ink); font-size: 12px; font-weight: 620; pointer-events: none; }
+.node-meta { fill: var(--muted); font-size: 10px; font-family: var(--mono); pointer-events: none; }
+.node-id { fill: var(--faint); font-size: 9px; font-family: var(--mono); pointer-events: none; }
+.node-toggle { fill: var(--panel-soft); stroke: var(--line); }
+.node-toggle-text { fill: var(--muted); font: 12px var(--mono); pointer-events: none; }
+.canvas-status { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 10px; }
+.canvas-status span:last-child { margin-left: auto; font-family: var(--mono); }
+.inspector-head { padding: 19px 18px 13px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.inspector-id { font-family: var(--mono); color: var(--accent); font-size: 11px; }
+.inspector-title { font-size: 17px; line-height: 1.4; font-weight: 680; margin: 6px 0 8px; }
+.metric-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.metric { padding: 4px 7px; border-radius: 5px; background: var(--panel-soft); border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.metric b { color: var(--ink); font-family: var(--mono); }
+.metric.up b { color: var(--good); }
+.metric.down b { color: var(--warn); }
+.tabs { display: flex; padding: 10px 13px 0; gap: 3px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.tab { border: 0; background: none; color: var(--muted); padding: 8px 8px 10px; cursor: pointer; border-bottom: 2px solid transparent; font-size: 12px; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 620; }
+.inspector-body { overflow: auto; padding: 16px 18px 28px; line-height: 1.65; min-height: 0; }
+.section { margin-bottom: 21px; }
+.section-title { font-size: 11px; color: var(--faint); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 8px; }
+.summary { margin: 0; color: var(--ink); }
+.keyword-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.keyword { border-radius: 5px; padding: 3px 7px; background: var(--accent-soft); color: var(--accent-ink); font: 10px var(--mono); }
+.signal { padding: 9px 10px; background: var(--panel-soft); border-left: 3px solid var(--warn); border-radius: 4px; color: var(--muted); font-size: 11px; margin: 6px 0; }
+.problem { display: grid; grid-template-columns: 22px 1fr; gap: 7px; margin: 0 0 13px; }
+.problem-no { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font: 10px var(--mono); margin-top: 2px; }
+.problem p { margin: 0; }
+.cross-card { border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; margin-bottom: 9px; background: var(--panel-soft); }
+.cross-domain { color: var(--accent); font-weight: 650; margin-bottom: 4px; }
+.cross-card p { margin: 0; color: var(--muted); }
+.evidence { margin-top: 7px; font: 10px var(--mono); color: var(--faint); overflow-wrap: anywhere; }
+.confidence { display: inline-block; font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 20px; padding: 3px 8px; }
+.paper-card { display: block; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); padding: 11px 0; }
+.paper-card:hover .paper-title { color: var(--accent); }
+.paper-title { font-weight: 590; line-height: 1.45; }
+.paper-meta { margin-top: 5px; color: var(--faint); font: 10px var(--mono); }
+.empty { color: var(--muted); padding: 20px 4px; line-height: 1.7; }
+.path-line { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.load-screen { height: 100vh; display: grid; place-items: center; padding: 24px; }
+.load-card { width: min(680px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 30px; }
+.load-card h1 { margin: 10px 0 8px; font-size: 23px; }
+.load-card p { color: var(--muted); line-height: 1.65; }
+.load-row { display: flex; gap: 8px; margin-top: 18px; }
+.load-input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--panel-soft); color: var(--ink); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11px; }
+.load-button { border: 0; background: var(--accent); color: white; border-radius: 8px; padding: 10px 17px; cursor: pointer; }
+.load-error { color: var(--warn); margin-top: 12px; white-space: pre-wrap; }
+.load-note { font-size: 11px; color: var(--faint); margin-top: 17px; }
+.load-actions { display: flex; margin-top: 20px; }
+.load-actions .load-button { width: 100%; }
+.load-button.secondary { background: var(--panel-soft); color: var(--ink); border: 1px solid var(--line); }
+.load-divider { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 11px; margin: 22px 0 0; }
+.load-divider:before, .load-divider:after { content: ""; height: 1px; background: var(--line); flex: 1; }
+.build-dialog { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); width: min(720px, calc(100vw - 42px)); max-height: calc(100vh - 44px); box-shadow: 0 24px 90px rgba(18, 30, 58, .25); overflow: auto; }
+.build-dialog::backdrop { background: rgba(15, 23, 42, .46); backdrop-filter: blur(2px); }
+.build-card { padding: 25px 28px; }
+.build-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.build-head h2 { margin: 5px 0 0; font-size: 22px; }
+.dialog-close { width: 30px; height: 30px; border: 0; background: transparent; color: var(--muted); border-radius: 7px; font-size: 24px; line-height: 1; cursor: pointer; }
+.dialog-close:hover { background: var(--panel-soft); }
+.build-intro { color: var(--muted); line-height: 1.6; margin: 10px 0 20px; }
+.field-label { display: grid; gap: 7px; color: var(--ink); font-weight: 600; font-size: 12px; margin: 13px 0; }
+.field-label > span { color: var(--faint); font-weight: 400; font-size: 11px; margin-left: 5px; }
+.field-input, .field-textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: var(--ink); padding: 9px 11px; font-weight: 400; }
+.field-textarea { min-height: 82px; resize: vertical; line-height: 1.6; font-family: var(--mono); font-size: 11px; }
+.mono { font-family: var(--mono); font-size: 11px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.check-label { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: 15px 0; font-size: 12px; }
+.check-label input { accent-color: var(--accent); }
+.build-options { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 4px; }
+.build-options .check-label { margin: 11px 0; }
+.build-hint { color: var(--faint); font-size: 10.5px; line-height: 1.5; margin: -6px 0 4px; }
+.build-status { border: 1px solid var(--line); background: var(--panel-soft); border-radius: 10px; padding: 13px 14px; margin-top: 17px; }
+.build-status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.build-stage { color: var(--accent); font-weight: 680; }
+.build-elapsed { color: var(--faint); font: 11px var(--mono); }
+.build-progress { height: 5px; border-radius: 999px; overflow: hidden; background: var(--line); margin-top: 11px; }
+#build-progress-bar { height: 100%; width: 0; background: var(--accent); transition: width .45s ease; }
+.build-detail { color: var(--muted); margin-top: 7px; line-height: 1.5; }
+.build-error { color: var(--warn); margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.build-status[data-state="done"] .build-stage { color: var(--good); }
+.build-status[data-state="done"] #build-progress-bar { background: var(--good); }
+.build-status[data-state="error"] .build-stage { color: var(--warn); }
+.build-status[data-state="error"] #build-progress-bar,
+.build-status[data-state="cancelled"] #build-progress-bar { background: var(--warn); }
+.build-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.build-actions .load-button { margin-left: auto; }
+.build-note { color: var(--faint); font-size: 10px; flex: 1; }
+@media (max-width: 620px) { .field-grid { grid-template-columns: 1fr; } .build-card { padding: 20px; } .build-note { display: none; } }
+.toast { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: var(--ink); color: var(--panel); padding: 8px 13px; border-radius: 8px; box-shadow: var(--shadow); z-index: 10; font-size: 12px; }
+@media (max-width: 1120px) {
+  .layout { grid-template-columns: 210px minmax(280px, 1fr) 300px; }
+  .top-stats .stat-chip:nth-child(3) { display: none; }
+  .brand { min-width: 190px; }
+}
+@media (max-width: 850px) {
+  .layout { grid-template-columns: minmax(260px, 1fr) 285px; }
+  .sidebar { display: none; }
+  .brand-sub, .corpus-title span, .top-stats { display: none; }
+  .brand { min-width: auto; }
+  .canvas-toolbar .toolbar-label { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot">正在装载 Field Atlas…</div></div>
+<script>window.__FIELD_ATLAS_DATA__={"schema":"field-atlas/workbench/1","root":"C:\\Users\\phrixa\\Desktop\\第四期\\科研-2\\bohrium\\v080-headless\\atlas","manifest":{"schema":"field-atlas/1","field":"Gravitational-wave denoising (sample)","slug":"gravitational-wave-denoising-sample","root":"samples\\gravitational-wave-denoising-sample","createdAt":"2026-12-03","corpus":{"field":"Gravitational-wave denoising (sample)","query":"((abs:\"gravitational wave\" OR ti:\"gravitational wave\")) AND ((abs:\"deep learning\" OR ti:\"deep learning\") OR (abs:\"denoising\" OR ti:\"denoising\") OR (abs:\"noise reduction\" OR ti:\"noise reduction\")) AND submittedDate:[202001010000 TO 202212312359]","concepts":["gravitational wave","deep learning|denoising|noise reduction"],"categories":[],"from":"2020-01-01","to":"2022-12-31","requestedMax":70,"retrieved":70,"arxivTotal":106,"inspireMatched":70,"citationEdges":130,"fetchedAt":"2026-12-03T17:20:12.668Z","offline":true,"requests":{"arxiv":1,"inspire":5}},"tree":{"rootId":"n000","nodes":5,"leaves":4,"maxDepth":1,"topK":4,"seed":20261203},"analysis":{"citationEdges":130,"crossClusterEdges":76,"citationCoverage":1,"citationLayer":"inspire","gaps":[{"kind":"rising","a":"n004","score":0.714,"detail":"\"source\" used in 5 recent vs 0 earlier papers of this node"},{"kind":"rising","a":"n001","score":0.622,"detail":"\"black\" used in 12 recent vs 4 earlier papers of this node"},{"kind":"rising","a":"n003","score":0.55,"detail":"\"signal\" used in 6 recent vs 1 earlier papers of this node"}]},"labels":{"applied":4,"total":4,"updatedAt":"2026-12-03T17:20:12.996Z"},"files":{"corpus":"corpus.jsonl","tree":"tree.json","wiki":"wiki/index.md","figures":"wiki/figures/tree.svg","log":"run.log","review":"review.md","db":"atlas.db","directions":"directions.json","workbench":"workbench.html"},"timings":{"crawlMs":7,"enrichMs":21,"vectorizeMs":18,"clusterMs":23,"analyzeMs":12,"renderMs":53,"totalMs":134,"httpRequests":0,"httpCached":6,"peakInFlight":0}},"tree":[{"id":"n000","parent":null,"depth":0,"name":"Gravitational-wave denoising (sample)","keywords":["gravitational","wave","learning","deep","binary","network","noise"],"keywordScores":[0.6931,0.6931,0.6487,0.6451,0.6124,0.5935,0.5935],"summary":"","papers":["2001.00279","2001.03116","2002.07656","2002.12095","2003.10672","2004.00210","2004.01050","2004.01400","2005.04140","2005.06534","2005.10292","2007.05889","2008.03312","2008.06550","2009.04088","2009.07367","2009.12168","2010.04338","2010.09751","2010.11949","2010.12093","2010.15845","2011.04418","2011.10425","2012.02146","2012.03608","2012.03963","2012.04381","2012.13101","2101.00195","2101.04712","2101.05685","2101.07817","2105.03073","2105.09933","2105.10522","2106.03741","2106.12594","2107.03607","2107.10730","2108.10715","2108.12430","2110.01883","2111.00833","2111.14546","2112.03792","2201.11126","2202.10465","2203.01267","2203.03651","2203.08434","2204.12058","2205.13513","2206.04905","2206.08234","2207.04749","2207.14522","2208.13156","2210.01718","2210.05686","2210.07299","2210.15888","2210.16317","2211.01520","2211.02655","2211.08801","2211.13789","2211.14460","2212.14283","2301.03558"],"children":["n001","n002","n003","n004"],"representatives":[],"risingTerms":[],"stats":{"size":70,"share":1,"years":[{"year":2020,"count":29},{"year":2021,"count":17},{"year":2022,"count":24}],"growth":-0.121,"meanAge":1.57,"meanCitations":40.9,"citationMedian":25,"meanInternalCitations":1.86,"silhouette":0.0265,"cohesion":0.281}},{"id":"n001","parent":"n000","depth":1,"name":"deep · learning · waveform","keywords":["deep","learning","waveform","network","template","detection","gravitational"],"keywordScores":[0.7415,0.7325,0.7278,0.7168,0.7085,0.7076,0.6931],"summary":"","papers":["2001.00279","2001.03116","2002.12095","2004.01050","2007.05889","2008.06550","2009.04088","2009.07367","2009.12168","2010.04338","2010.11949","2010.12093","2010.15845","2011.04418","2011.10425","2012.02146","2012.04381","2101.00195","2101.05685","2105.03073","2106.03741","2107.03607","2108.10715","2110.01883","2203.01267","2206.04905","2208.13156","2210.01718","2210.07299","2211.01520","2211.13789"],"children":[],"representatives":["2211.13789","2110.01883","2101.05685"],"risingTerms":[{"term":"black","score":0.622,"recent":12,"earlier":4},{"term":"hole","score":0.622,"recent":12,"earlier":4},{"term":"binary","score":0.458,"recent":13,"earlier":8},{"term":"matched","score":0.395,"recent":8,"earlier":3},{"term":"coalescence","score":0.382,"recent":7,"earlier":2},{"term":"computational","score":0.37,"recent":6,"earlier":1}],"stats":{"size":31,"share":0.4429,"years":[{"year":2020,"count":17},{"year":2021,"count":7},{"year":2022,"count":7}],"growth":-0.323,"meanAge":1.82,"meanCitations":22.8,"citationMedian":20,"meanInternalCitations":1.48,"silhouette":0.002,"cohesion":0.324},"label":{"name":"深度学习检测与波形建模","summary":"31 篇，用 CNN/残差网络在应变数据中检测双星信号，并讨论波形（含铃宕段）对检测性能的影响。该簇是本样例中最大的一支，关键词 deep、learning、waveform、template 并存。","note":"样例语料只有 70 篇，簇边界比完整语料粗；此处用于演示流程，不作为领域结论。"}},{"id":"n002","parent":"n000","depth":1,"name":"posterior · bayesian · distribution","keywords":["posterior","bayesian","distribution","inference","sampling","virgo","model"],"keywordScores":[1.1883,1.0861,1.0397,0.9912,0.9672,0.9669,0.9417],"summary":"","papers":["2002.07656","2008.03312","2106.12594","2107.10730","2111.00833","2201.11126","2203.03651","2203.08434","2204.12058","2206.08234","2207.04749","2210.05686","2211.02655","2211.08801"],"children":[],"representatives":["2106.12594","2008.03312","2210.05686"],"risingTerms":[],"stats":{"size":14,"share":0.2,"years":[{"year":2020,"count":2},{"year":2021,"count":3},{"year":2022,"count":9}],"growth":0.286,"meanAge":1,"meanCitations":82.1,"citationMedian":26.5,"meanInternalCitations":3.29,"silhouette":0.0423,"cohesion":0.423},"label":{"name":"神经后验估计","summary":"14 篇，用条件密度估计替代 MCMC 给出参数后验，代表工作包括实时神经后验估计与神经重要性采样。","note":"评价重点应看后验校准与覆盖度，而非点估计误差。"}},{"id":"n003","parent":"n000","depth":1,"name":"reduction · squeezed · squeezing","keywords":["reduction","squeezed","squeezing","noise","technique","quantum","broadband"],"keywordScores":[1.2207,1.0416,1.0416,0.9662,0.9256,0.9223,0.8978],"summary":"","papers":["2003.10672","2004.00210","2004.01400","2005.06534","2005.10292","2105.09933","2105.10522","2112.03792","2202.10465","2205.13513","2210.16317","2211.14460","2212.14283"],"children":[],"representatives":["2003.10672","2005.10292","2004.00210"],"risingTerms":[{"term":"signal","score":0.55,"recent":6,"earlier":1},{"term":"binary","score":0.5,"recent":4,"earlier":0},{"term":"event","score":0.5,"recent":4,"earlier":0},{"term":"gaussian","score":0.5,"recent":4,"earlier":0},{"term":"glitch","score":0.5,"recent":4,"earlier":0},{"term":"data","score":0.425,"recent":5,"earlier":1}],"stats":{"size":13,"share":0.1857,"years":[{"year":2020,"count":5},{"year":2021,"count":3},{"year":2022,"count":5}],"growth":-0.077,"meanAge":1.5,"meanCitations":38.5,"citationMedian":32,"meanInternalCitations":1,"silhouette":0.0447,"cohesion":0.409},"label":{"name":"量子压缩与噪声抑制","summary":"13 篇，讨论压缩真空源与滤波腔损耗对量子噪声的抑制。该簇由检索词 noise reduction 带入，属于仪器物理而非机器学习。","note":"这是查询语义的边界效应：同一短语在引力波领域有两种含义（数据去噪 / 量子噪声）。"}},{"id":"n004","parent":"n000","depth":1,"name":"electromagnetic · neutron · star","keywords":["electromagnetic","neutron","star","messenger","observation","sky","merger"],"keywordScores":[1.2695,1.1564,1.1212,1.0861,1.0814,1.0579,1.0232],"summary":"","papers":["2005.04140","2010.09751","2012.03608","2012.03963","2012.13101","2101.04712","2101.07817","2108.12430","2111.14546","2207.14522","2210.15888","2301.03558"],"children":[],"representatives":["2207.14522","2301.03558","2012.03963"],"risingTerms":[{"term":"source","score":0.714,"recent":5,"earlier":0},{"term":"observation","score":0.657,"recent":6,"earlier":1},{"term":"latency","score":0.571,"recent":4,"earlier":0},{"term":"coalescence","score":0.514,"recent":5,"earlier":1},{"term":"electromagnetic","score":0.514,"recent":5,"earlier":1},{"term":"rapid","score":0.514,"recent":5,"earlier":1}],"stats":{"size":12,"share":0.1714,"years":[{"year":2020,"count":5},{"year":2021,"count":4},{"year":2022,"count":3}],"growth":-0.125,"meanAge":1.67,"meanCitations":42.4,"citationMedian":33,"meanInternalCitations":2.08,"silhouette":0.0517,"cohesion":0.449},"label":{"name":"多信使定位与预警","summary":"12 篇，围绕并合前预警、天区定位与电磁对应体观测窗口，部分工作用深度学习加速定位。","note":"该簇与 n001 的检测方法共享网络结构，但优化目标是延迟与定位误差。"}}],"papers":[{"id":"2001.00279","title":"Core-Collapse Supernova Gravitational-Wave Search and Deep Learning Classification","published":"2020-01-01T23:32:55Z","primaryCategory":"gr-qc","citationCount":22,"leafId":"n001"},{"id":"2001.03116","title":"Deep learning for clustering of continuous gravitational wave candidates","published":"2020-01-09T17:25:44Z","primaryCategory":"gr-qc","citationCount":50,"leafId":"n001"},{"id":"2002.07656","title":"Gravitational-wave parameter estimation with autoregressive neural network flows","published":"2020-02-18T15:44:04Z","primaryCategory":"astro-ph.IM","citationCount":215,"leafId":"n002"},{"id":"2002.12095","title":"Use of conditional variational auto encoder to analyze ringdown gravitational waves","published":"2020-02-27T13:59:55Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n001"},{"id":"2003.10672","title":"Frequency-Dependent Squeezed Vacuum Source for Broadband Quantum Noise Reduction in Advanced Gravitational-Wave Detectors","published":"2020-03-24T05:45:03Z","primaryCategory":"astro-ph.IM","citationCount":102,"leafId":"n003"},{"id":"2004.00210","title":"Estimation of losses in a 300 m filter cavity and quantum noise reduction in the KAGRA gravitational-wave detector","published":"2020-04-01T03:13:21Z","primaryCategory":"astro-ph.IM","citationCount":37,"leafId":"n003"},{"id":"2004.01050","title":"Deep learning merger masses estimation from gravitational waves signals in the frequency domain","published":"2020-04-02T14:47:37Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n001"},{"id":"2004.01400","title":"Control of a filter cavity with coherent control sidebands","published":"2020-04-03T06:59:36Z","primaryCategory":"physics.ins-det","citationCount":7,"leafId":"n003"},{"id":"2005.04140","title":"Deep-Learning Continuous Gravitational Waves: Multiple detectors and realistic noise","published":"2020-05-08T16:37:01Z","primaryCategory":"gr-qc","citationCount":50,"leafId":"n004"},{"id":"2005.06534","title":"Noise Reduction in Gravitational-wave Data via Deep Learning","published":"2020-05-13T19:05:19Z","primaryCategory":"astro-ph.IM","citationCount":95,"leafId":"n003"},{"id":"2005.10292","title":"First demonstration of 6 dB quantum noise reduction in a kilometer scale gravitational wave observatory","published":"2020-05-20T18:12:51Z","primaryCategory":"physics.ins-det","citationCount":116,"leafId":"n003"},{"id":"2007.05889","title":"Deep Learning Techniques to make Gravitational Wave Detections from Weak Time-Series Data","published":"2020-07-12T02:21:19Z","primaryCategory":"astro-ph.IM","citationCount":0,"leafId":"n001"},{"id":"2008.03312","title":"Complete parameter inference for GW150914 using deep learning","published":"2020-08-07T18:00:02Z","primaryCategory":"astro-ph.IM","citationCount":133,"leafId":"n002"},{"id":"2008.06550","title":"Deep Learning for estimating parameters of Gravitational Waves","published":"2020-08-14T19:21:26Z","primaryCategory":"astro-ph.HE","citationCount":6,"leafId":"n001"},{"id":"2009.04088","title":"Deep learning for gravitational-wave data analysis: A resampling white-box approach","published":"2020-09-09T03:28:57Z","primaryCategory":"astro-ph.IM","citationCount":13,"leafId":"n001"},{"id":"2009.07367","title":"Classifying the Equation of State from Rotating Core Collapse Gravitational Waves with Deep Learning","published":"2020-09-15T22:04:59Z","primaryCategory":"astro-ph.IM","citationCount":39,"leafId":"n001"},{"id":"2009.12168","title":"Transient Classification in low SNR Gravitational Wave data using Deep Learning","published":"2020-09-20T16:15:39Z","primaryCategory":"eess.SP","citationCount":1,"leafId":"n001"},{"id":"2010.04338","title":"Higher-order Hermite-Gauss modes as a robust flat beam in interferometric gravitational wave detectors","published":"2020-10-09T03:08:56Z","primaryCategory":"astro-ph.IM","citationCount":14,"leafId":"n001"},{"id":"2010.09751","title":"Deep learning for gravitational wave forecasting of neutron star mergers","published":"2020-10-19T18:00:39Z","primaryCategory":"gr-qc","citationCount":47,"leafId":"n004"},{"id":"2010.11949","title":"A semi-supervised Machine Learning search for never-seen Gravitational-Wave sources","published":"2020-10-22T18:00:00Z","primaryCategory":"astro-ph.IM","citationCount":20,"leafId":"n001"},{"id":"2010.12093","title":"Identification of Lensed Gravitational Waves with Deep Learning","published":"2020-10-22T22:25:10Z","primaryCategory":"gr-qc","citationCount":36,"leafId":"n001"},{"id":"2010.15845","title":"Deep Learning Ensemble for Real-time Gravitational Wave Detection of Spinning Binary Black Hole Mergers","published":"2020-10-29T18:00:03Z","primaryCategory":"gr-qc","citationCount":51,"leafId":"n001"},{"id":"2011.04418","title":"Improved deep learning techniques in gravitational-wave data analysis","published":"2020-11-09T13:40:00Z","primaryCategory":"astro-ph.HE","citationCount":40,"leafId":"n001"},{"id":"2011.10425","title":"Exploring gravitational-wave detection and parameter inference using Deep Learning methods","published":"2020-11-20T14:42:42Z","primaryCategory":"gr-qc","citationCount":24,"leafId":"n001"},{"id":"2012.02146","title":"Ternary Quarter Wavelength Coatings for Gravitational Wave Detector Mirrors: Design Optimization via Exhaustive Search","published":"2020-12-03T18:25:34Z","primaryCategory":"physics.optics","citationCount":12,"leafId":"n001"},{"id":"2012.03608","title":"Gravitational-wave physics with Cosmic Explorer: limits to low-frequency sensitivity","published":"2020-12-07T11:49:21Z","primaryCategory":"gr-qc","citationCount":114,"leafId":"n004"},{"id":"2012.03963","title":"Deep Learning with Quantized Neural Networks for Gravitational Wave Forecasting of Eccentric Compact Binary Coalescence","published":"2020-12-07T19:00:02Z","primaryCategory":"gr-qc","citationCount":29,"leafId":"n004"},{"id":"2012.04381","title":"Deep learning for clustering of continuous gravitational wave candidates II: identification of low-SNR candidates","published":"2020-12-08T11:54:08Z","primaryCategory":"gr-qc","citationCount":28,"leafId":"n001"},{"id":"2012.13101","title":"Detection and Parameter Estimation of Gravitational Waves from Binary Neutron-Star Mergers in Real LIGO Data using Deep Learning","published":"2020-12-24T04:55:17Z","primaryCategory":"astro-ph.IM","citationCount":66,"leafId":"n004"},{"id":"2101.00195","title":"Detecting residues of cosmic events using residual neural network","published":"2021-01-01T08:44:58Z","primaryCategory":"astro-ph.IM","citationCount":0,"leafId":"n001"},{"id":"2101.04712","title":"NNETFIX: An artificial neural network-based denoising engine for gravitational-wave signals","published":"2021-01-12T19:30:39Z","primaryCategory":"gr-qc","citationCount":16,"leafId":"n004"},{"id":"2101.05685","title":"Deep Learning Model on Gravitational Waveforms in Merging and Ringdown Phases of Binary Black Hole Coalescences","published":"2021-01-14T16:04:34Z","primaryCategory":"astro-ph.IM","citationCount":21,"leafId":"n001"},{"id":"2101.07817","title":"Merger-Ringdown Consistency: A New Test of Strong Gravity using Deep Learning","published":"2021-01-19T19:02:06Z","primaryCategory":"gr-qc","citationCount":28,"leafId":"n004"},{"id":"2105.03073","title":"Extraction of Binary Black Hole Gravitational Wave Signals from Detector Data Using Deep Learning","published":"2021-05-07T05:50:38Z","primaryCategory":"gr-qc","citationCount":55,"leafId":"n001"},{"id":"2105.09933","title":"Identification and removal of non-Gaussian noise transients for gravitational wave searches","published":"2021-05-20T17:54:38Z","primaryCategory":"gr-qc","citationCount":41,"leafId":"n003"},{"id":"2105.10522","title":"Reduction of transient noise artifacts in gravitational-wave data using deep learning","published":"2021-05-21T18:13:46Z","primaryCategory":"gr-qc","citationCount":12,"leafId":"n003"},{"id":"2106.03741","title":"Training Strategies for Deep Learning Gravitational-Wave Searches","published":"2021-06-07T16:04:29Z","primaryCategory":"astro-ph.IM","citationCount":54,"leafId":"n001"},{"id":"2106.12594","title":"Real-time gravitational-wave science with neural posterior estimation","published":"2021-06-23T18:00:05Z","primaryCategory":"gr-qc","citationCount":387,"leafId":"n002"},{"id":"2107.03607","title":"SpecGrav -- Detection of Gravitational Waves using Deep Learning","published":"2021-07-08T05:06:34Z","primaryCategory":"astro-ph.IM","citationCount":0,"leafId":"n001"},{"id":"2107.10730","title":"Conditional Noise Deep Learning for Parameter Estimation of Gravitational Wave Events","published":"2021-07-22T15:10:42Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n002"},{"id":"2108.10715","title":"From One to Many: A Deep Learning Coincident Gravitational-Wave Search","published":"2021-08-24T13:25:02Z","primaryCategory":"astro-ph.IM","citationCount":41,"leafId":"n001"},{"id":"2108.12430","title":"Hardware-accelerated Inference for Real-Time Gravitational-Wave Astronomy","published":"2021-08-27T18:00:00Z","primaryCategory":"gr-qc","citationCount":30,"leafId":"n004"},{"id":"2110.01883","title":"Employing Deep Learning for Detection of Gravitational Waves from Compact Binary Coalescences","published":"2021-10-05T09:05:21Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n001"},{"id":"2111.00833","title":"Swift sky localization of gravitational waves using deep learning seeded importance sampling","published":"2021-11-01T11:05:08Z","primaryCategory":"gr-qc","citationCount":23,"leafId":"n002"},{"id":"2111.14546","title":"Rapid search for massive black hole binary coalescences using deep learning","published":"2021-11-29T14:18:17Z","primaryCategory":"astro-ph.IM","citationCount":24,"leafId":"n004"},{"id":"2112.03792","title":"Characterization of Laser Systems at 1550 nm Wavelength for Future Gravitational Wave Detectors","published":"2021-12-07T16:07:22Z","primaryCategory":"physics.optics","citationCount":7,"leafId":"n003"},{"id":"2201.11126","title":"Rapid Mass Parameter Estimation of Binary Black Hole Coalescences Using Deep Learning","published":"2022-01-26T05:00:10Z","primaryCategory":"astro-ph.IM","citationCount":14,"leafId":"n002"},{"id":"2202.10465","title":"Implementation of the rROF denoising method in the cWB pipeline for gravitational-wave data analysis","published":"2022-02-21T17:36:08Z","primaryCategory":"astro-ph.IM","citationCount":2,"leafId":"n003"},{"id":"2203.01267","title":"Generating gravitational waveform libraries of exotic compact binaries with deep learning","published":"2022-03-02T17:54:40Z","primaryCategory":"gr-qc","citationCount":6,"leafId":"n001"},{"id":"2203.03651","title":"Deep learning and Bayesian inference of gravitational-wave populations: Hierarchical black-hole mergers","published":"2022-03-07T19:00:03Z","primaryCategory":"astro-ph.HE","citationCount":77,"leafId":"n002"},{"id":"2203.08434","title":"Deep Residual Error and Bag-of-Tricks Learning for Gravitational Wave Surrogate Modeling","published":"2022-03-16T07:12:42Z","primaryCategory":"astro-ph.IM","citationCount":14,"leafId":"n002"},{"id":"2204.12058","title":"Ensemble of Deep Convolutional Neural Networks for real-time gravitational wave signal recognition","published":"2022-04-26T03:33:11Z","primaryCategory":"astro-ph.IM","citationCount":30,"leafId":"n002"},{"id":"2205.13513","title":"Denoising gravitational-wave signals from binary black holes with dilated convolutional autoencoder","published":"2022-05-26T17:32:25Z","primaryCategory":"gr-qc","citationCount":32,"leafId":"n003"},{"id":"2206.04905","title":"ETpathfinder: a cryogenic testbed for interferometric gravitational-wave detectors","published":"2022-06-10T07:02:50Z","primaryCategory":"astro-ph.IM","citationCount":29,"leafId":"n001"},{"id":"2206.08234","title":"Deep Learning-based Search for Microlensing Signature from Binary Black Hole Events in GWTC-1 and -2","published":"2022-06-16T14:59:36Z","primaryCategory":"gr-qc","citationCount":23,"leafId":"n002"},{"id":"2207.04749","title":"DeepSNR: A deep learning foundation for offline gravitational wave detection","published":"2022-07-11T10:18:33Z","primaryCategory":"gr-qc","citationCount":10,"leafId":"n002"},{"id":"2207.14522","title":"Rapid localization of gravitational wave sources from compact binary coalescences using deep learning","published":"2022-07-29T07:44:53Z","primaryCategory":"gr-qc","citationCount":36,"leafId":"n004"},{"id":"2208.13156","title":"Deep learning for intermittent gravitational wave signals","published":"2022-08-28T07:33:45Z","primaryCategory":"gr-qc","citationCount":17,"leafId":"n001"},{"id":"2210.01718","title":"Detecting and Denoising Gravitational Wave Signals from Binary Black Holes using Deep Learning","published":"2022-10-04T16:18:50Z","primaryCategory":"gr-qc","citationCount":21,"leafId":"n001"},{"id":"2210.05686","title":"Neural Importance Sampling for Rapid and Reliable Gravitational-Wave Inference","published":"2022-10-11T18:00:02Z","primaryCategory":"gr-qc","citationCount":180,"leafId":"n002"},{"id":"2210.07299","title":"Deep learning waveform anomaly detector for numerical relativity catalogs","published":"2022-10-13T18:59:42Z","primaryCategory":"gr-qc","citationCount":5,"leafId":"n001"},{"id":"2210.15888","title":"Deep Learning Detection and Classification of Gravitational Waves from Neutron Star-Black Hole Mergers","published":"2022-10-28T04:34:48Z","primaryCategory":"astro-ph.IM","citationCount":43,"leafId":"n004"},{"id":"2210.16317","title":"The estimation of far-field wavefront error of tilt-to-length distortion coupling in space-based gravitational wave detection","published":"2022-10-28T09:46:55Z","primaryCategory":"astro-ph.IM","citationCount":6,"leafId":"n003"},{"id":"2211.01520","title":"Deep Residual Networks for Gravitational Wave Detection","published":"2022-11-02T23:45:50Z","primaryCategory":"gr-qc","citationCount":57,"leafId":"n001"},{"id":"2211.02655","title":"Search for Microlensing Signature in Gravitational Waves from Binary Black Hole Events","published":"2022-10-31T02:54:31Z","primaryCategory":"astro-ph.IM","citationCount":0,"leafId":"n002"},{"id":"2211.08801","title":"Adapting to noise distribution shifts in flow-based gravitational-wave inference","published":"2022-11-16T09:56:23Z","primaryCategory":"gr-qc","citationCount":33,"leafId":"n002"},{"id":"2211.13789","title":"Detection of Einstein Telescope gravitational wave signals from binary black holes using deep learning","published":"2022-11-24T20:16:43Z","primaryCategory":"astro-ph.IM","citationCount":14,"leafId":"n001"},{"id":"2211.14460","title":"Combining quantum noise reduction resources: a practical approach","published":"2022-11-26T02:39:20Z","primaryCategory":"quant-ph","citationCount":7,"leafId":"n003"},{"id":"2212.14283","title":"WaveFormer: transformer-based denoising method for gravitational-wave data","published":"2022-12-29T12:26:38Z","primaryCategory":"gr-qc","citationCount":37,"leafId":"n003"},{"id":"2301.03558","title":"Pre-merger sky localization of gravitational waves from binary neutron star mergers using deep learning","published":"2022-12-30T07:59:08Z","primaryCategory":"astro-ph.HE","citationCount":26,"leafId":"n004"}],"directions":[{"nodeId":"n001","openProblems":["在 O3/O4 真实噪声上做时移背景估计，计算固定灵敏度下的虚警率（FAR）并与匹配滤波在同一分析片段上逐条对比；只有公开的 FAR 曲线才能判断该检测网络是否达到搜索管线可用标准。","按参数空间分层（偏心、进动、高阶模、长旋进）计算注入-恢复召回率，观察失效究竟发生在哪一个参数切片，从而划出训练分布之外的泛化边界。","用可靠性图与期望校准误差（ECE）检验网络检测分数相对贝叶斯证据比或注入真值的校准；若能给出低信噪比下系统性过度自信的反例，即可说明单一分数不能直接作为下游后验管线的触发条件。"],"angles":"这是样本中体量最大但增长为负（-0.32）的一支，2020-2022 年「CNN 直接吃 strain」的范式已趋饱和，后续工作转向预警、glitch 判别和面向爱因斯坦望远镜的噪声条件。对新手，先读 2101.05685 与 2110.01883 能看清「注入-恢复」评测的标准做法，再判断一篇新论文的指标是否可比。真正稀缺的不是检测网络本身，而是与搜索管线同口径的背景估计与分数校准。","crossDomain":[{"domain":"量子光学与压缩光","bridge":"检测网络的输入噪声假设直接依赖探测器灵敏度曲线，必须与量子噪声抑制的实际配置对齐，否则注入所用功率谱与真实数据不一致。","nodeIds":["n001"],"papers":["2211.13789","2110.01883"]},{"domain":"射电脉冲星计时与射频干扰抑制","bridge":"同样面对非高斯瞬态干扰，其「已知模板减除 + 残差分类」的标注策略可迁移到 glitch 判别。","nodeIds":["n001"],"papers":["2101.05685"]}],"confidence":"grounded"},{"nodeId":"n002","openProblems":["在含偏心与高阶模的 15 维以上参数空间逐事件计算经验覆盖概率（coverage），并与名义可信水平比较；覆盖检验是判断 normalizing flow 近似偏差能否接受的最直接计算。","构造训练分布偏移的注入集（真实 O3 噪声、glitch、波形模型失配），观察神经后验是否给出过窄区间，并用重要性采样权重与有效样本量量化偏差，给出系统误差预算。","对数百事件（含低信噪比子集）批处理做墙钟时间与失败率基准，计算相对传统采样的总算力收益；只有目录级基准才能判断毫秒级单事件推断能否支撑一次观测运行。"],"angles":"这是样本中被引最高的一支（中位 26.5，代表工作 387 次），因为它把参数估计从小时级压到秒级，直接改变了低延迟警报的工作流，增长 +0.29 说明方法仍在扩散。读这一支要区分「更快」与「更准」：多数论文只报加速比，只有少数（如 2210.05686 的重要性采样）正面处理了偏差。真正的下一道门槛不是单事件速度，而是目录级的覆盖检验与系统误差预算。","crossDomain":[{"domain":"统计推断与仿真推断（SBI）","bridge":"normalizing flow 与 sequential training 来自仿真推断社区，可迁移的是覆盖检验与似然比校准这套评估工具。","nodeIds":["n002"],"papers":["2210.05686","2106.12594"]},{"domain":"高能物理的矩阵元推断","bridge":"同样用网络逼近似然，其系统误差清单（训练样本加权、探测器模拟偏差）可以直接借用到神经后验的偏移评估。","nodeIds":["n002"],"papers":["2008.03312"]}],"confidence":"grounded"},{"nodeId":"n003","openProblems":["频率相关压缩的宽带化：300 m 滤波腔的损耗测量（2004.00210）表明低频增益受腔镜吸收与散射限制；在保持 6 dB 压缩的同时把有效带宽推到 30 Hz 以下仍无定论。","压缩光与高功率载光的相互作用：热透镜与参量不稳定性导致的压缩退化缺少定量模型，而这正是下一代探测器设计的关键约束。","背向散射噪声与压缩的耦合：需要在真实干涉仪上直接测量相干真空压缩，才能把噪声预算里的各项分离开，否则改进无法归因。"],"angles":"硬件主导的一支：篇数少但被引中位数最高（32），门槛在装置而非算法。增长 -0.08，「演示 6 dB」这类里程碑接近饱和，接下来是工程化——腔的鲁棒性、与信号回收的兼容、长期运行中的漂移。对做数据分析的人，这一支给出的是灵敏度曲线的可信区间，决定了注入研究该用什么噪声模型。","crossDomain":[{"domain":"连续变量量子信息","bridge":"压缩态的产生、探测与损耗建模直接来自该领域，滤波腔设计可借用其阻抗匹配语言。","papers":["2003.10672","2005.10292"]},{"domain":"精密测量与原子干涉","bridge":"光机械耦合与频率相关压缩的思路可迁移到原子钟与原子干涉仪的量子噪声抑制。"}],"confidence":"grounded"},{"nodeId":"n004","openProblems":["预警时延与虚警的权衡：pre-merger 定位依赖早期旋进段，需要同时报告「提前多少秒」「天区面积」「虚警率」，目前各文口径不一，无法横向比较。","定位精度是否达到贝叶斯下限：ML 定位接近但尚未系统对比 BAYESTAR 一类贝叶斯定位；需要逐事件对比与失败模式分析（强 glitch、单探测器、低信噪比）。","与电磁观测的接口：天区概率图要转成巡天策略（覆盖概率、延迟、望远镜视场），目前缺少端到端的联测评估，定位好坏仍以面积为代理指标。"],"angles":"篇数最少、增长为负（-0.13），却是唯一直接面向观测结果的支线：评价标准应由「望远镜能否抓到对应体」决定，而不是天区面积。样本里 2301.03558 与 2207.14522 代表两条路线——pre-merger 预警与事后快速定位——它们的时延预算差一个量级，选型要看科学目标。","crossDomain":[{"domain":"时域天文学与巡天调度","bridge":"概率图如何排优先级、如何与望远镜排队系统对接，是独立且成熟的问题，可直接借用其调度算法。","papers":["2207.14522"]},{"domain":"伽马射线暴定位","bridge":"多探测器三角测量与快速天区发布流程可迁移到多信使预警链路。"}],"confidence":"grounded"}]};window.__FIELD_ATLAS_ACTION__=null;</script>
+<script>/* Field Atlas workbench. Plain browser JavaScript; no external libraries. */
+(() => {
+  'use strict'
+
+  const $ = (selector) => document.querySelector(selector)
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  const num = (value) => Number(value ?? 0).toLocaleString('zh-CN')
+  const signed = (value) => `${Number(value) >= 0 ? '+' : ''}${Number(value ?? 0).toFixed(2)}`
+  const short = (value, length = 23) => {
+    const text = String(value ?? '')
+    return text.length > length ? `${text.slice(0, length - 1)}…` : text
+  }
+  const palette = ['#3157d5', '#138a64', '#9a58b4', '#c26918', '#157a8a', '#b5445c', '#64748b', '#7560c8']
+  const state = {
+    data: null,
+    byId: new Map(),
+    papers: new Map(),
+    directions: new Map(),
+    selected: null,
+    collapsed: new Set(),
+    query: '',
+    tab: 'overview',
+    positions: new Map(),
+    graphWidth: 0,
+    graphHeight: 0,
+    transform: { x: 30, y: 30, k: 1 },
+    pan: null,
+    toastTimer: null,
+    buildJob: null,
+    buildPoll: null,
+    buildClock: null,
+  }
+
+  function nodeName(node) {
+    return node?.label?.name || node?.name || node?.id || ''
+  }
+
+  function topAncestor(node) {
+    let current = node
+    while (current && current.depth > 1) current = state.byId.get(current.parent)
+    return current || node
+  }
+
+  function branchColor(node) {
+    if (!node || node.depth === 0) return '#3157d5'
+    const top = topAncestor(node)
+    const tops = state.data.tree.filter((n) => n.depth === 1).sort((a, b) => a.id.localeCompare(b.id))
+    return palette[Math.max(0, tops.findIndex((n) => n.id === top?.id)) % palette.length]
+  }
+
+  function ancestorsOf(id) {
+    const result = []
+    let node = state.byId.get(id)
+    while (node) {
+      result.unshift(node)
+      node = state.byId.get(node.parent)
+    }
+    return result
+  }
+
+  function leavesUnder(node) {
+    if (!node) return []
+    if (node.children.length === 0) return node.depth > 0 ? [node] : []
+    return node.children.flatMap((id) => leavesUnder(state.byId.get(id)))
+  }
+
+  function toast(text) {
+    let element = $('.toast')
+    if (!element) {
+      element = document.createElement('div')
+      element.className = 'toast'
+      document.body.appendChild(element)
+    }
+    element.textContent = text
+    clearTimeout(state.toastTimer)
+    state.toastTimer = setTimeout(() => element.remove(), 1800)
+  }
+
+  function shell() {
+    const { manifest, root } = state.data
+    const corpus = manifest.corpus
+    const embedded = window.__FIELD_ATLAS_DATA__ !== null
+    document.title = `${manifest.field} · Field Atlas`
+    $('#app').innerHTML = `
+      <div class="workbench">
+        <header class="topbar">
+          <div class="brand"><div class="brand-mark">FA</div><div><div class="brand-title">Field Atlas</div><div class="brand-sub">科研工作台 · 交互式知识树</div></div></div>
+          <div class="corpus-title"><strong>${esc(manifest.field)}</strong><span>${esc(corpus.from)} → ${esc(corpus.to)} · ${esc(root)}</span></div>
+          <div class="top-stats">
+            <div class="stat-chip"><b>${num(corpus.retrieved)}</b>论文</div>
+            <div class="stat-chip"><b>${num(manifest.tree.leaves)}</b>方向</div>
+            <div class="stat-chip"><b>${num(manifest.analysis.citationEdges)}</b>引用边</div>
+          </div>
+          ${embedded ? '' : '<button class="tool-btn primary" id="new-atlas" title="在同一工作台生成并打开新图谱">＋ 生成图谱</button><button class="tool-btn" id="reload" title="重新读取图谱">↻ 刷新</button>'}
+        </header>
+        <main class="layout">
+          <aside class="sidebar">
+            <div class="pane-head"><div class="eyebrow">Sub-directions</div><div class="pane-title">细分方向</div><div class="search-wrap"><input id="direction-search" class="search" placeholder="搜索方向、关键词或编号…" aria-label="搜索方向"></div></div>
+            <div id="direction-list" class="direction-list"></div>
+          </aside>
+          <section class="canvas-pane">
+            <div class="canvas-toolbar">
+              <span class="toolbar-label">领域知识树</span>
+              <button class="tool-btn" id="zoom-out" title="缩小">−</button>
+              <button class="tool-btn" id="zoom-in" title="放大">＋</button>
+              <button class="tool-btn" id="fit" title="适应画布">适应</button>
+              <span class="tool-sep"></span>
+              <button class="tool-btn" id="expand-all" title="展开全部节点">展开</button>
+              <button class="tool-btn" id="collapse-all" title="只保留一级方向">折叠</button>
+              <span class="tool-sep"></span>
+              <button class="tool-btn" id="export-svg" title="导出矢量图">SVG</button>
+              <button class="tool-btn" id="export-png" title="导出位图">PNG</button>
+            </div>
+            <div class="tree-viewport" id="tree-viewport"><svg id="tree" class="tree-svg" tabindex="0" role="img" aria-label="可交互领域知识树"></svg></div>
+            <div class="canvas-status"><span>滚轮缩放 · 空白拖拽 · 单击查看 · 双击折叠</span><span id="visible-count"></span><span id="zoom-label">100%</span></div>
+          </section>
+          <aside class="inspector">
+            <div id="inspector-head" class="inspector-head"></div>
+            <div class="tabs" role="tablist">
+              <button class="tab" data-tab="overview" role="tab">概览</button>
+              <button class="tab" data-tab="problems" role="tab">Open problems</button>
+              <button class="tab" data-tab="cross" role="tab">交叉</button>
+              <button class="tab" data-tab="papers" role="tab">论文</button>
+            </div>
+            <div id="inspector-body" class="inspector-body"></div>
+          </aside>
+        </main>
+      </div>`
+
+    $('#direction-search').addEventListener('input', (event) => {
+      state.query = event.target.value.trim().toLowerCase()
+      renderDirections()
+    })
+    $('#direction-search').addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      const first = matchingLeaves()[0]
+      if (first) selectNode(first.id, true)
+    })
+    $('#direction-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-node]')
+      if (button) selectNode(button.dataset.node, true)
+    })
+    document.querySelectorAll('[data-tab]').forEach((button) => button.addEventListener('click', () => {
+      state.tab = button.dataset.tab
+      renderInspector()
+    }))
+    $('#zoom-in').addEventListener('click', () => zoomBy(1.25))
+    $('#zoom-out').addEventListener('click', () => zoomBy(0.8))
+    $('#fit').addEventListener('click', fitTree)
+    $('#expand-all').addEventListener('click', () => { state.collapsed.clear(); renderTree(); fitTree() })
+    $('#collapse-all').addEventListener('click', () => {
+      state.collapsed = new Set(state.data.tree.filter((n) => n.depth === 1).map((n) => n.id))
+      if (!isVisible(state.selected)) state.selected = state.data.manifest.tree.rootId
+      renderTree(); renderDirections(); fitTree()
+    })
+    $('#export-svg').addEventListener('click', exportSvg)
+    $('#export-png').addEventListener('click', exportPng)
+    $('#reload')?.addEventListener('click', () => loadRemote(state.data.root))
+    $('#new-atlas')?.addEventListener('click', openBuildDialog)
+    bindCanvas()
+  }
+
+  function matchingLeaves() {
+    const leaves = state.data.tree.filter((n) => n.depth > 0 && n.children.length === 0)
+    if (!state.query) return leaves
+    return leaves.filter((node) => [node.id, nodeName(node), ...node.keywords].join(' ').toLowerCase().includes(state.query))
+  }
+
+  function renderDirections() {
+    const matches = new Set(matchingLeaves().map((n) => n.id))
+    const tops = state.data.tree.filter((n) => n.depth === 1).sort((a, b) => b.stats.size - a.stats.size)
+    let html = ''
+    for (const top of tops) {
+      const leaves = leavesUnder(top).filter((n) => matches.has(n.id)).sort((a, b) => b.stats.size - a.stats.size)
+      if (leaves.length === 0) continue
+      html += `<div class="direction-group">${esc(short(nodeName(top), 28))} · ${leaves.length}</div>`
+      for (const node of leaves) {
+        const analysis = state.directions.get(node.id)
+        html += `<button class="direction-item ${state.selected === node.id ? 'active' : ''}" data-node="${esc(node.id)}" title="${esc(nodeName(node))}">
+          <span class="direction-name">${analysis ? '◆ ' : '◇ '}${esc(nodeName(node))}</span><span class="direction-count">${node.stats.size}p</span>
+          <span class="direction-keywords">${esc(node.keywords.slice(0, 4).join(' · '))}</span>
+        </button>`
+      }
+    }
+    $('#direction-list').innerHTML = html || '<div class="empty">没有匹配的方向。</div>'
+  }
+
+  function visibleChildren(node) {
+    return state.collapsed.has(node.id) ? [] : node.children.map((id) => state.byId.get(id)).filter(Boolean)
+  }
+
+  function isVisible(id) {
+    return state.positions.has(id)
+  }
+
+  function layoutTree() {
+    const root = state.byId.get(state.data.manifest.tree.rootId)
+    const positions = new Map()
+    const ROW = 86
+    const COL = 246
+    const LEFT = 38
+    const TOP = 36
+    let cursor = 0
+    let maxDepth = 0
+    function place(node) {
+      maxDepth = Math.max(maxDepth, node.depth)
+      const children = visibleChildren(node)
+      let y
+      if (children.length === 0) {
+        y = TOP + cursor * ROW
+        cursor += 1
+      } else {
+        const childYs = children.map(place)
+        y = (Math.min(...childYs) + Math.max(...childYs)) / 2
+      }
+      positions.set(node.id, { x: LEFT + node.depth * COL, y, node })
+      return y
+    }
+    if (root) place(root)
+    state.positions = positions
+    state.graphWidth = LEFT + maxDepth * COL + 232
+    state.graphHeight = Math.max(220, TOP + Math.max(0, cursor - 1) * ROW + 110)
+  }
+
+  function wrappedLabel(text) {
+    const value = String(text)
+    if (value.length <= 17) return [short(value, 18), '']
+    return [short(value.slice(0, 17), 18), short(value.slice(17), 18)]
+  }
+
+  function renderTree() {
+    layoutTree()
+    const selectedPath = new Set(ancestorsOf(state.selected).map((n) => n.id))
+    let edges = ''
+    let nodes = ''
+    for (const [id, position] of state.positions) {
+      const node = position.node
+      for (const child of visibleChildren(node)) {
+        const target = state.positions.get(child.id)
+        if (!target) continue
+        const x1 = position.x + 190
+        const y1 = position.y + 31
+        const x2 = target.x
+        const y2 = target.y + 31
+        const bend = Math.max(45, (x2 - x1) * 0.48)
+        edges += `<path class="tree-edge ${selectedPath.has(id) && selectedPath.has(child.id) ? 'active' : ''}" d="M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}"/>`
+      }
+    }
+    for (const [id, position] of state.positions) {
+      const node = position.node
+      const hasChildren = node.children.length > 0
+      const collapsed = state.collapsed.has(id)
+      const [line1, line2] = wrappedLabel(nodeName(node))
+      const growthClass = node.stats.growth >= 0 ? 'up' : 'down'
+      nodes += `<g class="tree-node ${state.selected === id ? 'selected' : ''}" data-tree-node="${esc(id)}" transform="translate(${position.x},${position.y})" tabindex="0" role="button" aria-label="${esc(nodeName(node))}，${node.stats.size} 篇">
+        <title>${esc(nodeName(node))} · ${node.stats.size} 篇 · 增长 ${signed(node.stats.growth)}</title>
+        <rect class="node-card" width="190" height="62" rx="10" style="--node-color:${branchColor(node)}"/>
+        <path class="node-band" d="M10 0h4v62H10a10 10 0 0 1-10-10V10A10 10 0 0 1 10 0z"/>
+        <text class="node-id" x="174" y="14" text-anchor="end">${esc(id)}</text>
+        <text class="node-title" x="15" y="${line2 ? 23 : 29}">${esc(line1)}${line2 ? `<tspan x="15" dy="15">${esc(line2)}</tspan>` : ''}</text>
+        <text class="node-meta" x="15" y="52">${node.stats.size} papers · <tspan class="${growthClass}">${signed(node.stats.growth)}</tspan></text>
+        ${hasChildren ? `<g data-toggle="${esc(id)}" transform="translate(176,48)"><circle class="node-toggle" r="8"/><text class="node-toggle-text" text-anchor="middle" y="4">${collapsed ? '+' : '−'}</text></g>` : ''}
+      </g>`
+    }
+    const svg = $('#tree')
+    // Keep SVG user units equal to CSS pixels. A viewBox sized to the graph
+    // would make the browser fit it once and our pan/zoom fit it a second time.
+    svg.removeAttribute('viewBox')
+    svg.innerHTML = `<g id="tree-world" transform="translate(${state.transform.x},${state.transform.y}) scale(${state.transform.k})">${edges}${nodes}</g>`
+    $('#visible-count').textContent = `${state.positions.size}/${state.data.tree.length} 节点`
+    $('#zoom-label').textContent = `${Math.round(state.transform.k * 100)}%`
+  }
+
+  function applyTransform() {
+    const world = $('#tree-world')
+    if (world) world.setAttribute('transform', `translate(${state.transform.x},${state.transform.y}) scale(${state.transform.k})`)
+    $('#zoom-label').textContent = `${Math.round(state.transform.k * 100)}%`
+  }
+
+  function fitTree() {
+    const viewport = $('#tree-viewport')
+    if (!viewport || state.graphWidth === 0) return
+    const width = viewport.clientWidth
+    const height = viewport.clientHeight
+    const k = Math.max(0.25, Math.min(1.25, (width - 36) / state.graphWidth, (height - 36) / state.graphHeight))
+    state.transform = { k, x: (width - state.graphWidth * k) / 2, y: (height - state.graphHeight * k) / 2 }
+    applyTransform()
+  }
+
+  function zoomBy(factor, clientX, clientY) {
+    const viewport = $('#tree-viewport')
+    const rect = viewport.getBoundingClientRect()
+    const px = clientX === undefined ? rect.width / 2 : clientX - rect.left
+    const py = clientY === undefined ? rect.height / 2 : clientY - rect.top
+    const old = state.transform
+    const k = Math.max(0.25, Math.min(2.8, old.k * factor))
+    const ratio = k / old.k
+    state.transform = { k, x: px - (px - old.x) * ratio, y: py - (py - old.y) * ratio }
+    applyTransform()
+  }
+
+  function focusNode(id) {
+    const position = state.positions.get(id)
+    const viewport = $('#tree-viewport')
+    if (!position || !viewport) return
+    const k = Math.max(state.transform.k, 0.85)
+    state.transform = {
+      k,
+      x: viewport.clientWidth / 2 - (position.x + 95) * k,
+      y: viewport.clientHeight / 2 - (position.y + 31) * k,
+    }
+    applyTransform()
+  }
+
+  function selectNode(id, reveal) {
+    if (!state.byId.has(id)) return
+    state.selected = id
+    for (const ancestor of ancestorsOf(id)) state.collapsed.delete(ancestor.id)
+    if (state.tab === 'problems' && state.byId.get(id).children.length > 0) state.tab = 'overview'
+    renderTree()
+    renderDirections()
+    renderInspector()
+    if (reveal) requestAnimationFrame(() => focusNode(id))
+  }
+
+  function toggleNode(id) {
+    if (state.collapsed.has(id)) state.collapsed.delete(id)
+    else state.collapsed.add(id)
+    if (!state.byId.has(state.selected) || !ancestorsOf(state.selected).some((n) => n.id === id)) {
+      // Selection outside this subtree is unaffected.
+    } else if (state.collapsed.has(id) && state.selected !== id) state.selected = id
+    renderTree(); renderDirections(); renderInspector()
+  }
+
+  function bindCanvas() {
+    const svg = $('#tree')
+    svg.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-toggle]')
+      if (toggle) { event.stopPropagation(); toggleNode(toggle.dataset.toggle); return }
+      const node = event.target.closest('[data-tree-node]')
+      if (node) selectNode(node.dataset.treeNode, false)
+    })
+    svg.addEventListener('dblclick', (event) => {
+      const node = event.target.closest('[data-tree-node]')
+      if (node && state.byId.get(node.dataset.treeNode).children.length > 0) toggleNode(node.dataset.treeNode)
+    })
+    svg.addEventListener('keydown', (event) => {
+      const node = event.target.closest('[data-tree-node]')
+      if (node && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectNode(node.dataset.treeNode, false) }
+      if (event.key === '+' || event.key === '=') zoomBy(1.25)
+      if (event.key === '-') zoomBy(0.8)
+      if (event.key === '0') fitTree()
+    })
+    svg.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      zoomBy(Math.exp(-event.deltaY * 0.0012), event.clientX, event.clientY)
+    }, { passive: false })
+    svg.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || event.target.closest('[data-tree-node]')) return
+      state.pan = { x: event.clientX, y: event.clientY, tx: state.transform.x, ty: state.transform.y }
+      svg.setPointerCapture(event.pointerId)
+      svg.classList.add('panning')
+    })
+    svg.addEventListener('pointermove', (event) => {
+      if (!state.pan) return
+      state.transform.x = state.pan.tx + event.clientX - state.pan.x
+      state.transform.y = state.pan.ty + event.clientY - state.pan.y
+      applyTransform()
+    })
+    const endPan = () => { state.pan = null; svg.classList.remove('panning') }
+    svg.addEventListener('pointerup', endPan)
+    svg.addEventListener('pointercancel', endPan)
+    new ResizeObserver(() => {
+      // Preserve the user's view on ordinary resizing; only fit before the first interaction.
+      if (!svg.dataset.interacted) fitTree()
+    }).observe($('#tree-viewport'))
+    svg.addEventListener('pointerdown', () => { svg.dataset.interacted = '1' })
+    svg.addEventListener('wheel', () => { svg.dataset.interacted = '1' }, { passive: true })
+  }
+
+  function signalHtml(gap) {
+    const other = gap.b ? ` ↔ ${esc(nodeName(state.byId.get(gap.b)))}` : ''
+    return `<div class="signal"><b>${esc(gap.kind)}</b>${other}<br>${esc(gap.detail)}</div>`
+  }
+
+  function paperHtml(paper) {
+    return `<a class="paper-card" href="https://arxiv.org/abs/${encodeURIComponent(paper.id)}" target="_blank" rel="noreferrer">
+      <div class="paper-title">${esc(paper.title)}</div><div class="paper-meta">arXiv:${esc(paper.id)} · ${esc(paper.published.slice(0, 4))} · ${paper.citationCount === undefined ? 'cites n/a' : `${num(paper.citationCount)} cites`}</div></a>`
+  }
+
+  function renderInspector() {
+    const node = state.byId.get(state.selected)
+    if (!node) return
+    const analysis = state.directions.get(node.id)
+    const growthClass = node.stats.growth >= 0 ? 'up' : 'down'
+    const path = ancestorsOf(node.id).map((n) => nodeName(n)).join(' / ')
+    $('#inspector-head').innerHTML = `<div class="inspector-id">${esc(node.id)} · DEPTH ${node.depth}</div><div class="inspector-title">${esc(nodeName(node))}</div>
+      <div class="metric-row"><span class="metric"><b>${num(node.stats.size)}</b> 篇</span><span class="metric ${growthClass}">增长 <b>${signed(node.stats.growth)}</b></span><span class="metric">被引中位数 <b>${num(node.stats.citationMedian)}</b></span></div>`
+    document.querySelectorAll('[data-tab]').forEach((button) => button.classList.toggle('active', button.dataset.tab === state.tab))
+    const body = $('#inspector-body')
+    if (state.tab === 'overview') {
+      const gaps = state.data.manifest.analysis.gaps.filter((g) => g.a === node.id || g.b === node.id)
+      body.innerHTML = `
+        <div class="section"><div class="section-title">位置</div><div class="path-line">${esc(path)}</div></div>
+        <div class="section"><div class="section-title">方向概述</div><p class="summary">${esc(node.label?.summary || node.summary || '尚未写入概述。')}</p></div>
+        <div class="section"><div class="section-title">关键词</div><div class="keyword-list">${node.keywords.slice(0, 8).map((k) => `<span class="keyword">${esc(k)}</span>`).join('')}</div></div>
+        ${node.risingTerms.length ? `<div class="section"><div class="section-title">上升词</div><div class="keyword-list">${node.risingTerms.slice(0, 6).map((t) => `<span class="keyword">${esc(t.term)} +${esc(t.score)}</span>`).join('')}</div></div>` : ''}
+        ${gaps.length ? `<div class="section"><div class="section-title">结构信号 · 候选而非结论</div>${gaps.slice(0, 5).map(signalHtml).join('')}</div>` : ''}
+        ${analysis?.confidence ? `<span class="confidence">方向判断：${analysis.confidence === 'grounded' ? '有语料支撑' : '初步，需要读原文确认'}</span>` : ''}`
+    } else if (state.tab === 'problems') {
+      body.innerHTML = analysis ? `
+        <div class="section"><div class="section-title">Open problems · 模型判断</div>${(analysis.openProblems || []).map((problem, i) => `<div class="problem"><span class="problem-no">${i + 1}</span><p>${esc(problem)}</p></div>`).join('') || '<div class="empty">尚未写入 open problems。</div>'}</div>
+        <div class="section"><div class="section-title">思考</div><p class="summary">${esc(analysis.angles || '尚未写入。')}</p><span class="confidence">${analysis.confidence === 'grounded' ? '有语料支撑' : '初步，需要读原文确认'}</span></div>` : '<div class="empty">这个节点还没有方向分析。对叶子方向调用 field_atlas_directions 后，open problems 与思考会显示在这里。</div>'
+    } else if (state.tab === 'cross') {
+      body.innerHTML = analysis?.crossDomain?.length ? `<div class="section"><div class="section-title">与其它领域的交叉</div>${analysis.crossDomain.map((item) => `<div class="cross-card"><div class="cross-domain">${esc(item.domain)}</div><p>${esc(item.bridge)}</p>${(item.nodeIds?.length || item.papers?.length) ? `<div class="evidence">证据：${esc([...(item.nodeIds || []), ...(item.papers || []).map((id) => `arXiv:${id}`)].join(' · '))}</div>` : ''}</div>`).join('')}</div>` : '<div class="empty">尚未写入跨领域交叉。交叉项应说明另一领域、可迁移的机制，以及本语料中承载证据的节点或论文。</div>'
+    } else {
+      const representativeIds = node.representatives || []
+      const allIds = node.papers || representativeIds
+      const ordered = [...new Set([...representativeIds, ...allIds])]
+        .map((id) => state.papers.get(id)).filter(Boolean)
+        .sort((a, b) => (b.citationCount ?? -1) - (a.citationCount ?? -1))
+      body.innerHTML = `<div class="section"><div class="section-title">${num(ordered.length)} 篇 · 按被引排序，代表论文优先</div>${ordered.slice(0, 80).map(paperHtml).join('') || '<div class="empty">该节点没有论文。</div>'}</div>`
+    }
+    body.scrollTop = 0
+  }
+
+  function portableSvg() {
+    const original = $('#tree')
+    const clone = original.cloneNode(true)
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    clone.setAttribute('viewBox', `0 0 ${state.graphWidth} ${state.graphHeight}`)
+    clone.setAttribute('width', String(state.graphWidth))
+    clone.setAttribute('height', String(state.graphHeight))
+    const styles = getComputedStyle(document.documentElement)
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+    style.textContent = `:root{--panel:${styles.getPropertyValue('--panel')};--line:${styles.getPropertyValue('--line')};--ink:${styles.getPropertyValue('--ink')};--muted:${styles.getPropertyValue('--muted')};--faint:${styles.getPropertyValue('--faint')};--accent:${styles.getPropertyValue('--accent')}}.tree-edge{fill:none;stroke:var(--line);stroke-width:1.4}.tree-edge.active{stroke:var(--accent);stroke-width:2}.node-card{fill:var(--panel);stroke:var(--line)}.tree-node.selected .node-card{stroke:var(--accent);stroke-width:2}.node-title{fill:var(--ink);font:620 12px sans-serif}.node-meta{fill:var(--muted);font:10px monospace}.node-id{fill:var(--faint);font:9px monospace}.node-toggle{fill:var(--panel);stroke:var(--line)}.node-toggle-text{fill:var(--muted);font:12px monospace}`
+    clone.insertBefore(style, clone.firstChild)
+    return new XMLSerializer().serializeToString(clone)
+  }
+
+  function download(blob, extension) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `${state.data.manifest.slug || 'field-atlas'}-tree.${extension}`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+  }
+
+  function exportSvg() {
+    download(new Blob([portableSvg()], { type: 'image/svg+xml;charset=utf-8' }), 'svg')
+    toast('已导出当前交互树的 SVG')
+  }
+
+  function exportPng() {
+    const source = portableSvg()
+    const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }))
+    const image = new Image()
+    image.onload = () => {
+      const scale = 2
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(state.graphWidth * scale)
+      canvas.height = Math.ceil(state.graphHeight * scale)
+      const context = canvas.getContext('2d')
+      context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg')
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob((blob) => { if (blob) { download(blob, 'png'); toast('已导出 2× PNG') } URL.revokeObjectURL(url) }, 'image/png')
+    }
+    image.onerror = () => { URL.revokeObjectURL(url); toast('PNG 导出失败，请改用 SVG') }
+    image.src = url
+  }
+
+  function buildApi(path) {
+    return new URL(path, document.baseURI)
+  }
+
+  const LAST_BUILD_KEY = 'field-atlas:last-build'
+
+  function readLastBuild() {
+    try {
+      const value = JSON.parse(localStorage.getItem(LAST_BUILD_KEY) || 'null')
+      return value && typeof value === 'object' ? value : null
+    } catch {
+      return null
+    }
+  }
+
+  function saveLastBuild(body) {
+    try {
+      localStorage.setItem(LAST_BUILD_KEY, JSON.stringify(body))
+    } catch {
+      // A blocked storage backend must not prevent the build.
+    }
+  }
+
+  function openBuildDialog() {
+    const existing = $('#build-dialog')
+    if (existing) {
+      if (!existing.open) existing.showModal()
+      renderBuildJob(state.buildJob)
+      return
+    }
+    const current = state.data?.manifest
+    const last = current ? null : readLastBuild()
+    const remembered = (key, fallback) => last?.[key] ?? fallback
+    const today = new Date().toISOString().slice(0, 10)
+    const defaultFrom = `${Math.max(1991, Number(today.slice(0, 4)) - 5)}-01-01`
+    const concepts = current?.corpus?.concepts?.join('\n') || (Array.isArray(last?.concepts) ? last.concepts.join('\n') : '')
+    const categories = current?.corpus?.categories?.join(' ') || (Array.isArray(last?.categories) ? last.categories.join(' ') : '')
+    document.body.insertAdjacentHTML('beforeend', `<dialog class="build-dialog" id="build-dialog">
+      <form id="build-form" class="build-card">
+        <div class="build-head"><div><div class="eyebrow">New field atlas</div><h2>生成并查看新图谱</h2></div><button type="button" class="dialog-close" id="build-close" aria-label="关闭">×</button></div>
+        <p class="build-intro">检索、引用增强、聚类、SQLite、综述和交互树在此连续完成；生成后可自动命名节点并撰写方向分析，随后直接载入。</p>
+        <label class="field-label">研究方向<input data-build-input id="build-field" class="field-input" value="${esc(current?.field || remembered('field', ''))}" placeholder="例如：Machine learning for gravitational waves" required></label>
+        <label class="field-label">英文概念组 <span>每组一行，组间 AND；同义写法用 | 分隔</span><textarea data-build-input id="build-concepts" class="field-textarea" placeholder="gravitational wave|gravitational-wave&#10;machine learning|deep learning|neural network" required>${esc(concepts)}</textarea></label>
+        <div class="field-grid">
+          <label class="field-label">开始日期<input data-build-input id="build-from" class="field-input" type="date" value="${esc(current?.corpus?.from || remembered('from', defaultFrom))}" required></label>
+          <label class="field-label">结束日期<input data-build-input id="build-to" class="field-input" type="date" value="${esc(current?.corpus?.to || remembered('to', today))}" required></label>
+          <label class="field-label">论文上限<input data-build-input id="build-max" class="field-input" type="number" min="20" max="1200" value="${esc(current?.corpus?.requestedMax || remembered('maxPapers', 500))}" required></label>
+          <label class="field-label">随机种子<input data-build-input id="build-seed" class="field-input" type="number" value="${esc(current?.tree?.seed || remembered('seed', 20261203))}" required></label>
+        </div>
+        <label class="field-label">arXiv 分类 <span>可选，空格或逗号分隔</span><input data-build-input id="build-categories" class="field-input mono" value="${esc(categories)}" placeholder="gr-qc astro-ph.IM"></label>
+        <label class="field-label">输出目录 <span>绝对路径；留空使用“文档/FieldAtlas”</span><input data-build-input id="build-out" class="field-input mono" value="${esc(remembered('outDir', ''))}" placeholder="C:\\Users\\me\\Documents\\FieldAtlas"></label>
+        <div class="build-options">
+          <label class="check-label"><input data-build-input id="build-offline" type="checkbox" ${remembered('offline', false) ? 'checked' : ''}> 仅使用目标图谱目录中的缓存（离线重建）</label>
+          <label class="check-label"><input data-build-input id="build-label" type="checkbox" ${remembered('autoLabel', true) ? 'checked' : ''}> 生成后自动撰写节点名称与概述（调用当前默认模型）</label>
+          <label class="check-label"><input data-build-input id="build-directions" type="checkbox" ${remembered('autoDirections', true) ? 'checked' : ''}> 同时撰写每个叶子方向的分析（open problems 与跨领域连接）</label>
+          <p class="build-hint">方向分析依赖节点名称，勾选后自动包含上一步；它按叶子逐个调用模型，通常需要 1–4 分钟，可在状态栏取消。</p>
+        </div>
+        <div class="build-status" id="build-status" hidden>
+          <div class="build-status-line"><span class="build-stage" id="build-stage"></span><span id="build-elapsed" class="build-elapsed"></span></div>
+          <div class="build-progress"><div id="build-progress-bar"></div></div>
+          <div class="build-detail" id="build-detail"></div>
+          <div class="build-error" id="build-error"></div>
+        </div>
+        <div class="build-actions"><button type="button" class="tool-btn" id="build-cancel" hidden>取消任务</button><span class="build-note">构建期间可关闭此窗口，任务继续运行</span><button type="submit" class="load-button" id="build-submit">开始生成</button></div>
+      </form>
+    </dialog>`)
+    const dialog = $('#build-dialog')
+    $('#build-close').addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close() })
+    $('#build-form').addEventListener('submit', startBuild)
+    $('#build-cancel').addEventListener('click', cancelBuild)
+    $('#build-directions').addEventListener('change', (event) => {
+      if (event.target.checked) $('#build-label').checked = true
+    })
+    $('#build-label').addEventListener('change', (event) => {
+      if (!event.target.checked && $('#build-directions').checked) {
+        event.target.checked = true
+        toast('方向分析需要节点名称，已保留“名称与概述”')
+      }
+    })
+    if ($('#build-directions').checked) $('#build-label').checked = true
+    dialog.showModal()
+    if (state.buildJob) renderBuildJob(state.buildJob)
+  }
+
+  function renderBuildJob(job) {
+    const active = job && (job.status === 'queued' || job.status === 'running')
+    for (const selector of ['#new-atlas', '#start-build']) {
+      const button = $(selector)
+      if (button) button.textContent = active ? '正在生成…' : (selector === '#new-atlas' ? '＋ 生成图谱' : '＋ 生成新图谱')
+    }
+    const dialog = $('#build-dialog')
+    if (!dialog) return
+    dialog.querySelectorAll('[data-build-input]').forEach((input) => { input.disabled = Boolean(active) })
+    $('#build-submit').hidden = Boolean(active)
+    $('#build-cancel').hidden = !active
+    const panel = $('#build-status')
+    panel.hidden = !job
+    clearInterval(state.buildClock)
+    if (!job) return
+    panel.dataset.state = job.status
+    const stages = { queued: '等待执行', prepare: '准备', crawl: 'arXiv 检索', enrich: 'INSPIRE 增强', cluster: '向量化与聚类', render: '渲染 Wiki', database: '数据库与综述', label: 'LLM 名称与概述', directions: '方向分析', cancelling: '正在取消', done: '生成完成', error: '生成失败', cancelled: '已取消' }
+    const order = ['prepare', 'crawl', 'enrich', 'cluster', 'render', 'database', 'label', 'directions']
+    const position = order.indexOf(job.stage)
+    const percent = job.status === 'done' ? 100 : position < 0 ? 4 : Math.max(4, Math.round(((position + 0.35) / order.length) * 100))
+    $('#build-stage').textContent = stages[job.stage] || stages[job.status] || job.stage || job.status
+    const progress = $('#build-progress-bar')
+    if (progress) progress.style.width = `${job.status === 'cancelled' ? Math.min(percent, 96) : percent}%`
+    $('#build-detail').textContent = job.detail || ''
+    $('#build-error').textContent = job.error || job.warning || ''
+    const elapsed = () => { $('#build-elapsed').textContent = `${Math.round(Number(job.elapsedMs || 0) / 1000)} s` }
+    elapsed()
+    if (active) {
+      const started = Date.now() - Number(job.elapsedMs || 0)
+      state.buildClock = setInterval(() => {
+        const element = $('#build-elapsed')
+        if (element) element.textContent = `${Math.round((Date.now() - started) / 1000)} s`
+      }, 1000)
+    }
+  }
+
+  async function startBuild(event) {
+    event.preventDefault()
+    const submit = $('#build-submit')
+    submit.disabled = true
+    try {
+      const body = {
+        field: $('#build-field').value.trim(),
+        concepts: $('#build-concepts').value.split(/\r?\n/).map((v) => v.trim()).filter(Boolean),
+        from: $('#build-from').value,
+        to: $('#build-to').value,
+        outDir: $('#build-out').value.trim(),
+        categories: $('#build-categories').value.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean),
+        maxPapers: Number($('#build-max').value),
+        seed: Number($('#build-seed').value),
+        offline: $('#build-offline').checked,
+        autoLabel: $('#build-label').checked,
+        autoDirections: $('#build-directions').checked,
+      }
+      saveLastBuild(body)
+      const url = buildApi('api/build')
+      url.searchParams.set('op', 'start')
+      url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
+      url.searchParams.set('payload', JSON.stringify(body))
+      const response = await fetch(url, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.buildJob = { id: payload.jobId, status: 'queued', stage: 'queued', detail: '任务已进入队列', elapsedMs: 0 }
+      renderBuildJob(state.buildJob)
+      void pollBuild(payload.jobId)
+    } catch (error) {
+      state.buildJob = { status: 'error', stage: 'error', detail: '无法启动构建', error: error instanceof Error ? error.message : String(error), elapsedMs: 0 }
+      renderBuildJob(state.buildJob)
+    } finally {
+      submit.disabled = false
+    }
+  }
+
+  async function pollBuild(id) {
+    let failures = 0
+    while (state.buildJob?.id === id) {
+      try {
+        const url = buildApi('api/build')
+        url.searchParams.set('id', id)
+        const response = await fetch(url, { cache: 'no-store' })
+        const job = await response.json()
+        if (!response.ok) throw new Error(job.error || `HTTP ${response.status}`)
+        failures = 0
+        state.buildJob = job
+        renderBuildJob(job)
+        if (job.status === 'done') {
+          const loaded = await loadRemote(job.root)
+          if (loaded && job.warning) {
+            job.detail = '图谱已生成并打开；自动标注未完成'
+            renderBuildJob(job)
+            return
+          }
+          if (loaded) {
+            state.buildJob = null
+            $('#build-dialog')?.close()
+            toast(job.warning ? `图谱已打开；${job.warning}` : `已生成并打开：${job.papers} 篇论文 · ${job.nodes} 个节点${job.labelled ? ` · ${job.labelled} 个概述` : ''}${job.directed ? ` · ${job.directed}/${job.leafTotal} 个方向` : ''}`)
+          } else {
+            job.error = `图谱已写入 ${job.root}，但自动载入失败；请关闭此窗口后打开该目录。`
+            renderBuildJob(job)
+          }
+          return
+        }
+        if (job.status === 'error' || job.status === 'cancelled') return
+      } catch (error) {
+        failures += 1
+        if (failures >= 5) {
+          state.buildJob = { ...state.buildJob, detail: '无法读取任务状态；请保持应用运行并稍后重试', error: error instanceof Error ? error.message : String(error) }
+          renderBuildJob(state.buildJob)
+          failures = 0
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 800))
+    }
+  }
+
+  async function cancelBuild() {
+    const job = state.buildJob
+    if (!job?.id) return
+    $('#build-cancel').disabled = true
+    try {
+      const url = buildApi('api/build')
+      url.searchParams.set('id', job.id)
+      url.searchParams.set('op', 'cancel')
+      url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
+      const response = await fetch(url, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.buildJob = payload
+      renderBuildJob(payload)
+    } catch (error) {
+      state.buildJob = { ...job, error: error instanceof Error ? error.message : String(error) }
+      renderBuildJob(state.buildJob)
+    } finally {
+      $('#build-cancel').disabled = false
+    }
+  }
+
+  function init(data) {
+    state.data = data
+    state.byId = new Map(data.tree.map((node) => [node.id, node]))
+    state.papers = new Map(data.papers.map((paper) => [paper.id, paper]))
+    state.directions = new Map(data.directions.map((entry) => [entry.nodeId, entry]))
+    state.selected = data.manifest.tree.rootId
+    state.collapsed = new Set()
+    state.query = ''
+    state.tab = 'overview'
+    shell()
+    renderDirections()
+    renderTree()
+    renderInspector()
+    requestAnimationFrame(fitTree)
+  }
+
+  function loadScreen(root, error) {
+    $('#app').innerHTML = `<div class="load-screen"><form class="load-card" id="load-form">
+      <div class="brand"><div class="brand-mark">FA</div><div><div class="brand-title">Field Atlas</div><div class="brand-sub">交互式领域工作台</div></div></div>
+      <h1>生成或打开领域图谱</h1><p>从研究方向和时间窗开始，在同一工作台完成检索、聚类、综述与知识树；也可以打开已有图谱继续分析。</p>
+      <div class="load-actions"><button class="load-button" id="start-build" type="button">＋ 生成新图谱</button></div>
+      <div class="load-divider">打开已有图谱</div>
+      <div class="load-row"><input class="load-input" id="atlas-root" value="${esc(root || '')}" placeholder="包含 atlas.json 的绝对目录" aria-label="图谱目录"><button class="load-button secondary" type="submit">打开图谱</button></div>
+      ${error ? `<div class="load-error">${esc(error)}</div>` : ''}
+      <div class="load-note">也可以直接打开图谱目录中的 workbench.html；那个文件内嵌数据，完全离线可用。</div>
+    </form></div>`
+    $('#load-form').addEventListener('submit', (event) => {
+      event.preventDefault()
+      loadRemote($('#atlas-root').value.trim())
+    })
+    $('#start-build').addEventListener('click', openBuildDialog)
+    renderBuildJob(state.buildJob)
+  }
+
+  async function loadRemote(root) {
+    if (!root) { loadScreen('', ''); return false }
+    loadScreen(root, '正在读取…')
+    try {
+      const url = new URL('api/atlas', document.baseURI)
+      url.searchParams.set('root', root)
+      const response = await fetch(url)
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      const page = new URL(document.baseURI)
+      page.searchParams.set('root', root)
+      history.replaceState(null, '', page.href)
+      init(payload)
+      return true
+    } catch (error) {
+      loadScreen(root, error instanceof Error ? error.message : String(error))
+      return false
+    }
+  }
+
+  const embedded = window.__FIELD_ATLAS_DATA__
+  if (embedded) init(embedded)
+  else loadRemote(new URLSearchParams(location.search).get('root') || '')
+})()
+</script>
+</body>
+</html>

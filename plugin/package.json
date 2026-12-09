@@ -1,6 +1,6 @@
 {
   "name": "dsh-field-atlas",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Field Atlas: arXiv + INSPIRE knowledge-tree workbench for DeepSeek Harness",
   "type": "module",
@@ -27,6 +27,9 @@
     "build": "node scripts/build.mjs",
     "smoke": "node lib/scripts/smoke.js",
     "smoke:client": "node scripts/client-smoke.mjs",
+    "smoke:label": "node scripts/llm-label-smoke.mjs",
+    "smoke:directions": "node scripts/llm-directions-smoke.mjs",
+    "smoke:workbench": "node scripts/workbench-build-smoke.mjs",
     "atlas": "node lib/scripts/atlas-cli.js"
   },
   "devDependencies": {
