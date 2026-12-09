@@ -330,7 +330,7 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 ## 附件与证据索引
 
-- `field-atlas-0.8.0.zip`：完整提交包，条目数见打包清单。
+- `field-atlas-0.8.0.zip`：完整提交包，1897 个条目，约 18.3 MB。
 - `README.md`：任务动机、完整能力、安装运行、性能与限制。
 - `artifacts/verification-dsh-0.2.2.md`：DSH 版本、安装、工具调用、三次核对、性能 A/B、0.7.0 与 0.8.0 回归记录。
 - `artifacts/machine-learning-for-gravitational-waves/review.md`：513 篇真实语料的逐方向综述。
