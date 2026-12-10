@@ -360,3 +360,32 @@ FULLTEXT SMOKE OK: 2 cleaned, 1 missing, version fallback, FTS, resume
 - 桌面 profile：`dsh-field-atlas@0.9.0`，`lib/src/fulltext.js` 存在，安装副本 smoke 返回七个工具；DSH 桌面在安装后重新启动（主进程启动时间 17:55:00）。
 - headless profile：`dsh-field-atlas@0.9.0`，安装副本 smoke 返回七个工具。
 - 旧 0.8.0 tarball 与桌面安装目录保留在 `bohrium/desktop-install-backup-20261210-0.9.0/`，可回滚。
+
+## 图形工作台（插件 0.10.0，2026-12-10）
+
+0.10.0 在原有知识树页增加图谱、标注、方向、正文、查询、核对六个工作区；所有写操作与七个工具调用同一实现。安装到桌面与 headless profile 后，用 headless Chrome 打开桌面进程实际提供的 `/field-atlas/` 页面，在 1440×1000 视口完成以下回归：
+
+- 图谱页：六个工作区导航可见，交互树与右侧检查器正常；“检查报告”打开 `field_atlas_inspect` 文本。
+- 标注页：修改 n000 的概述并保存，重载后新值仍在；`labels.json` 的其它节点未被覆盖。
+- 方向页：保存 n002 的 open problems、判断与跨领域行，重载后仍在；返回 `directions written: 1, cleared: 0`。
+- 正文页：以“全部语料、上限 1、重抓”执行真实任务，返回 `1/1 篇尝试，1 篇可查询`；统计仍为 66/70、3,530,126 字符。
+- 查询页：执行自带 `LIMIT 3` 的 SQL，渲染 3 行；`npm run smoke:query` 另验证已有 LIMIT、硬上限与写语句拒绝。该轮修复了重复追加 LIMIT 的 `near "LIMIT": syntax error`。
+- 核对页：离线核对通过 15/15，逐项状态与原始报告可展开。
+
+页面运行期间无脚本异常、无除 favicon 之外的 HTTP 错误。截图保存在 `bohrium/v010-gui/`（atlas、label、directions、fulltext、query、verify、inspect 七张）。这是一次安装后的界面与主要交互回归，不是人类可用性研究。
+
+安装后的 headless profile 中，模型只调用一次 `field_atlas_query`：
+
+```json
+{"tool":"field_atlas_query","input":{"sql":"SELECT count(*) AS ok FROM paper_texts WHERE status='ok'","limit":10}}
+{"type":"tool_result","status":"completed","result":"ok\n--\n66"}
+```
+
+轨迹：`bohrium/v010-headless/out.jsonl`。
+
+### 安装状态
+
+- 桌面 profile：`dsh-field-atlas@0.10.0`；DSH 桌面已重启，页面 `/field-atlas/` 返回 200。
+- headless profile：`dsh-field-atlas@0.10.0`，安装副本 smoke 返回七个工具。
+- tarball：`C:\Users\phrixa\.dsh\plugins\dsh-field-atlas-0.10.0.tgz`（216,586 bytes）。
+- 0.9.0 tarball 与旧安装目录保留在 `bohrium/desktop-install-backup-20261210-0.9.0/`，可回滚。

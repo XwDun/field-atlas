@@ -10,13 +10,17 @@
 ## 文件与阅读顺序
 
 1. `README.md` — 为什么做（真实困难、原做法卡在哪）、能力、安装与运行、可靠性设计、实际产出、局限。**先读这个。**
-2. `field-atlas-0.9.0.zip` — 完整交付包：`plugin/`（TS 源码 + 已编译 `lib/` + 交互工作台 + bundle/client 声明 + 安装脚本）、`skill/`（把使用流程固定成 Skill）、`samples/`（70 篇离线样例 + 预期核对输出 + 已写入的方向分析 + 离线交互树）、`artifacts/`（真实运行产物与验证记录，含 0.8.0 真实模型回归与 0.9.0 正文入库回归）。
+2. `field-atlas-0.10.0.zip` — 完整交付包：`plugin/`（TS 源码 + 已编译 `lib/` + 交互工作台 + bundle/client 声明 + 安装脚本）、`skill/`（把使用流程固定成 Skill）、`samples/`（70 篇离线样例 + 预期核对输出 + 已写入的方向分析 + 离线交互树）、`artifacts/`（真实运行产物与验证记录，含 0.8.0 真实模型回归、0.9.0 正文入库回归与 0.10.0 图形工作台回归）。
 3. `survey.md` — 机器学习 × 引力波语料的研究备忘：结构表、18 个叶子方向、四条边界信号的逐条可信度判断、三个带否证条件的候选选题。它与插件生成的 `review.md` 分工不同：前者是研究者的判断，后者是可重生成的综述。
 4. `tree.png` — 该语料知识树的渲染预览（由插件生成的 SVG 转成 PNG）。
 5. `workbench.png` — 25 节点交互工作台的实际浏览器截图；交互回归记录见 `verification-dsh-0.2.2.md`。
 6. `desktop-workbench.png` — 正式安装后，真实桌面端左侧一键进入主工作台的截图。
 7. `desktop-build-form.png` — 同一工作台内的图谱生成表单。
 8. `desktop-integrated-build.png` — 表单生成完成后自动打开新图谱的桌面实测截图。
+9. `desktop-v010-atlas.png` — 0.10.0 安装后的图谱工作区，顶部六个工作区与节点检查入口。
+10. `desktop-v010-label.png` — 标注工作区：节点列表与名称/概述/注意事项编辑器。
+11. `desktop-v010-fulltext.png` — 正文工作区：统计、抓取范围与逐篇状态。
+12. `desktop-v010-query.png` — 查询工作区：只读 SQL 控制台与结果表。
 
 ## 桌面端正式安装（DSH 0.2.x）
 
@@ -53,7 +57,7 @@ node plugin/scripts/atlas-cli.ts verify --atlas samples\gravitational-wave-denoi
 
 ## 交互工作台
 
-**生成与查看已在同一工作台整合**：点击首页或顶部「生成图谱」，填写方向、概念组、时间窗、输出目录等参数，查看阶段进度与耗时，可取消；完成后自动打开生成结果。0.8.0 默认勾选“自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”，一次调用当前默认模型完成两步，并分别保存 `llm-labels.jsonl` 与 `llm-directions.jsonl`。标注遇到截断会自动二分重试，根概述会检查一级分支覆盖；方向分析逐叶落盘、失败可续跑。0.9.0 增加可选的“抓取代表论文的 arXiv HTML 正文”，默认关闭，勾选后增加“正文抓取与入库”阶段。真实 `deepseek-flash` 回归完成 5/5 标注与 4/4 方向分析，DSH headless 0.8.0 回归完成 `inspect → directions → verify`，0.9.0 headless 回归完成 `field_atlas_fulltext` 的离线缓存重写。也可以打开已有 `atlasDir`。每个图谱目录另含数据与代码全内嵌的 `workbench.html`，用于离线查看。左侧搜索细分方向，中央树支持缩放、拖拽、折叠与点选，右侧联动概述、open problems、跨领域交叉和论文，可导出 SVG/PNG。真实 Edge 回归覆盖点选、折叠/展开、缩放、搜索与两种导出；真实 Web 和桌面端均完成图形表单生成与自动载入。详见包内 `artifacts/verification-dsh-0.2.2.md`。
+**生成与查看已在同一工作台整合**：点击首页或顶部「生成图谱」，填写方向、概念组、时间窗、输出目录等参数，查看阶段进度与耗时，可取消；完成后自动打开生成结果。0.8.0 默认勾选“自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”，一次调用当前默认模型完成两步，并分别保存 `llm-labels.jsonl` 与 `llm-directions.jsonl`。标注遇到截断会自动二分重试，根概述会检查一级分支覆盖；方向分析逐叶落盘、失败可续跑。0.9.0 增加可选的“抓取代表论文的 arXiv HTML 正文”，默认关闭，勾选后增加“正文抓取与入库”阶段。0.10.0 把七个工具收进图谱、标注、方向、正文、查询、核对六个工作区：标注与方向可直接编辑保存，正文可选择范围/上限/重抓/离线并后台运行，查询是只读 SQL 控制台，核对显示逐项结果，右侧“检查报告”调用 `field_atlas_inspect`。真实 `deepseek-flash` 回归完成 5/5 标注与 4/4 方向分析，DSH headless 0.8.0 回归完成 `inspect → directions → verify`，0.9.0 headless 回归完成 `field_atlas_fulltext` 的离线缓存重写，0.10.0 在真实桌面页面完成六工作区与 headless `field_atlas_query` 回归。也可以打开已有 `atlasDir`。每个图谱目录另含数据与代码全内嵌的 `workbench.html`，用于离线查看。左侧搜索细分方向，中央树支持缩放、拖拽、折叠与点选，右侧联动概述、open problems、跨领域交叉和论文，可导出 SVG/PNG。真实 Edge 回归覆盖点选、折叠/展开、缩放、搜索与两种导出；真实 Web 和桌面端均完成图形表单生成与自动载入。详见包内 `artifacts/verification-dsh-0.2.2.md`。
 
 ## 性能与 0.2.2 契约
 

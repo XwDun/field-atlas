@@ -10,13 +10,13 @@
 
 **作者：** 待填写
 
-**作品版本：** 0.9.0
+**作品版本：** 0.10.0
 
-**作品链接：** https://github.com/XwDun/field-atlas （tag `v0.9.0`）；Playground 提交编号为 `141915`（0.8.0 轮次）。
+**作品链接：** https://github.com/XwDun/field-atlas （tag `v0.10.0`）；Playground 提交编号为 `141915`（0.8.0 轮次）。
 
-**交付物：** 可安装的 DSH 插件、配套 Skill、70 篇离线样例、三组真实语料的完整产物、验证记录与交互工作台。完整提交包为 `field-atlas-0.9.0.zip`。
+**交付物：** 可安装的 DSH 插件、配套 Skill、70 篇离线样例、三组真实语料的完整产物、验证记录与交互工作台。完整提交包为 `field-atlas-0.10.0.zip`。
 
-> 证据口径：下文区分真实在线/离线运行、真实 DSH 桌面与 headless 测试、真实模型直连回归与假模型回归。已用 QG 同任务完成基础 Agent 与 Field Atlas 的 DSH 对照。0.7.0 在 `formalized quantum gravity` 上完成真实模型标注、11/11 叶子方向分析及在线核对；0.8.0 针对测试中暴露的截断丢批、根概述漏分支、方向分析需另步调用等问题做了易用性改造，并用真实 `deepseek-flash` 与 DSH headless 0.8.0 回归；对照中模型步骤由 38 步降为 33 步，减少 13.2%。0.9.0 增加 arXiv HTML 正文抓取、清洗与 SQLite/FTS 入库，并在 70 篇 QG 语料上完成 66/70 篇正文入库的真实回归。
+> 证据口径：下文区分真实在线/离线运行、真实 DSH 桌面与 headless 测试、真实模型直连回归与假模型回归。已用 QG 同任务完成基础 Agent 与 Field Atlas 的 DSH 对照。0.7.0 在 `formalized quantum gravity` 上完成真实模型标注、11/11 叶子方向分析及在线核对；0.8.0 针对测试中暴露的截断丢批、根概述漏分支、方向分析需另步调用等问题做了易用性改造，并用真实 `deepseek-flash` 与 DSH headless 0.8.0 回归；对照中模型步骤由 38 步降为 33 步，减少 13.2%。0.9.0 增加 arXiv HTML 正文抓取、清洗与 SQLite/FTS 入库，并在 70 篇 QG 语料上完成 66/70 篇正文入库的真实回归。0.10.0 把七个工具收进同一工作台的六个工作区，并用真实安装的 DSH 桌面和 headless profile 完成界面与工具回归。
 
 # 第一部分｜Must Have（必须提供）
 
@@ -110,9 +110,15 @@ DSH 左侧提供 **Field Atlas 科研工作台**。用户可在同一主面板�
 
 0.9.0 在工作台增加可选的“生成后抓取代表论文的 arXiv HTML 正文”，默认关闭；勾选后同一任务在方向分析之后增加“正文抓取与入库”阶段，按每节点最多 3 篇抓取，写入 `atlas.db` 的 `paper_texts` 与 `paper_texts_fts`。正文抓取按 arXiv 的 3.2 s/请求串行，代表论文约 2–4 分钟；全部论文用 `field_atlas_fulltext` 的 `scope: "all"` 或 CLI `fulltext --scope all`。缺 HTML 的论文记 `status=missing`，不中断任务；已有 `ok` 的论文重跑时跳过。
 
-![正式安装后的 Field Atlas 主工作台（0.5.1 实测截图）](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-workbench.png)
+0.10.0 把七个工具收进图谱、标注、方向、正文、查询、核对六个工作区，不再要求研究者在工具调用与命令行之间切换。标注工作区按节点修改名称、概述和注意事项，保存时合并现有 `labels.json`，不会只改一个节点就覆盖其它标注；方向工作区逐叶子编辑 open problems、判断、置信度和可增删的跨领域证据行；正文工作区展示 `ok/missing/error` 与逐篇字符数，可选择代表/全部范围、上限、重抓、离线缓存，并在后台启动或取消；查询工作区是只读 SQL 控制台，内置四个示例；核对工作区显示逐项通过/失败与原始报告；右侧“检查报告”调用 `field_atlas_inspect` 展示节点证据。离线 `workbench.html` 保持只读，非图谱工作区会提示需在 DSH 中使用。
 
-![同一工作台中的图谱生成表单（0.6.0 实测截图）](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-build-form.png)
+![0.10.0 安装后的图谱工作区：顶部六个工作区、交互树与节点检查报告入口](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-v010-atlas.png)
+
+![标注工作区：节点列表与名称/概述/注意事项编辑器](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-v010-label.png)
+
+![正文工作区：正文统计、抓取范围与逐篇状态](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-v010-fulltext.png)
+
+![查询工作区：只读 SQL 控制台与结果表](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-v010-query.png)
 
 #### 运行环境与安装
 
@@ -271,6 +277,14 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 **假模型回归。** `npm run smoke:label` 覆盖截断二分、重复/多余条目、根概述覆盖与旧 wiki 清理；`npm run smoke:directions` 覆盖逐叶子写入、越界证据过滤、续跑与覆盖统计；`npm run smoke:workbench` 覆盖一键标注 + 方向分析的任务编排、单任务互斥与取消。全部通过。真实模型直连测试与 DSH headless 测试都不能替代对具体学科内容的语义复核；它们证明流程、校验与落盘行为，不证明 open problems 本身为真。
 
+#### 0.10.0 图形工作台回归（2026-12-10）
+
+**真实安装与页面。** 0.10.0 同时安装到桌面 profile 与 headless profile，桌面应用重新启动后 `/field-atlas/` 返回 200。用 headless Chrome 打开桌面进程实际提供的 `/field-atlas/` 页面，在 1440×1000 视口完成六工作区回归：图谱页显示六个导航项；标注页保存 n000 的名称/概述并重新载入；方向页保存 n002 的 open problems、判断与跨领域行；正文页以“全部语料、上限 1、重抓”执行真实任务，返回 `1/1 篇尝试，1 篇可查询`；查询页执行带 `LIMIT 3` 的 SQL 并渲染 3 行；核对页离线通过 15/15；节点“检查报告”打开 `field_atlas_inspect` 报告。页面无脚本异常或非 favicon 的 HTTP 错误。截图见 `bohrium/v010-gui/`，提交包中对应 `submission/stage/desktop-v010-*.png`。
+
+**安装后的 headless 工具。** 在 0.10.0 headless profile 中调用 `field_atlas_query` 查询 `paper_texts` 的 `ok` 数，返回 `66`；轨迹见 `bohrium/v010-headless/out.jsonl`。`npm run smoke:query` 另验证带 `LIMIT` 的 SQL、硬上限和写语句拒绝；该轮发现并修复了 0.9 控制台会把用户已有 `LIMIT` 重复追加、导致 `near "LIMIT": syntax error` 的问题。
+
+**边界。** 这是一次真实安装后的界面回归，不是人类可用性研究；验证覆盖页面渲染、主要交互、真实写盘和数据库刷新，未覆盖所有浏览器缩放比例与键盘操作。离线 `workbench.html` 仍是只读查看器，标注、方向、正文、查询与核对需要 DSH 宿主提供路由和操作令牌。
+
 #### 0.9.0 正文抓取与入库回归（2026-12-10）
 
 **真实 arXiv HTML。** 对 `bohrium/v080-real-model/atlas`（70 篇、5 节点、4 个叶子）执行 `field_atlas_fulltext --scope all --refresh`。70 篇中 **66 篇**返回可用 HTML，清洗后共 **3,530,126 字符**；4 篇返回 HTTP 404，记为 `status=missing`（`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`），其余 0 错误。先对 12 篇代表论文执行同一路径，得到 12/12 成功、510,760 字符，验证默认代表论文范围。逐篇状态、URL、字数与错误以追加方式写入 `bohrium/v080-real-model/atlas/fulltext.jsonl`（含 `run-start`/`run-end`），正文与 FTS 在 `atlas.db`。
@@ -346,9 +360,9 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 ## 附件与证据索引
 
-- `field-atlas-0.9.0.zip`：完整提交包，1900 个条目，约 18.4 MB。
+- `field-atlas-0.10.0.zip`：完整提交包，含 0.10.0 插件、Skill、样例、产物、图形工作台截图与验证记录。
 - `README.md`：任务动机、完整能力、安装运行、性能与限制。
-- `artifacts/verification-dsh-0.2.2.md`：DSH 版本、安装、工具调用、三次核对、性能 A/B、0.7.0/0.8.0 回归与 0.9.0 正文入库记录。
+- `artifacts/verification-dsh-0.2.2.md`：DSH 版本、安装、工具调用、三次核对、性能 A/B、0.7.0/0.8.0 回归、0.9.0 正文入库与 0.10.0 图形工作台记录。
 - `artifacts/machine-learning-for-gravitational-waves/review.md`：513 篇真实语料的逐方向综述。
 - `artifacts/machine-learning-for-gravitational-waves/survey.md`：边界信号复核及带否证条件的候选选题。
 - `artifacts/llm-agents-for-scientific-discovery/review.md`：455 篇跨领域语料的实际产物。
@@ -356,6 +370,8 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 - `bohrium/formalized-quantum-gravity/`：286 篇真实语料的完整图谱、SQLite、含 11 个方向分析的综述、15 份真实模型标注及缓存。
 - `bohrium/v080-real-model/atlas/`：0.8.0 真实 `deepseek-flash` 回归产物，含 5 份标注、4 个叶子的 12 项 open problems、`llm-labels.jsonl`、`llm-directions.jsonl`；0.9.0 又在同一图谱上完成 66/70 篇正文入库，`atlas.db` 含 `paper_texts`/`paper_texts_fts`，逐篇记录见 `fulltext.jsonl`。
 - `bohrium/v080-headless/out.jsonl`、`bohrium/v080-headless/atlas/`：安装 0.8.0 后的 DSH headless 工具调用轨迹与写入结果。
+- `bohrium/v010-gui/`：0.10.0 在真实安装的 DSH 桌面页面上的七张工作区截图（图谱、标注、方向、正文、查询、核对、节点检查）。
+- `bohrium/v010-headless/out.jsonl`：0.10.0 headless profile 中 `field_atlas_query` 的调用轨迹。
 - `bohrium/formalized-quantum-gravity/directions.json`：11/11 叶子、33 项 open problems、研究思考与跨领域证据。
 - `bohrium/formalized-quantum-gravity/dsh-directions-qg-trace.jsonl`：headless DSH 的真实工具调用、最终核对与逐步 Token usage；`dsh-directions-trace.jsonl` 保留首次未正确传入任务的失败轨迹，其 PTA 输出不计入效果。
 - `bohrium/qg-ab/base-agent/` 与 `bohrium/qg-ab/field-atlas/`：同任务正式对照的方向产物、综述和原始 DSH 轨迹。

@@ -90,8 +90,9 @@ const valid = {
   let fullTextRoot
   const host = capture(async () => ({
     root: 'C:/tmp/fulltext-atlas', digest: 'ok', manifest: { corpus: { retrieved: 70 }, tree: { nodes: 5, leaves: 4 } },
-  }), undefined, undefined, async (root, signal, onProgress) => {
+  }), undefined, undefined, async (root, options, signal, onProgress) => {
     assert.equal(root, 'C:/tmp/fulltext-atlas')
+    assert.equal(options.scope, 'representatives')
     assert.ok(signal instanceof AbortSignal)
     onProgress('fulltext', 'test full text')
     fullTextRoot = root

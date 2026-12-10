@@ -100,7 +100,7 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
         if (!llm || !agentDefaultModel) throw new Error('请先在 DSH 中配置并选择默认模型')
         return generateAtlasDirections({ llm, agentDefaultModel }, root, signal, onProgress)
       },
-      (root, signal, onProgress) => fetchAtlasFullText(root, { scope: 'representatives', signal, onProgress }),
+      (root, options, signal, onProgress) => fetchAtlasFullText(root, { ...options, signal, onProgress }),
     ))
   }
   ctx.tools.register({

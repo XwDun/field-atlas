@@ -20,6 +20,22 @@
     collapsed: new Set(),
     query: '',
     tab: 'overview',
+    view: 'atlas',
+    labelNode: null,
+    labelQuery: '',
+    directionNode: null,
+    directionQuery: '',
+    fulltextStats: null,
+    fulltextJob: null,
+    fulltextPoll: null,
+    fulltextLoading: false,
+    fulltextError: '',
+    fulltextForm: null,
+    querySql: '',
+    queryResult: null,
+    queryError: '',
+    verifyReport: null,
+    verifyBusy: false,
     positions: new Map(),
     graphWidth: 0,
     graphHeight: 0,
@@ -93,7 +109,16 @@
           </div>
           ${embedded ? '' : '<button class="tool-btn primary" id="new-atlas" title="在同一工作台生成并打开新图谱">＋ 生成图谱</button><button class="tool-btn" id="reload" title="重新读取图谱">↻ 刷新</button>'}
         </header>
-        <main class="layout">
+        <nav class="view-nav" role="tablist" aria-label="工作区">
+          <span class="view-label">工作区</span>
+          <button class="view-tab active" data-view="atlas" role="tab">图谱</button>
+          <button class="view-tab" data-view="label" role="tab" ${embedded ? 'disabled title="离线文件只读；请在 DSH 工作台中编辑"' : ''}>标注</button>
+          <button class="view-tab" data-view="directions" role="tab" ${embedded ? 'disabled title="离线文件只读；请在 DSH 工作台中编辑"' : ''}>方向</button>
+          <button class="view-tab" data-view="fulltext" role="tab" ${embedded ? 'disabled title="离线文件只读；请在 DSH 工作台中抓取正文"' : ''}>正文</button>
+          <button class="view-tab" data-view="query" role="tab" ${embedded ? 'disabled title="离线文件只读；请在 DSH 工作台中查询"' : ''}>查询</button>
+          <button class="view-tab" data-view="verify" role="tab" ${embedded ? 'disabled title="离线文件只读；请在 DSH 工作台中核对"' : ''}>核对</button>
+        </nav>
+        <main class="layout" id="atlas-layout">
           <aside class="sidebar">
             <div class="pane-head"><div class="eyebrow">Sub-directions</div><div class="pane-title">细分方向</div><div class="search-wrap"><input id="direction-search" class="search" placeholder="搜索方向、关键词或编号…" aria-label="搜索方向"></div></div>
             <div id="direction-list" class="direction-list"></div>
@@ -125,6 +150,7 @@
             <div id="inspector-body" class="inspector-body"></div>
           </aside>
         </main>
+        <section id="tool-view" class="tool-view" hidden></section>
       </div>`
 
     $('#direction-search').addEventListener('input', (event) => {
@@ -157,6 +183,10 @@
     $('#export-png').addEventListener('click', exportPng)
     $('#reload')?.addEventListener('click', () => loadRemote(state.data.root))
     $('#new-atlas')?.addEventListener('click', openBuildDialog)
+    document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)))
+    $('#inspector-head').addEventListener('click', (event) => {
+      if (event.target.closest('#inspect-report')) void showInspectReport()
+    })
     bindCanvas()
   }
 
@@ -395,7 +425,7 @@
     const growthClass = node.stats.growth >= 0 ? 'up' : 'down'
     const path = ancestorsOf(node.id).map((n) => nodeName(n)).join(' / ')
     $('#inspector-head').innerHTML = `<div class="inspector-id">${esc(node.id)} · DEPTH ${node.depth}</div><div class="inspector-title">${esc(nodeName(node))}</div>
-      <div class="metric-row"><span class="metric"><b>${num(node.stats.size)}</b> 篇</span><span class="metric ${growthClass}">增长 <b>${signed(node.stats.growth)}</b></span><span class="metric">被引中位数 <b>${num(node.stats.citationMedian)}</b></span></div>`
+      <div class="metric-row"><span class="metric"><b>${num(node.stats.size)}</b> 篇</span><span class="metric ${growthClass}">增长 <b>${signed(node.stats.growth)}</b></span><span class="metric">被引中位数 <b>${num(node.stats.citationMedian)}</b></span>${window.__FIELD_ATLAS_DATA__ === null ? '<button class="tool-btn inspect-report" id="inspect-report" type="button">检查报告</button>' : ''}</div>`
     document.querySelectorAll('[data-tab]').forEach((button) => button.classList.toggle('active', button.dataset.tab === state.tab))
     const body = $('#inspector-body')
     if (state.tab === 'overview') {
@@ -422,6 +452,627 @@
       body.innerHTML = `<div class="section"><div class="section-title">${num(ordered.length)} 篇 · 按被引排序，代表论文优先</div>${ordered.slice(0, 80).map(paperHtml).join('') || '<div class="empty">该节点没有论文。</div>'}</div>`
     }
     body.scrollTop = 0
+  }
+
+  function setView(view) {
+    const allowed = ['atlas', 'label', 'directions', 'fulltext', 'query', 'verify']
+    if (!allowed.includes(view)) view = 'atlas'
+    if (view !== 'atlas' && window.__FIELD_ATLAS_DATA__ !== null) {
+      toast('离线 workbench.html 只读；请在 DSH 工作台中打开这些工具')
+      view = 'atlas'
+    }
+    state.view = view
+    document.querySelectorAll('[data-view]').forEach((button) => {
+      const active = button.dataset.view === view
+      button.classList.toggle('active', active)
+      button.setAttribute('aria-selected', active ? 'true' : 'false')
+    })
+    const layout = $('#atlas-layout')
+    const tool = $('#tool-view')
+    if (!layout || !tool) return
+    layout.hidden = view !== 'atlas'
+    tool.hidden = view === 'atlas'
+    if (view === 'atlas') {
+      renderDirections()
+      renderTree()
+      renderInspector()
+      requestAnimationFrame(fitTree)
+      return
+    }
+    renderToolView(view)
+  }
+
+  function renderToolView(view) {
+    if (view === 'label') renderLabelView()
+    else if (view === 'directions') renderDirectionsView()
+    else if (view === 'fulltext') renderFulltextView()
+    else if (view === 'query') renderQueryView()
+    else if (view === 'verify') renderVerifyView()
+  }
+
+  function toolHead(kicker, title, description, extra = '') {
+    return `<div class="tool-head"><div><div class="eyebrow">${esc(kicker)}</div><h2>${esc(title)}</h2><p>${description}</p></div><div class="tool-head-actions">${extra}</div></div>`
+  }
+
+  function toolStat(value, label) {
+    return `<div class="tool-stat"><b>${num(value)}</b><span>${esc(label)}</span></div>`
+  }
+
+  function editableNodes() {
+    return state.data.tree.slice().sort((a, b) => a.depth - b.depth || nodeName(a).localeCompare(nodeName(b), 'zh-CN'))
+  }
+
+  function leafNodes() {
+    return state.data.tree.filter((node) => node.depth > 0 && node.children.length === 0)
+      .sort((a, b) => nodeName(a).localeCompare(nodeName(b), 'zh-CN'))
+  }
+
+  function renderLabelView() {
+    const nodes = editableNodes()
+    if (!state.byId.has(state.labelNode)) {
+      state.labelNode = state.byId.has(state.selected) ? state.selected : nodes[0]?.id
+    }
+    const labelled = nodes.filter((node) => node.label?.name).length
+    $('#tool-view').innerHTML = `${toolHead(
+      'Labels',
+      '节点标注',
+      '编辑节点名称、概述和注意事项。保存后与 <code>field_atlas_label</code> 走同一路径：重写 tree.json、labels.json、Wiki、review.md 与 SQLite，并刷新离线工作台。',
+      `<span class="tool-badge">${labelled}/${nodes.length} 已标注</span>`,
+    )}
+      <div class="editor-layout">
+        <aside class="editor-list panel-card">
+          <div class="list-search"><input id="label-search" class="search" placeholder="搜索节点、编号或关键词…" value="${esc(state.labelQuery)}" aria-label="搜索标注节点"></div>
+          <div id="label-list" class="list-body"></div>
+        </aside>
+        <form id="label-form" class="editor-form panel-card">
+          <div class="form-head"><div><div class="eyebrow">Selected node</div><h3 id="label-node-title">—</h3><div id="label-node-meta" class="form-meta"></div></div><span id="label-node-id" class="form-id"></span></div>
+          <label class="field-label">名称 <span>必填，最多 120 字</span><input id="label-name" class="field-input" maxlength="120" required></label>
+          <label class="field-label">概述 <span>说明这一方向研究什么、边界在哪里</span><textarea id="label-summary" class="field-textarea tall"></textarea></label>
+          <label class="field-label">注意事项 <span>可选；记录歧义、命名理由或阅读提示</span><textarea id="label-note" class="field-textarea"></textarea></label>
+          <div class="form-actions"><button type="submit" class="load-button" id="label-save">保存标注</button><button type="button" class="tool-btn" id="label-reset">还原</button><span id="label-status" class="form-status"></span></div>
+        </form>
+      </div>`
+    $('#label-search').addEventListener('input', (event) => {
+      state.labelQuery = event.target.value.trim().toLowerCase()
+      renderLabelList()
+    })
+    $('#label-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-label-node]')
+      if (!button) return
+      state.labelNode = button.dataset.labelNode
+      renderLabelList()
+      fillLabelEditor()
+    })
+    $('#label-reset').addEventListener('click', fillLabelEditor)
+    $('#label-form').addEventListener('submit', saveLabel)
+    renderLabelList()
+    fillLabelEditor()
+  }
+
+  function renderLabelList() {
+    const nodes = editableNodes().filter((node) => {
+      if (!state.labelQuery) return true
+      return [node.id, nodeName(node), ...node.keywords].join(' ').toLowerCase().includes(state.labelQuery)
+    })
+    $('#label-list').innerHTML = nodes.map((node) => `<button type="button" class="editor-item ${state.labelNode === node.id ? 'active' : ''}" data-label-node="${esc(node.id)}">
+      <span class="item-id">${esc(node.id)}</span><span class="item-name">${esc(nodeName(node))}</span>
+      <span class="item-meta">${node.label?.name ? '已标注' : '未标注'} · ${num(node.stats.size)} 篇</span>
+    </button>`).join('') || '<div class="empty">没有匹配的节点。</div>'
+  }
+
+  function fillLabelEditor() {
+    const node = state.byId.get(state.labelNode)
+    if (!node) return
+    $('#label-node-title').textContent = nodeName(node)
+    $('#label-node-meta').textContent = `${node.depth === 0 ? '根节点' : `第 ${node.depth} 层`} · ${num(node.stats.size)} 篇 · ${node.keywords.slice(0, 4).join(' · ') || '无关键词'}`
+    $('#label-node-id').textContent = node.id
+    $('#label-name').value = node.label?.name || node.name || ''
+    $('#label-summary').value = node.label?.summary || node.summary || ''
+    $('#label-note').value = node.label?.note || ''
+    $('#label-status').textContent = ''
+  }
+
+  function resultSummary(text) {
+    return text.split('\n')[0]
+      .replace(/^labels applied:/, '标注已写入：')
+      .replace(/^directions written:/, '方向已写入：')
+      .replace(/, cleared:/g, '，清除：')
+      .replace(/, unknown node ids:/g, '，未知节点：')
+      .replace(/, dropped /g, '，丢弃 ')
+  }
+
+  async function saveLabel(event) {
+    event.preventDefault()
+    const node = state.byId.get(state.labelNode)
+    if (!node) return
+    const name = $('#label-name').value.trim()
+    if (!name) {
+      $('#label-name').focus()
+      toast('节点名称不能为空')
+      return
+    }
+    const button = $('#label-save')
+    button.disabled = true
+    $('#label-status').textContent = '正在写入并重建 Wiki…'
+    try {
+      const payload = await actionApi('label', {
+        op: 'save',
+        root: state.data.root,
+        payload: JSON.stringify([{
+          nodeId: node.id,
+          name,
+          summary: $('#label-summary').value.trim(),
+          note: $('#label-note').value.trim(),
+        }]),
+      })
+      await refreshAtlas('label', node.id)
+      toast(resultSummary(payload.text))
+    } catch (error) {
+      $('#label-status').textContent = error instanceof Error ? error.message : String(error)
+      toast('标注保存失败')
+      button.disabled = false
+    }
+  }
+
+  function renderDirectionsView() {
+    const leaves = leafNodes()
+    if (!state.byId.has(state.directionNode)) {
+      state.directionNode = leaves[0]?.id
+    }
+    const covered = leaves.filter((node) => (state.directions.get(node.id)?.openProblems?.length ?? 0) > 0).length
+    $('#tool-view').innerHTML = `${toolHead(
+      'Directions',
+      '方向分析',
+      '为叶子方向编辑 open problems、研究判断和跨领域连接。保存后与 <code>field_atlas_directions</code> 走同一路径；证据只接受本节点论文，越界 id 会被丢弃。',
+      `<span class="tool-badge">${covered}/${leaves.length} 有 open problems</span>`,
+    )}
+      <div class="editor-layout">
+        <aside class="editor-list panel-card">
+          <div class="list-search"><input id="direction-editor-search" class="search" placeholder="搜索叶子方向…" value="${esc(state.directionQuery)}" aria-label="搜索方向分析节点"></div>
+          <div id="direction-editor-list" class="list-body"></div>
+        </aside>
+        <form id="direction-form" class="editor-form panel-card">
+          <div class="form-head"><div><div class="eyebrow">Selected leaf</div><h3 id="direction-node-title">—</h3><div id="direction-node-meta" class="form-meta"></div></div><span id="direction-node-id" class="form-id"></span></div>
+          <label class="field-label">Open problems <span>每行一条；最多 10 条</span><textarea id="dir-problems" class="field-textarea tall" placeholder="这个方向尚未解决的具体问题…"></textarea></label>
+          <label class="field-label">研究判断 <span>这些问题的共同难点、可切入的角度</span><textarea id="dir-angles" class="field-textarea"></textarea></label>
+          <label class="field-label">置信度 <span>grounded 表示有本节点语料支撑</span><select id="dir-confidence" class="field-input"><option value="tentative">初步，需要读原文确认</option><option value="grounded">有语料支撑</option></select></label>
+          <div class="cross-head"><div class="field-label">跨领域连接 <span>另一领域、可迁移机制、证据</span></div><button type="button" class="tool-btn" id="add-cross">＋ 添加</button></div>
+          <div id="cross-rows"></div>
+          <div class="form-actions"><button type="submit" class="load-button" id="direction-save">保存方向</button><button type="button" class="tool-btn" id="direction-reset">还原</button><span id="direction-status" class="form-status"></span></div>
+        </form>
+      </div>`
+    $('#direction-editor-search').addEventListener('input', (event) => {
+      state.directionQuery = event.target.value.trim().toLowerCase()
+      renderDirectionEditorList()
+    })
+    $('#direction-editor-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-direction-node]')
+      if (!button) return
+      state.directionNode = button.dataset.directionNode
+      renderDirectionEditorList()
+      fillDirectionEditor()
+    })
+    $('#add-cross').addEventListener('click', () => $('#cross-rows').insertAdjacentHTML('beforeend', crossRowHtml()))
+    $('#cross-rows').addEventListener('click', (event) => {
+      const remove = event.target.closest('[data-remove-cross]')
+      if (remove) remove.closest('[data-cross-row]')?.remove()
+    })
+    $('#direction-reset').addEventListener('click', fillDirectionEditor)
+    $('#direction-form').addEventListener('submit', saveDirection)
+    renderDirectionEditorList()
+    fillDirectionEditor()
+  }
+
+  function renderDirectionEditorList() {
+    const leaves = leafNodes().filter((node) => {
+      if (!state.directionQuery) return true
+      return [node.id, nodeName(node), ...node.keywords].join(' ').toLowerCase().includes(state.directionQuery)
+    })
+    $('#direction-editor-list').innerHTML = leaves.map((node) => {
+      const analysis = state.directions.get(node.id)
+      return `<button type="button" class="editor-item ${state.directionNode === node.id ? 'active' : ''}" data-direction-node="${esc(node.id)}">
+        <span class="item-id">${esc(node.id)}</span><span class="item-name">${esc(nodeName(node))}</span>
+        <span class="item-meta">${analysis?.openProblems?.length ? `◆ ${analysis.openProblems.length} 个问题` : '◇ 未填写'} · ${num(node.stats.size)} 篇</span>
+      </button>`
+    }).join('') || '<div class="empty">没有匹配的叶子方向。</div>'
+  }
+
+  function crossRowHtml(cross = {}) {
+    return `<div class="cross-row" data-cross-row>
+      <div class="cross-row-head"><input class="field-input" data-cross-domain placeholder="另一个领域，例如宇宙学" value="${esc(cross.domain || '')}"><button type="button" class="icon-btn" data-remove-cross aria-label="删除这一行">×</button></div>
+      <textarea class="field-textarea" data-cross-bridge placeholder="可迁移的机制、方法或共同结构">${esc(cross.bridge || '')}</textarea>
+      <input class="field-input mono" data-cross-papers placeholder="证据 arXiv id，逗号分隔；留空表示概念性判断" value="${esc((cross.papers || []).join(', '))}">
+    </div>`
+  }
+
+  function fillDirectionEditor() {
+    const node = state.byId.get(state.directionNode)
+    if (!node) return
+    const analysis = state.directions.get(node.id)
+    $('#direction-node-title').textContent = nodeName(node)
+    $('#direction-node-meta').textContent = `${num(node.stats.size)} 篇 · ${node.keywords.slice(0, 5).join(' · ') || '无关键词'}`
+    $('#direction-node-id').textContent = node.id
+    $('#dir-problems').value = (analysis?.openProblems || []).join('\n')
+    $('#dir-angles').value = analysis?.angles || ''
+    $('#dir-confidence').value = analysis?.confidence === 'grounded' ? 'grounded' : 'tentative'
+    $('#cross-rows').innerHTML = (analysis?.crossDomain || []).map(crossRowHtml).join('') || crossRowHtml()
+    $('#direction-status').textContent = ''
+  }
+
+  async function saveDirection(event) {
+    event.preventDefault()
+    const node = state.byId.get(state.directionNode)
+    if (!node) return
+    const crossDomain = [...document.querySelectorAll('[data-cross-row]')].map((row) => {
+      const domain = row.querySelector('[data-cross-domain]').value.trim()
+      const bridge = row.querySelector('[data-cross-bridge]').value.trim()
+      const papers = row.querySelector('[data-cross-papers]').value.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean)
+      return { domain, bridge, papers }
+    }).filter((cross) => cross.domain && cross.bridge)
+    const entry = {
+      nodeId: node.id,
+      openProblems: $('#dir-problems').value.split(/\r?\n/).map((v) => v.trim()).filter(Boolean),
+      angles: $('#dir-angles').value.trim(),
+      crossDomain,
+      confidence: $('#dir-confidence').value,
+    }
+    const button = $('#direction-save')
+    button.disabled = true
+    $('#direction-status').textContent = '正在写入方向分析…'
+    try {
+      const payload = await actionApi('directions', {
+        op: 'save',
+        root: state.data.root,
+        payload: JSON.stringify([entry]),
+      })
+      await refreshAtlas('directions', node.id)
+      toast(resultSummary(payload.text))
+    } catch (error) {
+      $('#direction-status').textContent = error instanceof Error ? error.message : String(error)
+      toast('方向保存失败')
+      button.disabled = false
+    }
+  }
+
+  function renderFulltextView() {
+    const stats = state.fulltextStats
+    const form = state.fulltextForm || { scope: 'representatives', limit: 1200, refresh: false, offline: false }
+    const rows = stats?.rows || []
+    $('#tool-view').innerHTML = `${toolHead(
+      'Full text',
+      'arXiv 正文入库',
+      '抓取 arXiv HTML、清洗正文并写入 <code>paper_texts</code> 与 FTS。抓取按 arXiv 要求串行，每篇间隔 3.2 秒；未提供 HTML 的论文记为 missing，不算任务失败。',
+      `<span class="tool-badge">${stats ? `${num(stats.ok)}/${num(stats.total)} 成功` : '读取中…'}</span>`,
+    )}
+      <div class="tool-stack">
+        <div class="panel-card">
+          <div class="tool-stats">
+            ${toolStat(stats?.total ?? 0, '正文记录')}
+            ${toolStat(stats?.ok ?? 0, '可查询正文')}
+            ${toolStat(stats?.missing ?? 0, '无 HTML')}
+            ${toolStat(stats?.errors ?? 0, '错误')}
+            ${toolStat(stats?.chars ?? 0, '清洗字符')}
+          </div>
+          <div class="control-grid">
+            <label class="field-label">范围<select id="ft-scope" class="field-input"><option value="representatives" ${form.scope === 'representatives' ? 'selected' : ''}>代表论文（每节点最多 3 篇）</option><option value="all" ${form.scope === 'all' ? 'selected' : ''}>全部语料（较慢）</option></select></label>
+            <label class="field-label">本次上限<input id="ft-limit" type="number" min="1" max="1200" class="field-input" value="${esc(form.limit)}"></label>
+            <label class="check-label"><input id="ft-refresh" type="checkbox" ${form.refresh ? 'checked' : ''}> 重抓已完成与缺页</label>
+            <label class="check-label"><input id="ft-offline" type="checkbox" ${form.offline ? 'checked' : ''}> 仅用本地缓存</label>
+          </div>
+          <div class="form-actions"><button type="button" class="load-button" id="ft-start">开始抓取</button><button type="button" class="tool-btn" id="ft-cancel" hidden>取消任务</button><span id="ft-hint" class="form-status">默认跳过已成功与已确认无 HTML 的论文；错误会重试。</span></div>
+          <div id="ft-status" class="job-status" hidden><div class="job-line"><span id="ft-stage" class="job-stage"></span><span id="ft-elapsed" class="job-elapsed"></span></div><div class="job-bar"><div id="ft-bar"></div></div><div id="ft-detail" class="job-detail"></div><div id="ft-error" class="job-error"></div></div>
+        </div>
+        <div class="panel-card">
+          <div class="card-head"><div><div class="eyebrow">Status</div><h3>逐篇状态</h3></div><span class="form-meta">${stats ? `${num(rows.length)} 行，缺失与错误优先` : '正在读取数据库…'}</span></div>
+          ${state.fulltextError ? `<div class="inline-error">${esc(state.fulltextError)}</div>` : ''}
+          <div class="table-wrap"><table class="result-table"><thead><tr><th>arXiv</th><th>标题</th><th>状态</th><th>字符</th><th>说明</th></tr></thead><tbody>${rows.slice(0, 200).map((row) => `<tr><td class="mono-cell">${esc(row.paper_id)}</td><td>${esc(short(row.title, 72))}</td><td><span class="status-pill ${esc(row.status)}">${esc(row.status)}</span></td><td class="num-cell">${num(row.chars)}</td><td class="muted-cell">${esc(short(row.error || row.source_url || '', 80))}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">还没有正文记录。</td></tr>'}</tbody></table></div>
+        </div>
+      </div>`
+    const saveForm = () => {
+      state.fulltextForm = {
+        scope: $('#ft-scope').value,
+        limit: Math.max(1, Math.min(1200, Number($('#ft-limit').value) || 1200)),
+        refresh: $('#ft-refresh').checked,
+        offline: $('#ft-offline').checked,
+      }
+    }
+    for (const selector of ['#ft-scope', '#ft-limit', '#ft-refresh', '#ft-offline']) {
+      $(selector).addEventListener('change', saveForm)
+    }
+    $('#ft-start').addEventListener('click', startFulltext)
+    $('#ft-cancel').addEventListener('click', cancelFulltext)
+    if (stats === null && !state.fulltextLoading && !state.fulltextError) void loadFulltextStats()
+    if (state.fulltextJob) renderFulltextJob(state.fulltextJob)
+  }
+
+  async function loadFulltextStats() {
+    if (state.fulltextLoading) return
+    state.fulltextLoading = true
+    state.fulltextError = ''
+    try {
+      const payload = await readApi('fulltext', { root: state.data.root })
+      state.fulltextStats = payload
+    } catch (error) {
+      state.fulltextError = error instanceof Error ? error.message : String(error)
+    } finally {
+      state.fulltextLoading = false
+      if (state.view === 'fulltext') renderFulltextView()
+    }
+  }
+
+  function renderFulltextJob(job) {
+    const active = job && (job.status === 'queued' || job.status === 'running')
+    const start = $('#ft-start')
+    const cancel = $('#ft-cancel')
+    if (start) {
+      start.hidden = Boolean(active)
+      start.disabled = Boolean(active)
+    }
+    if (cancel) cancel.hidden = !active
+    const panel = $('#ft-status')
+    if (!panel) return
+    panel.hidden = !job
+    if (!job) return
+    panel.dataset.state = job.status
+    const stages = { queued: '等待执行', fulltext: '抓取与清洗', cancelling: '正在取消', done: '正文入库完成', error: '正文抓取失败', cancelled: '已取消' }
+    $('#ft-stage').textContent = stages[job.stage] || stages[job.status] || job.stage || job.status
+    $('#ft-detail').textContent = job.detail || ''
+    $('#ft-error').textContent = job.error || ''
+    $('#ft-bar').style.width = job.status === 'done' ? '100%' : active ? '38%' : '100%'
+    $('#ft-bar').classList.toggle('indeterminate', Boolean(active))
+    $('#ft-elapsed').textContent = `${Math.round(Number(job.elapsedMs || 0) / 1000)} s`
+  }
+
+  async function startFulltext() {
+    const start = $('#ft-start')
+    start.disabled = true
+    $('#ft-hint').textContent = '正在启动…'
+    try {
+      state.fulltextForm = {
+        scope: $('#ft-scope').value,
+        limit: Math.max(1, Math.min(1200, Number($('#ft-limit').value) || 1200)),
+        refresh: $('#ft-refresh').checked,
+        offline: $('#ft-offline').checked,
+      }
+      const url = buildApi('api/fulltext')
+      url.searchParams.set('op', 'start')
+      url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
+      url.searchParams.set('root', state.data.root)
+      url.searchParams.set('scope', state.fulltextForm.scope)
+      url.searchParams.set('limit', String(state.fulltextForm.limit))
+      url.searchParams.set('refresh', state.fulltextForm.refresh ? '1' : '0')
+      url.searchParams.set('offline', state.fulltextForm.offline ? '1' : '0')
+      const response = await fetch(url, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.fulltextJob = { id: payload.jobId, status: 'queued', stage: 'queued', detail: '正文任务已进入队列', elapsedMs: 0 }
+      renderFulltextJob(state.fulltextJob)
+      void pollFulltext(payload.jobId)
+    } catch (error) {
+      $('#ft-hint').textContent = error instanceof Error ? error.message : String(error)
+      start.disabled = false
+    }
+  }
+
+  async function pollFulltext(id) {
+    let failures = 0
+    while (state.fulltextJob?.id === id) {
+      try {
+        const url = buildApi('api/fulltext')
+        url.searchParams.set('id', id)
+        const response = await fetch(url, { cache: 'no-store' })
+        const job = await response.json()
+        if (!response.ok) throw new Error(job.error || `HTTP ${response.status}`)
+        failures = 0
+        state.fulltextJob = job
+        renderFulltextJob(job)
+        if (job.status === 'done' || job.status === 'error' || job.status === 'cancelled') {
+          state.fulltextStats = null
+          if (state.view === 'fulltext') void loadFulltextStats()
+          if (job.status === 'done') toast(job.detail || '正文入库完成')
+          else if (job.status === 'error') toast(`正文抓取失败：${job.error || ''}`)
+          return
+        }
+      } catch (error) {
+        failures += 1
+        if (failures >= 5) {
+          $('#ft-hint').textContent = '无法读取任务状态；请保持应用运行并稍后重试'
+          failures = 0
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 900))
+    }
+  }
+
+  async function cancelFulltext() {
+    const job = state.fulltextJob
+    if (!job?.id) return
+    $('#ft-cancel').disabled = true
+    try {
+      const url = buildApi('api/fulltext')
+      url.searchParams.set('id', job.id)
+      url.searchParams.set('op', 'cancel')
+      url.searchParams.set('key', window.__FIELD_ATLAS_ACTION__ || '')
+      const response = await fetch(url, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.fulltextJob = payload
+      renderFulltextJob(payload)
+    } catch (error) {
+      $('#ft-hint').textContent = error instanceof Error ? error.message : String(error)
+    } finally {
+      $('#ft-cancel').disabled = false
+    }
+  }
+
+  const QUERY_PRESETS = [
+    ['论文总览', `SELECT id, title, published, primary_category\nFROM papers\nORDER BY published DESC\nLIMIT 20`],
+    ['正文状态', `SELECT paper_id, status, chars\nFROM paper_texts\nORDER BY CASE status WHEN 'missing' THEN 0 WHEN 'error' THEN 1 ELSE 2 END, chars DESC\nLIMIT 50`],
+    ['节点规模', `SELECT node_id, size, growth\nFROM nodes\nORDER BY size DESC\nLIMIT 30`],
+    ['正文检索', `SELECT paper_id, snippet(paper_texts_fts, 2, '[', ']', '…', 18) AS snippet\nFROM paper_texts_fts\nWHERE paper_texts_fts MATCH 'entanglement'\nLIMIT 20`],
+  ]
+
+  function renderQueryView() {
+    if (!state.querySql) state.querySql = QUERY_PRESETS[0][1]
+    const result = state.queryResult
+    $('#tool-view').innerHTML = `${toolHead(
+      'SQL console',
+      '数据库查询',
+      '只读查询 <code>atlas.db</code>：papers、nodes、directions、paper_texts 与两个 FTS 表。查询自动追加 LIMIT；写语句会被拒绝。',
+      '<span class="tool-badge">只读</span>',
+    )}
+      <div class="query-layout">
+        <div class="panel-card query-main">
+          <div class="query-toolbar"><div class="preset-row">${QUERY_PRESETS.map(([label, sql], index) => `<button type="button" class="chip" data-query-preset="${index}">${esc(label)}</button>`).join('')}</div><label class="inline-field">上限 <input id="query-limit" type="number" min="1" max="1000" value="100" class="field-input limit-input"></label></div>
+          <textarea id="query-sql" class="field-textarea code-area" spellcheck="false">${esc(state.querySql)}</textarea>
+          <div class="form-actions"><button type="button" class="load-button" id="query-run">运行查询</button><span id="query-status" class="form-status"></span></div>
+          <div id="query-result">${renderQueryResult(result)}</div>
+        </div>
+        <aside class="panel-card query-help">
+          <div class="eyebrow">Schema</div><h3>常用表</h3>
+          <dl class="schema-list"><dt>papers</dt><dd>论文元数据与摘要</dd><dt>nodes</dt><dd>树节点、父节点与统计</dd><dt>directions</dt><dd>open problems、判断、交叉</dd><dt>paper_texts</dt><dd>清洗后的 arXiv 正文</dd><dt>paper_texts_fts</dt><dd>正文全文索引</dd><dt>papers_fts</dt><dd>标题与摘要索引</dd></dl>
+          <p class="help-note">正文检索示例：</p><pre class="mini-code">SELECT paper_id, snippet(paper_texts_fts, 2, '[', ']', '…', 20)
+FROM paper_texts_fts
+WHERE paper_texts_fts MATCH 'gravitational'
+LIMIT 10;</pre>
+        </aside>
+      </div>`
+    $('#query-run').addEventListener('click', runQuery)
+    document.querySelectorAll('[data-query-preset]').forEach((button) => button.addEventListener('click', () => {
+      const preset = QUERY_PRESETS[Number(button.dataset.queryPreset)]
+      if (!preset) return
+      state.querySql = preset[1]
+      $('#query-sql').value = preset[1]
+      void runQuery()
+    }))
+    $('#query-sql').addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void runQuery() }
+    })
+  }
+
+  function renderQueryResult(result) {
+    if (!result) return '<div class="empty">运行查询后在这里显示结果。</div>'
+    if (result.error) return `<div class="inline-error">${esc(result.error)}</div>`
+    const columns = result.columns || []
+    const rows = result.rows || []
+    if (columns.length === 0) return '<div class="empty">查询成功，返回 0 行。</div>'
+    return `<div class="result-meta">${num(rows.length)} 行${result.truncated ? ' · 已截断' : ''}</div><div class="table-wrap"><table class="result-table"><thead><tr>${columns.map((column) => `<th>${esc(column)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map((column) => `<td>${esc(formatCell(row[column]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  }
+
+  function formatCell(value) {
+    if (value === null || value === undefined) return 'NULL'
+    if (typeof value === 'object') return JSON.stringify(value)
+    const text = String(value)
+    return text.length > 400 ? `${text.slice(0, 399)}…` : text
+  }
+
+  async function runQuery() {
+    const sql = $('#query-sql').value.trim()
+    if (!sql) return
+    state.querySql = sql
+    const limit = Math.max(1, Math.min(1000, Number($('#query-limit').value) || 100))
+    $('#query-run').disabled = true
+    $('#query-status').textContent = '查询中…'
+    try {
+      const params = new URLSearchParams({ root: state.data.root, sql, limit: String(limit) })
+      const response = await fetch(`${buildApi('api/query')}?${params}`, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.queryResult = payload
+      state.queryError = ''
+      renderQueryView()
+    } catch (error) {
+      state.queryResult = { error: error instanceof Error ? error.message : String(error) }
+      state.queryError = state.queryResult.error
+      renderQueryView()
+    }
+  }
+
+  function renderVerifyView() {
+    const report = state.verifyReport
+    const passed = report?.checks?.filter((check) => check.ok).length ?? 0
+    const total = report?.checks?.length ?? 0
+    $('#tool-view').innerHTML = `${toolHead(
+      'Verification',
+      '完整性核对',
+      '核对文件、论文成员关系、方向证据、SQLite 与正文记录。离线核对不访问网络；在线回查会重新请求 arXiv 与 INSPIRE，可能持续数分钟。',
+      report ? `<span class="tool-badge ${report.ok ? 'good' : 'warn'}">${report.ok ? 'PASS' : 'FAIL'} · ${passed}/${total}</span>` : '',
+    )}
+      <div class="tool-stack">
+        <div class="panel-card">
+          <div class="form-actions"><button type="button" class="load-button" id="verify-offline" ${state.verifyBusy ? 'disabled' : ''}>离线核对</button><button type="button" class="tool-btn" id="verify-online" ${state.verifyBusy ? 'disabled' : ''}>在线回查</button><span id="verify-status" class="form-status">${state.verifyBusy ? '正在核对…' : '选择核对方式'}</span></div>
+          ${report ? `<div class="verify-summary ${report.ok ? 'good' : 'warn'}"><strong>${report.ok ? '全部检查通过' : '存在未通过检查'}</strong><span>${passed}/${total} 项通过</span></div>` : '<div class="empty">尚未运行核对。</div>'}
+        </div>
+        ${report ? `<div class="panel-card"><div class="card-head"><div><div class="eyebrow">Checks</div><h3>检查项</h3></div></div><div class="check-list">${report.checks.map((check) => `<div class="check-item ${check.ok ? 'ok' : 'bad'}"><span class="check-icon">${check.ok ? '✓' : '✗'}</span><div><div class="check-name">${esc(check.name)}</div><div class="check-detail">${esc(check.detail)}</div></div></div>`).join('')}</div></div><details class="raw-report"><summary>原始报告</summary><pre>${esc(report.text)}</pre></details>` : ''}
+      </div>`
+    $('#verify-offline').addEventListener('click', () => void runVerify(false))
+    $('#verify-online').addEventListener('click', () => void runVerify(true))
+  }
+
+  async function runVerify(online) {
+    if (state.verifyBusy) return
+    state.verifyBusy = true
+    renderVerifyView()
+    try {
+      const params = new URLSearchParams({ root: state.data.root, online: online ? '1' : '0' })
+      const response = await fetch(`${buildApi('api/verify')}?${params}`, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      state.verifyReport = payload
+      toast(payload.ok ? '核对通过' : '核对发现未通过项')
+    } catch (error) {
+      state.verifyReport = { ok: false, checks: [], text: error instanceof Error ? error.message : String(error) }
+      toast('核对失败')
+    } finally {
+      state.verifyBusy = false
+      if (state.view === 'verify') renderVerifyView()
+    }
+  }
+
+  async function showInspectReport() {
+    const node = state.byId.get(state.selected)
+    if (!node) return
+    let dialog = $('#inspect-dialog')
+    if (!dialog) {
+      document.body.insertAdjacentHTML('beforeend', `<dialog class="build-dialog inspect-dialog" id="inspect-dialog"><div class="build-card"><div class="build-head"><div><div class="eyebrow">Inspect</div><h2>节点检查报告</h2></div><button type="button" class="dialog-close" id="inspect-close" aria-label="关闭">×</button></div><p class="build-intro" id="inspect-intro"></p><pre class="report-pre" id="inspect-text">正在读取…</pre></div></dialog>`)
+      dialog = $('#inspect-dialog')
+      $('#inspect-close').addEventListener('click', () => dialog.close())
+      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close() })
+    }
+    $('#inspect-intro').textContent = `${node.id} · ${nodeName(node)}`
+    $('#inspect-text').textContent = '正在读取证据报告…'
+    if (!dialog.open) dialog.showModal()
+    try {
+      const params = new URLSearchParams({ root: state.data.root, node: node.id })
+      const response = await fetch(`${buildApi('api/inspect')}?${params}`, { cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+      $('#inspect-text').textContent = payload.text
+    } catch (error) {
+      $('#inspect-text').textContent = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  async function readApi(path, params) {
+    const url = buildApi(`api/${path}`)
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value))
+    const response = await fetch(url, { cache: 'no-store' })
+    const payload = await response.json()
+    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+    return payload
+  }
+
+  async function actionApi(path, params) {
+    return readApi(path, { ...params, key: window.__FIELD_ATLAS_ACTION__ || '' })
+  }
+
+  async function refreshAtlas(view = state.view, selected = state.selected) {
+    const url = buildApi('api/atlas')
+    url.searchParams.set('root', state.data.root)
+    const response = await fetch(url, { cache: 'no-store' })
+    const payload = await response.json()
+    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+    init(payload, { view, selected })
   }
 
   function portableSvg() {
@@ -694,20 +1345,26 @@
     }
   }
 
-  function init(data) {
+  function init(data, options = {}) {
+    const rootChanged = state.data?.root !== data.root
     state.data = data
     state.byId = new Map(data.tree.map((node) => [node.id, node]))
     state.papers = new Map(data.papers.map((paper) => [paper.id, paper]))
     state.directions = new Map(data.directions.map((entry) => [entry.nodeId, entry]))
-    state.selected = data.manifest.tree.rootId
+    state.selected = options.selected && state.byId.has(options.selected) ? options.selected : data.manifest.tree.rootId
     state.collapsed = new Set()
     state.query = ''
     state.tab = 'overview'
+    state.view = options.view || 'atlas'
+    state.verifyReport = null
+    if (rootChanged) {
+      state.fulltextStats = null
+      state.fulltextJob = null
+      state.fulltextError = ''
+      state.queryResult = null
+    }
     shell()
-    renderDirections()
-    renderTree()
-    renderInspector()
-    requestAnimationFrame(fitTree)
+    setView(state.view)
   }
 
   function loadScreen(root, error) {

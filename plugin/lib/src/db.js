@@ -330,7 +330,13 @@ export function queryAtlas(db, sql, limit = 100) {
     if (FORBIDDEN.test(trimmed))
         throw new Error('query contains a statement that could modify the database');
     const capped = Math.min(1000, Math.max(1, Math.round(limit)));
-    const rows = db.prepare(`${trimmed} LIMIT ${capped}`).all();
+    // A user-supplied trailing LIMIT is part of the query. Wrapping it keeps that
+    // limit authoritative while still enforcing the console's hard cap.
+    const hasTrailingLimit = /\blimit\s+\d+(?:\s*,\s*\d+)?(?:\s+offset\s+\d+)?\s*$/i.test(trimmed);
+    const statement = hasTrailingLimit && !/^explain\b/i.test(trimmed)
+        ? `SELECT * FROM (${trimmed}) LIMIT ${capped}`
+        : `${trimmed} LIMIT ${capped}`;
+    const rows = db.prepare(statement).all();
     const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
     return { columns, rows, truncated: rows.length >= capped };
 }

@@ -7,6 +7,7 @@
  * workbench.html; the DSH route leaves it empty and fetches the read-only API.
  */
 import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
@@ -14,7 +15,14 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { AtlasManifest, Paper, TreeNode } from './types.ts'
 import type { BuildOptions, BuildResult } from './atlas.ts'
-import { readAtlasDirections, type DirectionEntry } from './db.ts'
+import { applyDirections, applyLabels, inspectAtlas, verifyAtlas, type LabelEntry } from './atlas.ts'
+import {
+  openAtlasDb,
+  queryAtlas,
+  readAtlasDirections,
+  readPaperTextStats,
+  type DirectionEntry,
+} from './db.ts'
 import { readJson, writeText } from './util.ts'
 
 const ASSET_DIR = dirname(fileURLToPath(import.meta.url))
@@ -82,6 +90,7 @@ export async function renderWorkbenchDocument(data: WorkbenchData | null, action
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
 <title>Field Atlas · 交互式领域工作台</title>
 <style>${css}</style>
 </head>
@@ -115,11 +124,19 @@ type DirectionExecutor = (
   signal: AbortSignal,
   onProgress: (stage: string, detail: string) => void,
 ) => Promise<{ applied: number; skipped: number; failed: string[]; total: number }>
+export interface FullTextRunOptions {
+  scope: 'representatives' | 'all'
+  limit?: number
+  refresh?: boolean
+  offline?: boolean
+}
+
 type FullTextExecutor = (
   root: string,
+  options: FullTextRunOptions,
   signal: AbortSignal,
   onProgress: (stage: string, detail: string) => void,
-) => Promise<{ ok: number; selected: number; missing: number; errors: number; chars: number }>
+) => Promise<{ ok: number; attempted?: number; skipped?: number; selected: number; missing: number; errors: number; chars: number }>
 type BuildJobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled'
 
 interface BuildJob {
@@ -142,6 +159,19 @@ interface BuildJob {
   fullTextTotal?: number
   fullTextChars?: number
   warning?: string
+  controller: AbortController
+}
+
+interface FullTextJob {
+  id: string
+  root: string
+  status: BuildJobStatus
+  stage: string
+  detail: string
+  createdAt: number
+  updatedAt: number
+  result?: { ok: number; attempted?: number; skipped?: number; selected: number; missing: number; errors: number; chars: number }
+  error?: string
   controller: AbortController
 }
 
@@ -186,6 +216,60 @@ function buildInput(value: unknown): { options: Omit<BuildOptions, 'signal' | 'o
   }
 }
 
+function publicFullTextJob(job: FullTextJob): Record<string, unknown> {
+  return {
+    id: job.id,
+    root: job.root,
+    status: job.status,
+    stage: job.stage,
+    detail: job.detail,
+    result: job.result,
+    error: job.error,
+    elapsedMs: Date.now() - job.createdAt,
+  }
+}
+
+function fullTextStatus(root: string): Record<string, unknown> {
+  const db = openAtlasDb(root)
+  try {
+    const stats = readPaperTextStats(db)
+    const total = (db.prepare('SELECT count(*) c FROM papers').get() as { c: number }).c
+    const rows = db.prepare(
+      `SELECT paper_id, title, status, chars, sections, source_url, error, fetched_at
+       FROM paper_texts
+       ORDER BY CASE status WHEN 'missing' THEN 0 WHEN 'error' THEN 1 ELSE 2 END, paper_id
+       LIMIT 500`,
+    ).all()
+    return { root, papers: total, ...stats, rows }
+  } finally {
+    db.close()
+  }
+}
+
+async function mergedLabelEntries(root: string, entries: LabelEntry[]): Promise<LabelEntry[]> {
+  const tree = await readJson<TreeNode[]>(join(root, 'tree.json'))
+  const merged = new Map<string, LabelEntry>()
+  for (const node of tree) {
+    if (node.label === undefined) continue
+    merged.set(node.id, {
+      nodeId: node.id,
+      name: node.label.name,
+      summary: node.label.summary,
+      note: node.label.note,
+    })
+  }
+  for (const entry of entries) {
+    const previous = merged.get(entry.nodeId)
+    merged.set(entry.nodeId, {
+      nodeId: entry.nodeId,
+      name: entry.name ?? previous?.name,
+      summary: entry.summary ?? previous?.summary,
+      note: entry.note ?? previous?.note,
+    })
+  }
+  return [...merged.values()]
+}
+
 function publicJob(job: BuildJob): Record<string, unknown> {
   return {
     id: job.id,
@@ -221,9 +305,19 @@ export function registerWorkbenchRoutes(
     register(route: { kind: 'prefix'; path: string; resource: (request: Request) => Promise<Response> }): () => void
   } }).webServer
   const jobs = new Map<string, BuildJob>()
+  const fulltextJobs = new Map<string, FullTextJob>()
   // DSH 0.2.2 resources admit GET/HEAD only. Mutating operations therefore use
   // explicit GET actions guarded by this per-page, unguessable capability token.
   const actionToken = randomUUID()
+
+  function anyActive(): boolean {
+    return [...jobs.values()].some((job) => job.status === 'queued' || job.status === 'running')
+      || [...fulltextJobs.values()].some((job) => job.status === 'queued' || job.status === 'running')
+  }
+
+  function validRoot(root: string): boolean {
+    return root.trim().length > 0 && existsSync(join(root, 'atlas.json'))
+  }
 
   function pruneJobs(): void {
     if (jobs.size <= 20) return
@@ -231,6 +325,15 @@ export function registerWorkbenchRoutes(
       if (job.status === 'queued' || job.status === 'running') continue
       jobs.delete(job.id)
       if (jobs.size <= 12) break
+    }
+  }
+
+  function pruneFullTextJobs(): void {
+    if (fulltextJobs.size <= 20) return
+    for (const job of fulltextJobs.values()) {
+      if (job.status === 'queued' || job.status === 'running') continue
+      fulltextJobs.delete(job.id)
+      if (fulltextJobs.size <= 12) break
     }
   }
 
@@ -243,8 +346,8 @@ export function registerWorkbenchRoutes(
         if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
         if (url.searchParams.get('op') === 'start') {
           if (url.searchParams.get('key') !== actionToken) return jsonResponse({ error: '无效或过期的页面操作令牌，请刷新工作台。' }, 403)
-          if ([...jobs.values()].some((job) => job.status === 'queued' || job.status === 'running')) {
-            return jsonResponse({ error: '已有一个图谱正在生成；请先等待完成或取消该任务。' }, 409)
+          if (anyActive()) {
+            return jsonResponse({ error: '已有一个建图或正文任务正在运行；请先等待完成或取消该任务。' }, 409)
           }
           const payload = url.searchParams.get('payload') ?? ''
           if (payload.length > 65_536) return jsonResponse({ error: '请求过大' }, 413)
@@ -333,7 +436,7 @@ export function registerWorkbenchRoutes(
                   job.detail = '正在抓取代表论文的 arXiv HTML 正文并写入数据库（约 2–4 分钟）'
                   job.updatedAt = Date.now()
                   try {
-                    const full = await executeFullText(result.root, controller.signal, (stage, detail) => {
+                    const full = await executeFullText(result.root, { scope: 'representatives' }, controller.signal, (stage, detail) => {
                       job.stage = stage
                       job.detail = detail
                       job.updatedAt = Date.now()
@@ -385,6 +488,214 @@ export function registerWorkbenchRoutes(
         }
         if (request.method === 'GET' || request.method === 'HEAD') return jsonResponse(publicJob(job))
         return jsonResponse({ error: 'method not allowed' }, 405)
+      }
+      if (url.pathname === '/field-atlas/api/label') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
+        if (url.searchParams.get('op') !== 'save') return jsonResponse({ error: 'unknown label operation' }, 400)
+        if (url.searchParams.get('key') !== actionToken) return jsonResponse({ error: '无效或过期的页面操作令牌，请刷新工作台。' }, 403)
+        const root = url.searchParams.get('root') ?? ''
+        const payload = url.searchParams.get('payload') ?? ''
+        if (!validRoot(root)) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+        if (anyActive()) return jsonResponse({ error: '建图或正文任务正在运行；请等待完成后再改标注。' }, 409)
+        if (payload.length > 262_144) return jsonResponse({ error: '标注请求过大' }, 413)
+        let raw: unknown
+        try {
+          raw = JSON.parse(payload)
+        } catch {
+          return jsonResponse({ error: '标注请求不是合法 JSON' }, 400)
+        }
+        if (!Array.isArray(raw) || raw.length === 0 || raw.length > 200) {
+          return jsonResponse({ error: '标注请求必须是 1–200 条记录的数组' }, 400)
+        }
+        const entries: LabelEntry[] = []
+        for (const item of raw) {
+          if (typeof item !== 'object' || item === null) return jsonResponse({ error: '标注条目必须是对象' }, 400)
+          const entry = item as Record<string, unknown>
+          const nodeId = typeof entry.nodeId === 'string' ? entry.nodeId.trim() : ''
+          if (!nodeId) return jsonResponse({ error: '标注条目缺少 nodeId' }, 400)
+          const name = typeof entry.name === 'string' ? entry.name.trim().slice(0, 120) : undefined
+          if (name !== undefined && name.length === 0) return jsonResponse({ error: `节点 ${nodeId} 的名称不能为空` }, 400)
+          entries.push({
+            nodeId,
+            name,
+            summary: typeof entry.summary === 'string' ? entry.summary.trim().slice(0, 20_000) : undefined,
+            note: typeof entry.note === 'string' ? entry.note.trim().slice(0, 4_000) : undefined,
+          })
+        }
+        try {
+          const merged = await mergedLabelEntries(root, entries)
+          return jsonResponse({ ok: true, text: await applyLabels(root, merged) })
+        } catch (error) {
+          return jsonResponse({ error: `写入标注失败：${error instanceof Error ? error.message : String(error)}` }, 400)
+        }
+      }
+      if (url.pathname === '/field-atlas/api/directions') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
+        if (url.searchParams.get('op') !== 'save') return jsonResponse({ error: 'unknown directions operation' }, 400)
+        if (url.searchParams.get('key') !== actionToken) return jsonResponse({ error: '无效或过期的页面操作令牌，请刷新工作台。' }, 403)
+        const root = url.searchParams.get('root') ?? ''
+        const payload = url.searchParams.get('payload') ?? ''
+        if (!validRoot(root)) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+        if (anyActive()) return jsonResponse({ error: '建图或正文任务正在运行；请等待完成后再改方向。' }, 409)
+        if (payload.length > 262_144) return jsonResponse({ error: '方向请求过大' }, 413)
+        let raw: unknown
+        try {
+          raw = JSON.parse(payload)
+        } catch {
+          return jsonResponse({ error: '方向请求不是合法 JSON' }, 400)
+        }
+        if (!Array.isArray(raw) || raw.length === 0 || raw.length > 50) {
+          return jsonResponse({ error: '方向请求必须是 1–50 条记录的数组' }, 400)
+        }
+        const entries: DirectionEntry[] = []
+        for (const item of raw) {
+          if (typeof item !== 'object' || item === null) return jsonResponse({ error: '方向条目必须是对象' }, 400)
+          const entry = item as Record<string, unknown>
+          const nodeId = typeof entry.nodeId === 'string' ? entry.nodeId.trim() : ''
+          if (!nodeId) return jsonResponse({ error: '方向条目缺少 nodeId' }, 400)
+          const openProblems = Array.isArray(entry.openProblems)
+            ? entry.openProblems.filter((v): v is string => typeof v === 'string').map((v) => v.trim().slice(0, 4_000)).filter(Boolean).slice(0, 10)
+            : []
+          const crossDomain = Array.isArray(entry.crossDomain)
+            ? entry.crossDomain.flatMap((value) => {
+                if (typeof value !== 'object' || value === null) return []
+                const cross = value as Record<string, unknown>
+                const domain = typeof cross.domain === 'string' ? cross.domain.trim().slice(0, 160) : ''
+                const bridge = typeof cross.bridge === 'string' ? cross.bridge.trim().slice(0, 4_000) : ''
+                if (!domain || !bridge) return []
+                return [{
+                  domain,
+                  bridge,
+                  nodeIds: Array.isArray(cross.nodeIds) ? cross.nodeIds.filter((v): v is string => typeof v === 'string').slice(0, 20) : undefined,
+                  papers: Array.isArray(cross.papers) ? cross.papers.filter((v): v is string => typeof v === 'string').slice(0, 30) : undefined,
+                }]
+              }).slice(0, 12)
+            : []
+          entries.push({
+            nodeId,
+            openProblems,
+            angles: typeof entry.angles === 'string' ? entry.angles.trim().slice(0, 8_000) : undefined,
+            crossDomain,
+            confidence: entry.confidence === 'grounded' ? 'grounded' : 'tentative',
+          })
+        }
+        try {
+          return jsonResponse({ ok: true, text: await applyDirections(root, entries) })
+        } catch (error) {
+          return jsonResponse({ error: `写入方向失败：${error instanceof Error ? error.message : String(error)}` }, 400)
+        }
+      }
+      if (url.pathname === '/field-atlas/api/query') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
+        const root = url.searchParams.get('root') ?? ''
+        const sql = url.searchParams.get('sql') ?? ''
+        if (!validRoot(root)) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+        if (!sql.trim()) return jsonResponse({ error: '请提供 atlasDir 与 SQL' }, 400)
+        const limit = Math.min(1_000, Math.max(1, Number(url.searchParams.get('limit') ?? 100) || 100))
+        const db = openAtlasDb(root)
+        try {
+          return jsonResponse(queryAtlas(db, sql, limit))
+        } catch (error) {
+          return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400)
+        } finally {
+          db.close()
+        }
+      }
+      if (url.pathname === '/field-atlas/api/inspect') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
+        const root = url.searchParams.get('root') ?? ''
+        const node = url.searchParams.get('node') ?? undefined
+        if (!validRoot(root)) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+        try {
+          return jsonResponse({ text: await inspectAtlas(root, node) })
+        } catch (error) {
+          return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400)
+        }
+      }
+      if (url.pathname === '/field-atlas/api/verify') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
+        const root = url.searchParams.get('root') ?? ''
+        if (!validRoot(root)) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+        try {
+          return jsonResponse(await verifyAtlas(root, { online: url.searchParams.get('online') === '1' }))
+        } catch (error) {
+          return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400)
+        }
+      }
+      if (url.pathname === '/field-atlas/api/fulltext') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
+        if (url.searchParams.get('op') === 'start') {
+          if (url.searchParams.get('key') !== actionToken) return jsonResponse({ error: '无效或过期的页面操作令牌，请刷新工作台。' }, 403)
+          if (anyActive()) return jsonResponse({ error: '已有建图或正文任务正在运行；请先等待完成或取消。' }, 409)
+          if (!executeFullText) return jsonResponse({ error: '当前环境没有正文抓取服务' }, 503)
+          const root = url.searchParams.get('root') ?? ''
+          if (!existsSync(join(root, 'atlas.json'))) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+          const scope = url.searchParams.get('scope') === 'all' ? 'all' : 'representatives'
+          const limitRaw = Number(url.searchParams.get('limit') ?? 1200)
+          const limit = Number.isFinite(limitRaw) ? Math.min(1_200, Math.max(1, Math.round(limitRaw))) : 1_200
+          const controller = new AbortController()
+          const now = Date.now()
+          const job: FullTextJob = {
+            id: randomUUID(), root, status: 'queued', stage: 'queued', detail: '正文任务已进入队列',
+            createdAt: now, updatedAt: now, controller,
+          }
+          fulltextJobs.set(job.id, job)
+          pruneFullTextJobs()
+          void (async () => {
+            job.status = 'running'
+            job.stage = 'fulltext'
+            job.detail = '正在抓取 arXiv HTML 并清洗入库'
+            job.updatedAt = Date.now()
+            try {
+              job.result = await executeFullText(root, {
+                scope,
+                limit,
+                refresh: url.searchParams.get('refresh') === '1',
+                offline: url.searchParams.get('offline') === '1',
+              }, controller.signal, (stage, detail) => {
+                job.stage = stage
+                job.detail = detail
+                job.updatedAt = Date.now()
+              })
+              job.status = 'done'
+              job.stage = 'done'
+              job.detail = job.result.attempted === 0
+                ? `本次没有新抓取：${job.result.selected} 篇已跳过`
+                : `正文入库完成：${job.result.attempted ?? job.result.ok}/${job.result.selected} 篇尝试，${job.result.ok} 篇可查询`
+              job.updatedAt = Date.now()
+              job.updatedAt = Date.now()
+            } catch (error) {
+              job.status = controller.signal.aborted || (error instanceof Error && error.name === 'AbortError') ? 'cancelled' : 'error'
+              job.stage = job.status
+              job.detail = job.status === 'cancelled' ? '正文任务已取消' : '正文抓取失败'
+              job.error = error instanceof Error ? error.message : String(error)
+              job.updatedAt = Date.now()
+            }
+          })()
+          return jsonResponse({ jobId: job.id }, 202)
+        }
+        const id = url.searchParams.get('id') ?? ''
+        if (id) {
+          const job = fulltextJobs.get(id)
+          if (!job) return jsonResponse({ error: '正文任务不存在或已被清理' }, 404)
+          if (url.searchParams.get('op') === 'cancel') {
+            if (url.searchParams.get('key') !== actionToken) return jsonResponse({ error: '无效或过期的页面操作令牌，请刷新工作台。' }, 403)
+            if (job.status !== 'queued' && job.status !== 'running') return jsonResponse({ error: '任务已经结束' }, 409)
+            job.stage = 'cancelling'
+            job.detail = '正在取消；将在当前请求边界停止'
+            job.updatedAt = Date.now()
+            job.controller.abort(new Error('用户在工作台取消了正文抓取'))
+            return jsonResponse(publicFullTextJob(job), 202)
+          }
+          return jsonResponse(publicFullTextJob(job))
+        }
+        const root = url.searchParams.get('root') ?? ''
+        if (!existsSync(join(root, 'atlas.json'))) return jsonResponse({ error: '图谱目录不存在或缺少 atlas.json' }, 400)
+        try {
+          return jsonResponse(fullTextStatus(root))
+        } catch (error) {
+          return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400)
+        }
       }
       if (url.pathname === '/field-atlas/api/atlas') {
         if (request.method !== 'GET') return jsonResponse({ error: 'method not allowed' }, 405)

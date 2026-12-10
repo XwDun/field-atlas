@@ -2,6 +2,18 @@
 
 把一个研究方向和一段时间窗变成**可核对的知识树**：arXiv 检索 → INSPIRE 引用增强 → 层次聚类 → LLM 标注 → 方向分析 → arXiv HTML 正文清洗入库 → 静态 wiki（含逐篇证据与 SVG 图）。
 
+## 0.10.0：七个工具收进同一个图形工作台
+
+0.9 之前，标注、方向、正文、查询、核对与节点检查分散在工具调用和命令行里。0.10 在原有知识树页增加一条工作区导航，所有读写能力都落到同一页面，且调用的是与七个工具相同的实现：
+
+- **图谱**：原有交互树、右侧概览 / open problems / 交叉 / 论文四个标签；右侧新增“检查报告”，直接显示 `field_atlas_inspect` 的逐节点证据。
+- **标注**：节点列表 + 名称 / 概述 / 注意事项编辑器；保存时合并现有 `labels.json`，不会因只改一个节点而丢掉其它标注，随后重渲染 Wiki、综述、SQLite 与离线 `workbench.html`。
+- **方向**：叶子方向列表 + open problems（逐行）、研究判断、置信度和可增删的跨领域行；保存走 `applyDirections`，越界证据 id 仍被丢弃并报告。
+- **正文**：显示 `ok/missing/error`、字符数与逐篇状态；可选代表论文或全部语料、上限、重抓、离线缓存，支持后台任务、进度、取消与逐篇状态刷新。
+- **查询**：只读 SQL 控制台，内置论文、正文状态、节点规模、FTS 四个示例；查询自动追加硬上限，已有 `LIMIT` 不会被重复追加（0.10 修复），写语句仍被拒绝。
+- **核对**：离线核对与在线回查两个入口，显示逐项通过 / 失败、合计与原始报告。
+- **生成**：顶部“＋ 生成图谱”保留原建图弹窗；自动标注、方向分析、正文抓取仍可一次勾选。离线 `workbench.html` 保持只读，非图谱工作区会明确提示需在 DSH 中使用。
+
 ## 0.9.0：把论文正文变成可查询的本地数据
 
 0.8 解决了“图谱生成后还要手动补分析”的断点；0.9 把正文也纳入同一条链路。arXiv 的 HTML（LaTeXML）是无需自己解析 PDF 就能拿到结构化正文的入口，插件现在直接抓它、清洗、落库：
@@ -107,9 +119,14 @@ concepts = ["gravitational wave|gravitational-wave",
 
 每个图谱都会生成 **`workbench.html`**：单文件、数据与代码全部内嵌，双击即可离线查看。DSH 0.2.x 左侧有全局 **Field Atlas 科研工作台** 按钮，点击即在主区域打开；已有会话的右栏也保留 Field Atlas 页面。
 
-- **生成与查看同页**：点击首页或顶部的「生成图谱」，填写研究方向、英文概念组、时间窗、输出目录、分类、论文上限与随机种子；可勾选离线缓存重建。表单会记住上次输入。页面用进度条显示构建、标注、方向分析与正文入库阶段和耗时，可取消任务，完成后自动打开新图谱，不再复制 `atlasDir`。
-- **一键模型步骤**：默认勾选“生成后自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”。标注按 4 个节点一批生成 `label.name` / `label.summary` / `label.note`，包括根节点概述；遇到输出截断自动拆分重试。方向分析逐叶子写 3 条 open problems、思考与跨领域交叉，通常需 1–4 分钟。模型输入、路由与原始响应分别保存为 `llm-labels.jsonl`、`llm-directions.jsonl`。任一步失败都会保留并打开已生成图谱，状态栏给出缺失项与重试建议。
-- **正文入库**：可勾选“生成后抓取代表论文的 arXiv HTML 正文”，默认关闭；按每节点最多 3 篇抓取，约 2–4 分钟，结果写入 `atlas.db` 的 `paper_texts` 与 `paper_texts_fts`。全部论文用 `field_atlas_fulltext` 的 `scope: "all"` 或 CLI `fulltext --scope all`。
+- **生成与查看同页**：顶部「＋ 生成图谱」打开原建图表单，填写研究方向、英文概念组、时间窗、输出目录、分类、论文上限与随机种子；可勾选离线缓存重建。表单会记住上次输入。页面用进度条显示构建、标注、方向分析与正文入库阶段和耗时，可取消任务，完成后自动打开新图谱，不再复制 `atlasDir`。
+- **六个工作区**：导航栏分为图谱、标注、方向、正文、查询、核对。图谱保留交互树与右侧证据；标注和方向是可直接修改并保存的编辑器；正文、查询与核对是各自的全宽面板。所有写操作使用页面级随机令牌，并与七个工具调用同一实现。
+- **标注编辑器**：列出全部节点及标注状态，编辑名称、概述、注意事项。保存时把新条目合并进现有 `labels.json`，不会因为只改一个节点而覆盖其它标注；随后重写 `tree.json`、Wiki、`review.md`、SQLite 和 `workbench.html`。
+- **方向编辑器**：列出叶子方向，逐行编辑 open problems、研究判断、置信度，并可增删跨领域行（领域、机制、证据 arXiv id）。证据仍限定在该节点成员内。
+- **正文面板**：展示 `paper_texts` 的 ok/missing/error、字符数与逐篇状态；可选择代表论文或全部语料、设置上限、重抓与离线缓存，启动后台任务并取消，完成后自动刷新统计。
+- **查询与核对**：只读 SQL 控制台带四个示例和结果表，自动追加硬上限且兼容用户已有 `LIMIT`；核对面板可离线或在线回查，逐项显示通过/失败与原始报告。
+- **节点检查**：右侧检查器的“检查报告”直接调用 `field_atlas_inspect`，显示关键词权重、代表论文摘要、上升词、结构信号和已写分析。
+- **一键模型步骤**：建图表单默认勾选“生成后自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”。标注按 4 个节点一批生成 `label.name` / `label.summary` / `label.note`，包括根节点概述；遇到输出截断自动拆分重试。方向分析逐叶子写 3 条 open problems、思考与跨领域交叉，通常需 1–4 分钟。模型输入、路由与原始响应分别保存为 `llm-labels.jsonl`、`llm-directions.jsonl`。任一步失败都会保留并打开已生成图谱，状态栏给出缺失项与重试建议。
 - **打开已有图谱**：在首页粘贴包含 `atlas.json` 的目录；已有页面可刷新同一图谱。
 
 - 中央树：滚轮缩放、空白拖拽、单击选中、双击或 `+/−` 折叠节点、一键展开/折叠、适应画布。
@@ -117,7 +134,7 @@ concepts = ["gravitational wave|gravitational-wave",
 - 右栏：概览、Open problems、交叉、论文四个面板；数值与 `tree.json` 一致，方向判断与 `atlas.db` 的 `directions` 一致。
 - 导出：当前树可保存为 SVG 或 2× PNG。页面遵循系统浅色/深色模式。
 
-构建结果会给出 `workbench:` 路径；`label` 和 `directions` 更新数据时会同步重生成该文件。DSH 页面使用 `/field-atlas/`、`/field-atlas/api/atlas?root=…` 与 `/field-atlas/api/build`。图谱读取只访问用户指定的 atlas 目录；构建只写入表单指定的 `outDir`（留空为文档/FieldAtlas）。DSH 0.2.2 的 resource 路由仅接受 GET/HEAD，因此开始/取消使用带页面级随机操作令牌的 GET 任务操作；外部链接不能在缺少令牌时触发写盘。离线 `workbench.html` 不含宿主能力，只提供查看与导出。
+构建结果会给出 `workbench:` 路径；`label` 和 `directions` 更新数据时会同步重生成该文件。DSH 页面使用 `/field-atlas/`、`/field-atlas/api/atlas`、`/api/label`、`/api/directions`、`/api/fulltext`、`/api/query`、`/api/inspect` 与 `/api/verify`。图谱读取只访问用户指定的 atlas 目录；构建只写入表单指定的 `outDir`（留空为文档/FieldAtlas）。DSH 0.2.2 的 resource 路由仅接受 GET/HEAD，因此开始/取消/保存使用带页面级随机操作令牌的 GET 操作；外部链接不能在缺少令牌时触发写盘。离线 `workbench.html` 不含宿主能力，只提供查看与导出，非图谱工作区会提示需在 DSH 中使用。
 
 ## 产物
 
@@ -219,6 +236,7 @@ npm run smoke:label                         # 假模型：批量标注、截断�
 npm run smoke:directions                    # 假模型：逐叶子方向分析、证据过滤、续跑与覆盖统计
 npm run smoke:fulltext                      # 本地 arXiv HTML 服务：版本回退、清洗、缺 HTML、FTS、续跑
 npm run smoke:workbench                     # 一键标注 + 方向分析 + 正文入库的任务编排、单任务互斥与取消
+npm run smoke:query                         # SQL 控制台：已有 LIMIT、硬上限与写语句拒绝
 node scripts/client-smoke.mjs               # 左侧主面板、右栏、模块导出与桌面 URL
 node scripts/atlas-cli.ts build --field "demo" --concepts "gravitational wave,machine learning" `
   --from 2020-01-01 --to 2022-12-31 --out ..\samples --max 60   # 无 DSH 的同一条代码路径

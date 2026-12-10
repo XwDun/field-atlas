@@ -506,7 +506,13 @@ export function queryAtlas(db: DatabaseSync, sql: string, limit = 100): QueryRes
   if (!/^(select|with|explain)\b/i.test(trimmed)) throw new Error('only SELECT / WITH / EXPLAIN queries are allowed')
   if (FORBIDDEN.test(trimmed)) throw new Error('query contains a statement that could modify the database')
   const capped = Math.min(1000, Math.max(1, Math.round(limit)))
-  const rows = db.prepare(`${trimmed} LIMIT ${capped}`).all() as Record<string, unknown>[]
+  // A user-supplied trailing LIMIT is part of the query. Wrapping it keeps that
+  // limit authoritative while still enforcing the console's hard cap.
+  const hasTrailingLimit = /\blimit\s+\d+(?:\s*,\s*\d+)?(?:\s+offset\s+\d+)?\s*$/i.test(trimmed)
+  const statement = hasTrailingLimit && !/^explain\b/i.test(trimmed)
+    ? `SELECT * FROM (${trimmed}) LIMIT ${capped}`
+    : `${trimmed} LIMIT ${capped}`
+  const rows = db.prepare(statement).all() as Record<string, unknown>[]
   const columns = rows.length > 0 ? Object.keys(rows[0]) : []
   return { columns, rows, truncated: rows.length >= capped }
 }
