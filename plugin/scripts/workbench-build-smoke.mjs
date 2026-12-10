@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { registerWorkbenchRoutes } from '../lib/src/workbench.js'
 
-function capture(executor, labeler, director) {
+function capture(executor, labeler, director, fulltexter) {
   let route
   let disposed = 0
-  registerWorkbenchRoutes({ webServer: { register(value) { route = value; return () => { disposed += 1 } } } }, executor, labeler, director)
+  registerWorkbenchRoutes({ webServer: { register(value) { route = value; return () => { disposed += 1 } } } }, executor, labeler, director, fulltexter)
   return { request: (req) => route.resource(req), dispose: () => disposed, token: async () => {
     const html = await (await route.resource(new Request('http://localhost/field-atlas/'))).text()
     return html.match(/__FIELD_ATLAS_ACTION__="([^"]+)"/)?.[1]
@@ -84,6 +84,33 @@ const valid = {
   assert.equal(job.warning, undefined)
   assert.ok(job.detail.includes('4/4'))
   console.log('ok one-click label + directions pipeline reports both stages')
+}
+
+{
+  let fullTextRoot
+  const host = capture(async () => ({
+    root: 'C:/tmp/fulltext-atlas', digest: 'ok', manifest: { corpus: { retrieved: 70 }, tree: { nodes: 5, leaves: 4 } },
+  }), undefined, undefined, async (root, signal, onProgress) => {
+    assert.equal(root, 'C:/tmp/fulltext-atlas')
+    assert.ok(signal instanceof AbortSignal)
+    onProgress('fulltext', 'test full text')
+    fullTextRoot = root
+    return { ok: 4, selected: 4, missing: 0, errors: 0, chars: 12345 }
+  })
+  const key = await host.token()
+  const started = await host.request(startRequest(key, { ...valid, autoLabel: false, autoDirections: false, autoFullText: true }))
+  assert.equal(started.status, 202)
+  const { jobId } = await started.json()
+  await new Promise((r) => setTimeout(r, 20))
+  const job = await (await host.request(new Request(`http://localhost/field-atlas/api/build?id=${jobId}`))).json()
+  assert.equal(job.status, 'done')
+  assert.equal(fullTextRoot, 'C:/tmp/fulltext-atlas')
+  assert.equal(job.fullTextOk, 4)
+  assert.equal(job.fullTextTotal, 4)
+  assert.equal(job.fullTextChars, 12345)
+  assert.equal(job.warning, undefined)
+  assert.ok(job.detail.includes('4/4'))
+  console.log('ok one-click full-text stage writes SQLite metadata')
 }
 
 {

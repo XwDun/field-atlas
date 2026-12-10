@@ -1,5 +1,5 @@
 /**
- * DSH plugin entry: four tools that turn a research direction plus a time
+ * DSH plugin entry: tools that turn a research direction plus a time
  * window into a checkable knowledge tree and a markdown wiki.
  *
  * Registered as raw tool definitions (schema + execute) rather than through
@@ -18,6 +18,7 @@ import { buildAtlas, applyLabels, applyDirections, inspectAtlas, verifyAtlas, qu
 import { registerWorkbenchRoutes } from './workbench.ts'
 import { generateAtlasLabels } from './llm-label.ts'
 import { generateAtlasDirections } from './llm-directions.ts'
+import { fetchAtlasFullText, type FullTextScope } from './fulltext.ts'
 
 export const name = 'field-atlas'
 export const inject = ['tools']
@@ -80,7 +81,7 @@ function argField(args: unknown, key: string): unknown {
 }
 
 export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
-  console.log('[field-atlas] plugin loaded: six tools + interactive workbench')
+  console.log('[field-atlas] plugin loaded: seven tools + interactive workbench')
   // The web server is absent in headless profiles. A conditional injection adds
   // the read-only workbench route where it exists without weakening tool loading.
   if (typeof ctx.inject === 'function') {
@@ -99,6 +100,7 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
         if (!llm || !agentDefaultModel) throw new Error('请先在 DSH 中配置并选择默认模型')
         return generateAtlasDirections({ llm, agentDefaultModel }, root, signal, onProgress)
       },
+      (root, signal, onProgress) => fetchAtlasFullText(root, { scope: 'representatives', signal, onProgress }),
     ))
   }
   ctx.tools.register({
@@ -112,7 +114,8 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
       'Give English concept phrases (arXiv is English): e.g. field="ML for gravitational waves", ' +
       'concepts=["gravitational wave","machine learning","neural network"]. ' +
       'Then call field_atlas_label to name the nodes, field_atlas_directions to write open problems for each ' +
-      'sub-direction, and field_atlas_verify to check every claim. The workbench can run all three after a build with ' +
+      'sub-direction, field_atlas_fulltext to fetch and clean arXiv HTML into atlas.db, and field_atlas_verify to check ' +
+      'every claim. The workbench can run labelling, directions and optional full-text ingestion after a build with ' +
       'one click; use the individual tools when reviewing or correcting its output.',
     parameters: {
       field: { type: 'string', required: true, description: 'Human-readable field name, used as the atlas title and directory slug.' },
@@ -350,13 +353,71 @@ export function apply(ctx: Context, config: FieldAtlasConfig = {}): void {
   })
 
   ctx.tools.register({
+    name: 'field_atlas_fulltext',
+    description:
+      'Fetch arXiv HTML for the atlas corpus, clean the article body, and write it to atlas.db. ' +
+      'Creates paper_texts (one row per paper: status, chars, sections, cleaned_text, HTML/text hashes) and ' +
+      'paper_texts_fts for full-text search. Default scope=representatives fetches up to three representative papers ' +
+      'per node; scope=all walks the corpus. arXiv HTML is rate-limited to 3.2 s per request, so all 500 papers takes ' +
+      'roughly 27 minutes. Papers without an HTML rendering are recorded as status=missing instead of failing the run; ' +
+      'already-ok and missing rows are skipped on rerun unless refresh=true. Use field_atlas_query with ' +
+      'paper_texts_fts to search the cleaned text.',
+    parameters: {
+      atlasDir: { type: 'string', required: true, description: 'Atlas root returned by field_atlas_build.' },
+      scope: {
+        type: 'string',
+        description: 'representatives (default; up to 3 per node) or all papers in the corpus.',
+      },
+      limit: { type: 'number', description: 'Maximum papers attempted in this run (default 1200).' },
+      refresh: { type: 'boolean', description: 'Re-fetch papers that already have status ok or missing.' },
+      offline: { type: 'boolean', description: 'Use cache/ only; no network.' },
+    },
+    output: { schema: { type: 'string' }, render: (_args, value) => textOutput(String(value)) },
+    timeoutMs: 1_800_000,
+    isConcurrencySafe: () => false,
+    presentCall: (args) => {
+      const atlasDir = argField(args, 'atlasDir')
+      const scope = argField(args, 'scope')
+      return {
+        card: 'generic' as const,
+        kind: 'search' as const,
+        title: `抓取 arXiv HTML 正文：${scope === 'all' ? '全部论文' : '代表论文'}`,
+        rawInput: typeof atlasDir === 'string' ? atlasDir : undefined,
+        locations: typeof atlasDir === 'string' ? [{ path: atlasDir }] : undefined,
+      }
+    },
+    presentResult: (_args, result) => {
+      const summary = firstLine(result)
+      return { card: 'generic' as const, title: summary ?? '正文已写入数据库' }
+    },
+    async execute(args, exec) {
+      const record = args as Record<string, unknown>
+      const atlasDir = str(record, 'atlasDir')
+      if (atlasDir === undefined) throw new Error('atlasDir is required')
+      const rawScope = str(record, 'scope')
+      const scope: FullTextScope = rawScope === 'all' ? 'all' : 'representatives'
+      const limit = num(record, 'limit')
+      const result = await fetchAtlasFullText(atlasDir, {
+        scope,
+        limit,
+        refresh: record.refresh === true,
+        offline: record.offline === true,
+        signal: exec.signal,
+      })
+      return result.summary
+    },
+  })
+
+  ctx.tools.register({
     name: 'field_atlas_query',
     description:
       'Run a read-only SQL query against the atlas SQLite database (atlas.db) and return a text table. ' +
       'Tables: papers(id, title, year, published, primary_category, authors_json, doi, journal_ref, inspire_recid, ' +
       'citation_count, leaf_id, path), nodes(id, parent_id, depth, name, size, growth, citation_median, keywords_json, ' +
       'summary, note), citations(src, dst), signals(kind, a, b, score, detail), directions(node_id, open_problems_json, ' +
-      'angles, cross_domain_json, confidence), papers_fts(id, title, abstract) for full-text search. ' +
+      'angles, cross_domain_json, confidence), papers_fts(id, title, abstract), paper_texts(paper_id, title, status, ' +
+      'source_url, version, http_status, chars, sections, html_sha1, text_sha1, cleaned_text, sections_json, fetched_at, ' +
+      'error), paper_texts_fts(paper_id, title, body) for full-text search of cleaned arXiv HTML. ' +
       'Only SELECT / WITH / EXPLAIN is accepted; results are capped by `limit`.',
     parameters: {
       atlasDir: { type: 'string', required: true, description: 'Atlas root containing atlas.db.' },

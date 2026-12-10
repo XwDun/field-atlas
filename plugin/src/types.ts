@@ -128,6 +128,16 @@ export interface AtlasManifest {
     gaps: GapSignal[]
   }
   labels: { applied: number; total: number; updatedAt?: string }
+  /** Optional full-text ingestion summary written by field_atlas_fulltext. */
+  fullText?: {
+    scope: 'representatives' | 'all'
+    attempted: number
+    ok: number
+    missing: number
+    errors: number
+    chars: number
+    updatedAt: string
+  }
   files: Record<string, string>
   /** Stage wall times in ms plus HTTP counters; written at the end of a build. */
   timings?: Record<string, number>

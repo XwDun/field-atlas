@@ -18,8 +18,17 @@ interface CacheEntry {
   body: string
 }
 
-export interface HttpClientOptions {
-  cacheDir: string
+/** A 4xx response that a retry cannot fix (missing HTML, forbidden, malformed id). */
+export class PermanentHttpError extends Error {
+  readonly status: number
+  constructor(status: number, url: string) {
+    super(`HTTP ${status} for ${url}`)
+    this.name = 'PermanentHttpError'
+    this.status = status
+  }
+}
+
+export interface HttpClientOptions {  cacheDir: string
   offline: boolean
   userAgent: string
   /** Cancels in-flight requests and pending waits. */
@@ -121,10 +130,14 @@ export class HttpClient {
           signal: AbortSignal.any(signals),
         })
         if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status} for ${url}`)
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`)
+        if (!res.ok) {
+          if ([400, 401, 403, 404, 406, 410].includes(res.status)) throw new PermanentHttpError(res.status, url)
+          throw new Error(`HTTP ${res.status} for ${url}`)
+        }
         return await res.text()
       } catch (error) {
         if (this.abortReason() !== null) throw this.abortReason()
+        if (error instanceof PermanentHttpError) throw error
         lastError = error
         await this.sleep(1500 * 2 ** attempt)
       }

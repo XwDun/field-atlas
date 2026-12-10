@@ -36,14 +36,25 @@ const ctx = {
 
 apply(ctx)
 
-const expected = ['field_atlas_build', 'field_atlas_label', 'field_atlas_inspect', 'field_atlas_verify']
+const expected = [
+  'field_atlas_build',
+  'field_atlas_label',
+  'field_atlas_directions',
+  'field_atlas_fulltext',
+  'field_atlas_query',
+  'field_atlas_inspect',
+  'field_atlas_verify',
+]
 const sampleArgs: Record<string, unknown> = {
   field_atlas_build: { field: 'demo', from: '2020-01-01', to: '2022-12-31', outDir: 'C:/tmp', maxPapers: 100 },
   field_atlas_label: { atlasDir: 'C:/tmp/atlas', labels: [{ nodeId: 'n001', name: 'x' }] },
+  field_atlas_directions: { atlasDir: 'C:/tmp/atlas', directions: [{ nodeId: 'n001', openProblems: ['x'] }] },
+  field_atlas_fulltext: { atlasDir: 'C:/tmp/atlas', scope: 'representatives' },
+  field_atlas_query: { atlasDir: 'C:/tmp/atlas', sql: 'SELECT count(*) c FROM papers' },
   field_atlas_inspect: { atlasDir: 'C:/tmp/atlas', nodeId: 'n003' },
   field_atlas_verify: { atlasDir: 'C:/tmp/atlas', online: false },
 }
-const readOnly = new Set(['field_atlas_inspect', 'field_atlas_verify'])
+const readOnly = new Set(['field_atlas_query', 'field_atlas_inspect', 'field_atlas_verify'])
 
 const problems: string[] = []
 if (name !== 'field-atlas') problems.push(`plugin name ${name}`)

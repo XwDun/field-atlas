@@ -510,7 +510,7 @@
     document.body.insertAdjacentHTML('beforeend', `<dialog class="build-dialog" id="build-dialog">
       <form id="build-form" class="build-card">
         <div class="build-head"><div><div class="eyebrow">New field atlas</div><h2>生成并查看新图谱</h2></div><button type="button" class="dialog-close" id="build-close" aria-label="关闭">×</button></div>
-        <p class="build-intro">检索、引用增强、聚类、SQLite、综述和交互树在此连续完成；生成后可自动命名节点并撰写方向分析，随后直接载入。</p>
+        <p class="build-intro">检索、引用增强、聚类、SQLite、综述和交互树在此连续完成；生成后可自动命名节点、撰写方向分析，并把 arXiv HTML 正文清洗后写入本地数据库。</p>
         <label class="field-label">研究方向<input data-build-input id="build-field" class="field-input" value="${esc(current?.field || remembered('field', ''))}" placeholder="例如：Machine learning for gravitational waves" required></label>
         <label class="field-label">英文概念组 <span>每组一行，组间 AND；同义写法用 | 分隔</span><textarea data-build-input id="build-concepts" class="field-textarea" placeholder="gravitational wave|gravitational-wave&#10;machine learning|deep learning|neural network" required>${esc(concepts)}</textarea></label>
         <div class="field-grid">
@@ -525,7 +525,8 @@
           <label class="check-label"><input data-build-input id="build-offline" type="checkbox" ${remembered('offline', false) ? 'checked' : ''}> 仅使用目标图谱目录中的缓存（离线重建）</label>
           <label class="check-label"><input data-build-input id="build-label" type="checkbox" ${remembered('autoLabel', true) ? 'checked' : ''}> 生成后自动撰写节点名称与概述（调用当前默认模型）</label>
           <label class="check-label"><input data-build-input id="build-directions" type="checkbox" ${remembered('autoDirections', true) ? 'checked' : ''}> 同时撰写每个叶子方向的分析（open problems 与跨领域连接）</label>
-          <p class="build-hint">方向分析依赖节点名称，勾选后自动包含上一步；它按叶子逐个调用模型，通常需要 1–4 分钟，可在状态栏取消。</p>
+          <label class="check-label"><input data-build-input id="build-fulltext" type="checkbox" ${remembered('autoFullText', false) ? 'checked' : ''}> 生成后抓取代表论文的 arXiv HTML 正文，清洗并写入 SQLite</label>
+          <p class="build-hint">方向分析依赖节点名称，勾选后自动包含上一步；它按叶子逐个调用模型，通常需要 1–4 分钟。正文抓取按 arXiv 要求每 3.2 秒一篇，代表论文约 2–4 分钟；全部论文请在命令行用 <code>fulltext --scope all</code>。两项都可在状态栏取消。</p>
         </div>
         <div class="build-status" id="build-status" hidden>
           <div class="build-status-line"><span class="build-stage" id="build-stage"></span><span id="build-elapsed" class="build-elapsed"></span></div>
@@ -571,8 +572,8 @@
     clearInterval(state.buildClock)
     if (!job) return
     panel.dataset.state = job.status
-    const stages = { queued: '等待执行', prepare: '准备', crawl: 'arXiv 检索', enrich: 'INSPIRE 增强', cluster: '向量化与聚类', render: '渲染 Wiki', database: '数据库与综述', label: 'LLM 名称与概述', directions: '方向分析', cancelling: '正在取消', done: '生成完成', error: '生成失败', cancelled: '已取消' }
-    const order = ['prepare', 'crawl', 'enrich', 'cluster', 'render', 'database', 'label', 'directions']
+    const stages = { queued: '等待执行', prepare: '准备', crawl: 'arXiv 检索', enrich: 'INSPIRE 增强', cluster: '向量化与聚类', render: '渲染 Wiki', database: '数据库与综述', label: 'LLM 名称与概述', directions: '方向分析', fulltext: '正文抓取与入库', cancelling: '正在取消', done: '生成完成', error: '生成失败', cancelled: '已取消' }
+    const order = ['prepare', 'crawl', 'enrich', 'cluster', 'render', 'database', 'label', 'directions', 'fulltext']
     const position = order.indexOf(job.stage)
     const percent = job.status === 'done' ? 100 : position < 0 ? 4 : Math.max(4, Math.round(((position + 0.35) / order.length) * 100))
     $('#build-stage').textContent = stages[job.stage] || stages[job.status] || job.stage || job.status
@@ -608,6 +609,7 @@
         offline: $('#build-offline').checked,
         autoLabel: $('#build-label').checked,
         autoDirections: $('#build-directions').checked,
+        autoFullText: $('#build-fulltext').checked,
       }
       saveLastBuild(body)
       const url = buildApi('api/build')

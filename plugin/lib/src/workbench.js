@@ -128,6 +128,7 @@ function buildInput(value) {
         // Directions need node names; enabling them implies the labelling step.
         autoLabel: body.autoLabel === true || autoDirections,
         autoDirections,
+        autoFullText: body.autoFullText === true,
     };
 }
 function publicJob(job) {
@@ -145,12 +146,15 @@ function publicJob(job) {
         labelled: job.labelled,
         directed: job.directed,
         leafTotal: job.leafTotal,
+        fullTextOk: job.fullTextOk,
+        fullTextTotal: job.fullTextTotal,
+        fullTextChars: job.fullTextChars,
         warning: job.warning,
         elapsedMs: Date.now() - job.createdAt,
     };
 }
 /** Host routes for the workbench. Atlas reads and explicit user-started builds share this page. */
-export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels, executeDirections) {
+export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels, executeDirections, executeFullText) {
     const webServer = ctx.webServer;
     const jobs = new Map();
     // DSH 0.2.2 resources admit GET/HEAD only. Mutating operations therefore use
@@ -191,7 +195,7 @@ export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels, execut
                     catch (error) {
                         return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400);
                     }
-                    const { options, autoLabel, autoDirections } = parsed;
+                    const { options, autoLabel, autoDirections, autoFullText } = parsed;
                     const controller = new AbortController();
                     const now = Date.now();
                     const job = {
@@ -267,15 +271,47 @@ export function registerWorkbenchRoutes(ctx, executeBuild, executeLabels, execut
                                     }
                                 }
                             }
+                            if (autoFullText) {
+                                if (!executeFullText) {
+                                    job.warning = `${job.warning ? `${job.warning} ` : ''}正文抓取已跳过：当前环境没有可用的正文抓取服务。`;
+                                }
+                                else {
+                                    job.stage = 'fulltext';
+                                    job.detail = '正在抓取代表论文的 arXiv HTML 正文并写入数据库（约 2–4 分钟）';
+                                    job.updatedAt = Date.now();
+                                    try {
+                                        const full = await executeFullText(result.root, controller.signal, (stage, detail) => {
+                                            job.stage = stage;
+                                            job.detail = detail;
+                                            job.updatedAt = Date.now();
+                                        });
+                                        job.fullTextOk = full.ok;
+                                        job.fullTextTotal = full.selected;
+                                        job.fullTextChars = full.chars;
+                                        if (full.errors > 0 || full.missing > 0) {
+                                            job.warning = `${job.warning ? `${job.warning} ` : ''}正文入库完成 ${full.ok}/${full.selected}，${full.missing} 篇 arXiv 无 HTML，${full.errors} 篇抓取失败；可稍后重试。`;
+                                        }
+                                    }
+                                    catch (error) {
+                                        if (controller.signal.aborted)
+                                            throw error;
+                                        job.warning = `${job.warning ? `${job.warning} ` : ''}正文抓取未完成：${error instanceof Error ? error.message : String(error)}；图谱与已有正文已保留。`;
+                                        job.updatedAt = Date.now();
+                                    }
+                                }
+                            }
                             job.status = 'done';
                             job.stage = 'done';
+                            const generated = ['图谱'];
+                            if (job.labelled)
+                                generated.push(`${job.labelled} 个节点概述`);
+                            if (job.directed && job.leafTotal !== undefined)
+                                generated.push(`${job.directed}/${job.leafTotal} 个方向`);
+                            if (job.fullTextOk !== undefined)
+                                generated.push(`${job.fullTextOk}/${job.fullTextTotal} 篇正文`);
                             job.detail = job.warning
-                                ? '图谱已生成；部分模型步骤未完成'
-                                : job.directed
-                                    ? `图谱、${job.labelled} 个节点概述与 ${job.directed}/${job.leafTotal} 个方向已生成，正在载入`
-                                    : job.labelled
-                                        ? `图谱与 ${job.labelled} 个节点概述已生成，正在载入`
-                                        : '图谱已生成，正在载入工作台';
+                                ? '图谱已生成；部分步骤未完成'
+                                : `${generated.join('、')}已生成，正在载入工作台`;
                             job.updatedAt = Date.now();
                         }
                         catch (error) {

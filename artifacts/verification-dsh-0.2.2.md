@@ -305,3 +305,58 @@ npm run smoke:client
 ```
 
 全部通过。语义正确性仍不在自动核对范围内，节点名称与 open problems 需抽查代表论文。
+
+## arXiv HTML 正文清洗与本地入库（插件 0.9.0，2026-12-10）
+
+0.9.0 新增 `field_atlas_fulltext` 工具与 CLI `fulltext` 子命令。抓取 `arxiv.org/html/<id>v<version>`，版本页 404 时退回无版本 URL；HTML 去掉脚本、样式、导航与标签，保留段落和标题边界，公式优先取 MathML `alttext`。清洗结果写入 `atlas.db` 的 `paper_texts`（`status/source_url/chars/sections/cleaned_text/sections_json/html_sha1/text_sha1/error`）与独立 FTS5 表 `paper_texts_fts`。404/406/410 被视为永久缺页，不再重试；每篇写完立即提交，重跑只补未成功项，`refresh=true` 才重抓。
+
+### 真实 arXiv HTML 回归
+
+在同一 70 篇 QG 图谱（`bohrium/v080-real-model/atlas`）上执行：
+
+```powershell
+node lib/scripts/atlas-cli.js fulltext --atlas <...>\v080-real-model\atlas --scope all --refresh
+```
+
+结果：
+
+```text
+full text: 66/70 papers with cleaned HTML text (3530126 chars)
+this run: 70 attempted, 0 skipped, 4 missing HTML, 0 errors
+```
+
+4 篇 HTTP 404 记为 `missing`：`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`。先对 12 篇代表论文执行同一路径，12/12 成功、510,760 字符。库内检查：`paper_texts` 66 条 `ok` + 4 条 `missing`；`paper_texts_fts MATCH 'quantum'` 命中 50 篇、`'gravitational'` 命中 66 篇；`cleaned_text` 中无 `ltx_`、`<p>`、`&amp;` 残留；抓取后 `field_atlas_verify` 仍 15/15。逐篇记录见 `bohrium/v080-real-model/atlas/fulltext.jsonl`。
+
+续跑（不传 `refresh`）：
+
+```text
+full text: 66/70 papers with cleaned HTML text (3530126 chars)
+this run: 0 attempted, 70 skipped, 0 missing HTML, 0 errors
+```
+
+### DSH headless 0.9.0 工具调用
+
+将 0.9.0 安装到 headless profile 后，模型按任务只调用 `field_atlas_fulltext`：
+
+```json
+{"type":"tool_call","tool":"field_atlas_fulltext","input":{"atlasDir":"...\\v080-real-model\\atlas","scope":"representatives","limit":1,"offline":true,"refresh":true}}
+{"type":"tool_result","status":"completed","result":"full text: 66/70 papers with cleaned HTML text (3530126 chars)\nthis run: 1 attempted, 0 skipped, 0 missing HTML, 0 errors..."}
+```
+
+轨迹：`bohrium/v090-headless/out.jsonl`。该次使用既有 `cache/` 离线重写 1 篇，确认工具注册、参数校验、缓存读取与数据库写入均在宿主内成立，未重建图谱。
+
+### 本地 fixture 与数据库同步
+
+`npm run smoke:fulltext` 用本地 HTTP 服务模拟 arXiv HTML，覆盖版本页 404 回退、实体/MathML 清洗、缺 HTML、FTS 命中与二次运行跳过：
+
+```text
+FULLTEXT SMOKE OK: 2 cleaned, 1 missing, version fallback, FTS, resume
+```
+
+另以临时库验证 `syncAtlas`：重建后保留仍属语料的 `paper_texts` 行，删除已不在语料的正文行与对应 FTS 行（`DB SYNC SMOKE OK`）。`npm run smoke:workbench` 新增“正文入库”阶段检查，`npm run smoke` 覆盖七个工具契约；均通过。
+
+### 安装状态
+
+- 桌面 profile：`dsh-field-atlas@0.9.0`，`lib/src/fulltext.js` 存在，安装副本 smoke 返回七个工具；DSH 桌面在安装后重新启动（主进程启动时间 17:43:52）。
+- headless profile：`dsh-field-atlas@0.9.0`，安装副本 smoke 返回七个工具。
+- 旧 0.8.0 tarball 与桌面安装目录保留在 `bohrium/desktop-install-backup-20261210-0.9.0/`，可回滚。

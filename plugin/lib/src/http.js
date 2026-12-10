@@ -10,6 +10,15 @@
  */
 import { readJson, sha1, writeJson } from "./util.js";
 import { join } from 'node:path';
+/** A 4xx response that a retry cannot fix (missing HTML, forbidden, malformed id). */
+export class PermanentHttpError extends Error {
+    status;
+    constructor(status, url) {
+        super(`HTTP ${status} for ${url}`);
+        this.name = 'PermanentHttpError';
+        this.status = status;
+    }
+}
 export class HttpClient {
     nextSlot = new Map();
     delay = new Map();
@@ -98,13 +107,18 @@ export class HttpClient {
                 });
                 if (res.status === 429 || res.status >= 500)
                     throw new Error(`HTTP ${res.status} for ${url}`);
-                if (!res.ok)
+                if (!res.ok) {
+                    if ([400, 401, 403, 404, 406, 410].includes(res.status))
+                        throw new PermanentHttpError(res.status, url);
                     throw new Error(`HTTP ${res.status} for ${url}`);
+                }
                 return await res.text();
             }
             catch (error) {
                 if (this.abortReason() !== null)
                     throw this.abortReason();
+                if (error instanceof PermanentHttpError)
+                    throw error;
                 lastError = error;
                 await this.sleep(1500 * 2 ** attempt);
             }

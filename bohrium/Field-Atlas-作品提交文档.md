@@ -4,19 +4,19 @@
 
 **作品名称：** Field Atlas（领域测绘工作台）
 
-**一句话介绍：** 输入研究方向与时间窗，自动把 arXiv 文献组织成可复现、可查询、可逐篇核对的知识树，并在同一工作台中生成、查看和导出图谱及方向分析。
+**一句话介绍：** 输入研究方向与时间窗，自动把 arXiv 文献组织成可复现、可查询、可逐篇核对的知识树，并把 arXiv HTML 正文清洗后写入本地数据库，在同一工作台中生成、查看和导出图谱、方向分析与全文检索。
 
 **所属领域：** 科研工作流、文献计量与知识组织、DSH 插件
 
 **作者：** 待填写
 
-**作品版本：** 0.8.0
+**作品版本：** 0.9.0
 
-**作品链接：** https://github.com/XwDun/field-atlas （tag `v0.8.0`）；Playground 提交编号为 `141915`。
+**作品链接：** https://github.com/XwDun/field-atlas （tag `v0.9.0`）；Playground 提交编号为 `141915`（0.8.0 轮次）。
 
-**交付物：** 可安装的 DSH 插件、配套 Skill、70 篇离线样例、三组真实语料的完整产物、验证记录与交互工作台。完整提交包为 `field-atlas-0.8.0.zip`。
+**交付物：** 可安装的 DSH 插件、配套 Skill、70 篇离线样例、三组真实语料的完整产物、验证记录与交互工作台。完整提交包为 `field-atlas-0.9.0.zip`。
 
-> 证据口径：下文区分真实在线/离线运行、真实 DSH 桌面与 headless 测试、真实模型直连回归与假模型回归。已用 QG 同任务完成基础 Agent 与 Field Atlas 的 DSH 对照。0.7.0 在 `formalized quantum gravity` 上完成真实模型标注、11/11 叶子方向分析及在线核对；0.8.0 针对测试中暴露的截断丢批、根概述漏分支、方向分析需另步调用等问题做了易用性改造，并用真实 `deepseek-flash` 与 DSH headless 0.8.0 回归；对照中模型步骤由 38 步降为 33 步，减少 13.2%。
+> 证据口径：下文区分真实在线/离线运行、真实 DSH 桌面与 headless 测试、真实模型直连回归与假模型回归。已用 QG 同任务完成基础 Agent 与 Field Atlas 的 DSH 对照。0.7.0 在 `formalized quantum gravity` 上完成真实模型标注、11/11 叶子方向分析及在线核对；0.8.0 针对测试中暴露的截断丢批、根概述漏分支、方向分析需另步调用等问题做了易用性改造，并用真实 `deepseek-flash` 与 DSH headless 0.8.0 回归；对照中模型步骤由 38 步降为 33 步，减少 13.2%。0.9.0 增加 arXiv HTML 正文抓取、清洗与 SQLite/FTS 入库，并在 70 篇 QG 语料上完成 66/70 篇正文入库的真实回归。
 
 # 第一部分｜Must Have（必须提供）
 
@@ -57,6 +57,7 @@ maxPapers=520。
 检查返回的叶子方向，用 field_atlas_inspect 阅读关键节点的代表论文；
 用 field_atlas_label 为全部节点命名；
 用 field_atlas_directions 为每个叶子方向写 open problems、思考与跨领域交叉；
+需要正文时用 field_atlas_fulltext 抓取 arXiv HTML 并写入 atlas.db（scope=representatives 或 all）；
 最后执行 field_atlas_verify(online=true)。
 如据此提出选题，另写 survey.md，区分工具观察、研究者推断与否证条件。
 ```
@@ -87,16 +88,17 @@ Field Atlas 不是单独提示词，而是一个可安装的 DSH 研究插件，
 
 #### Skill 与资源
 
-作品只调用随包编写的 **`field-atlas`** Skill，不依赖外部第三方 Skill。入口为 `skill/field-atlas/SKILL.md`，规定概念拆分、建图、代表论文检查、标注、方向分析、在线核对与研究备忘的顺序。该 Skill 没有独立 `resources/` 或 `references/` 目录；其实际计算资源是同包 `plugin/` 下的六个工具及编译后的 `lib/`，示例与核对资源位于 `samples/`。因此不存在未说明的外部资源路径或隐藏下载步骤。
+作品只调用随包编写的 **`field-atlas`** Skill，不依赖外部第三方 Skill。入口为 `skill/field-atlas/SKILL.md`，规定概念拆分、建图、代表论文检查、标注、方向分析、正文抓取、在线核对与研究备忘的顺序。该 Skill 没有独立 `resources/` 或 `references/` 目录；其实际计算资源是同包 `plugin/` 下的七个工具及编译后的 `lib/`，示例与核对资源位于 `samples/`。因此不存在未说明的外部资源路径或隐藏下载步骤。
 
-#### 六个工具
+#### 七个工具
 
 | 工具 | 实际功能 |
 | --- | --- |
 | `field_atlas_build` | arXiv 概念组检索、INSPIRE 引用增强、TF-IDF 与球面 k-means 层次聚类、结构分析，并同步生成 SQLite、综述、wiki 和交互图谱 |
 | `field_atlas_label` | 写入节点名称、概述与注意事项，重渲染相关产物，不改变论文归属和树结构 |
 | `field_atlas_directions` | 为叶子方向写入 open problems、研究思考与跨领域交叉，并标注判断把握程度 |
-| `field_atlas_query` | 对 `atlas.db` 执行只读 SQL，支持论文、节点、引用、信号、方向和全文索引查询 |
+| `field_atlas_fulltext` | 抓取 arXiv HTML，清洗正文与章节，写入 `paper_texts` 与 `paper_texts_fts`；区分 `ok/missing/error`，可续跑与重抓 |
+| `field_atlas_query` | 对 `atlas.db` 执行只读 SQL，支持论文、节点、引用、信号、方向、正文和全文索引查询 |
 | `field_atlas_inspect` | 查看节点关键词及权重、代表论文摘要、上升词、结构信号和已写分析 |
 | `field_atlas_verify` | 执行 15 项离线一致性与溯源检查；在线模式增加 arXiv 标题回查，共 16 项 |
 
@@ -106,13 +108,15 @@ DSH 左侧提供 **Field Atlas 科研工作台**。用户可在同一主面板�
 
 0.8.0 把模型步骤收进同一次生成：默认勾选“生成后自动撰写节点名称与概述”和“同时撰写每个叶子方向的分析”。标注按 4 个节点一批、上限 6144 token，遇到 `max-tokens` 自动二分重试，单节点再提高到 8192；根节点最后生成，提示词列出全部一级分支，生成后再做覆盖检查并自动补齐。方向分析逐叶子调用模型，写完即落盘；失败的叶子记录后继续，重新运行只补缺失项。模型路由、提示词、输入、原始响应与拆分/失败记录分别保存为 `llm-labels.jsonl`、`llm-directions.jsonl`。任一模型步骤失败都不会删除图谱、wiki 或数据观察，状态栏给出缺失项与重试建议。
 
+0.9.0 在工作台增加可选的“生成后抓取代表论文的 arXiv HTML 正文”，默认关闭；勾选后同一任务在方向分析之后增加“正文抓取与入库”阶段，按每节点最多 3 篇抓取，写入 `atlas.db` 的 `paper_texts` 与 `paper_texts_fts`。正文抓取按 arXiv 的 3.2 s/请求串行，代表论文约 2–4 分钟；全部论文用 `field_atlas_fulltext` 的 `scope: "all"` 或 CLI `fulltext --scope all`。缺 HTML 的论文记 `status=missing`，不中断任务；已有 `ok` 的论文重跑时跳过。
+
 ![正式安装后的 Field Atlas 主工作台（0.5.1 实测截图）](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-workbench.png)
 
 ![同一工作台中的图谱生成表单（0.6.0 实测截图）](C:/Users/phrixa/Desktop/第四期/科研-2/submission/stage/desktop-build-form.png)
 
 #### 运行环境与安装
 
-本机验证环境为 **DSH 0.2.2-rc.5、Node v24.19.0、Windows 11**。插件运行时无 npm 依赖，交付包已包含编译后的 `lib/` JavaScript，安装者无需执行 TypeScript 构建。在线检索需要访问 `export.arxiv.org` 与 `inspirehep.net`；离线重建使用随图谱保存的 `cache/`。只有自动标注和模型生成方向分析需要 DSH 中已配置的模型，插件不另存 API key。
+本机验证环境为 **DSH 0.2.2-rc.5、Node v24.19.0、Windows 11**。插件运行时无 npm 依赖，交付包已包含编译后的 `lib/` JavaScript，安装者无需执行 TypeScript 构建。在线检索需要访问 `export.arxiv.org` 与 `inspirehep.net`；正文抓取另需 `arxiv.org/html`；离线重建使用随图谱保存的 `cache/`。只有自动标注和模型生成方向分析需要 DSH 中已配置的模型，插件不另存 API key。
 
 桌面端在 **插件 → 添加插件 → 安装第三方插件** 中选择交付包的 `plugin/` 目录并启用。命令行或 Web profile 可执行：
 
@@ -121,7 +125,7 @@ dsh plugin --profile web add "<交付包绝对路径>\plugin"
 dsh --profile web
 ```
 
-启动日志出现 `[field-atlas] plugin loaded: six tools + interactive workbench` 即表示加载成功。完整安装、配置与使用说明见交付包 `README.md` 和 `plugin/README.md`。
+启动日志出现 `[field-atlas] plugin loaded: seven tools + interactive workbench` 即表示加载成功。完整安装、配置与使用说明见交付包 `README.md` 和 `plugin/README.md`。
 
 ### 2.2 有什么好方法？
 
@@ -131,9 +135,11 @@ dsh --profile web
 
 **让数据不足成为显式状态。** 引用层只有在 INSPIRE 覆盖率不低于 25% 且语料内引用边不少于 30 条时启用。否则产物写明引用层不可用，不生成引用边界信号。这一行为在真实的 LLM agents 语料中触发，而不是只存在于异常处理代码中。
 
-**长任务遵守宿主契约并保留失败产物。** 六个工具声明输出 schema、超时、presenter 和并发安全性；`exec.signal` 传入请求、重试和排队过程，只读工具与写盘工具分别声明并发属性。工作台任务具有单写入者互斥和协作式取消。自动标注失败时仍返回已完成图谱及警告，避免把已经完成的抓取和聚类结果一并丢弃。
+**长任务遵守宿主契约并保留失败产物。** 七个工具声明输出 schema、超时、presenter 和并发安全性；`exec.signal` 传入请求、重试和排队过程，只读工具与写盘工具分别声明并发属性。工作台任务具有单写入者互斥和协作式取消。自动标注或正文抓取失败时仍返回已完成图谱及警告，避免把已经完成的抓取和聚类结果一并丢弃。
 
 **模型步骤按可恢复单元切分。** 0.7.0 的固定 8 节点、4096 token 批量在真实输出上截断，整批被完整性校验拒绝。0.8.0 改为 4 节点、6144 token，截断时二分重试，单节点再提高上限；重复或多余的节点条目被忽略而不是判整批失败。方向分析进一步改为每叶子一次请求、写完即写库，失败叶子记录后继续，重跑只补缺失项。代价是请求数增加、串行耗时变长，换来的是不再因一次截断或一个叶子失败而丢弃整轮工作。根概述另做一级分支覆盖检查：生成时把分支名称放进提示词，生成后按真实树检查，缺项先重写、仍缺则用确定性句子补齐。
+
+**正文以“原始页—清洗文本—数据库”三段留痕。** 正文抓取走与元数据相同的缓存和限速层：`arxiv.org/html/<id>v<version>` 先试版本页，404 再退回不带版本号的页面；每篇 3.2 s 请求起点，单篇失败不影响后续。清洗器不依赖 DOM 库：去除脚本、样式、导航与标签，保留段落和标题边界，公式优先取 MathML 的 `alttext`，实体统一解码；`paper_texts` 保存 `cleaned_text`、`sections_json`、`html_sha1` 与 `text_sha1`，`paper_texts_fts` 保存可检索正文。`status=missing` 明确表示 arXiv 没有 HTML，而不是正文为空；`syncAtlas` 只删除已不在语料中的旧行，重建图谱不会丢掉已抓正文。
 
 **以真实安装路径验证交付，而不只验证源码。** 桌面端正式安装、插件列表可见、左侧入口、图形表单生成和结果自动打开均在真实 DSH 中执行。Edge 交互回归另外覆盖点选、折叠/展开、缩放、搜索和导出。
 
@@ -265,6 +271,16 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 **假模型回归。** `npm run smoke:label` 覆盖截断二分、重复/多余条目、根概述覆盖与旧 wiki 清理；`npm run smoke:directions` 覆盖逐叶子写入、越界证据过滤、续跑与覆盖统计；`npm run smoke:workbench` 覆盖一键标注 + 方向分析的任务编排、单任务互斥与取消。全部通过。真实模型直连测试与 DSH headless 测试都不能替代对具体学科内容的语义复核；它们证明流程、校验与落盘行为，不证明 open problems 本身为真。
 
+#### 0.9.0 正文抓取与入库回归（2026-12-10）
+
+**真实 arXiv HTML。** 对 `bohrium/v080-real-model/atlas`（70 篇、5 节点、4 个叶子）执行 `field_atlas_fulltext --scope all --refresh`。70 篇中 **66 篇**返回可用 HTML，清洗后共 **3,530,126 字符**；4 篇返回 HTTP 404，记为 `status=missing`（`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`），其余 0 错误。先对 12 篇代表论文执行同一路径，得到 12/12 成功、510,760 字符，验证默认代表论文范围。逐篇状态、URL、字数与错误写入 `bohrium/v080-real-model/atlas/fulltext.jsonl`，正文与 FTS 在 `atlas.db`。
+
+**续跑与库内核对。** 不传 `refresh` 再次执行：`0 attempted, 70 skipped`，不重复请求 arXiv。库内 `paper_texts` 为 66 条 `ok` + 4 条 `missing`；`paper_texts_fts MATCH 'quantum'` 命中 50 篇、`'gravitational'` 命中 66 篇；`cleaned_text` 中未残留 `ltx_`、`<p>` 或 `&amp;`。章节清洗后多数论文的首节为 `1 Introduction` 或 `I Introduction`；个别论文正文使用行内小标题，章节粒度较粗，但全文与检索不受影响。抓取前后 `field_atlas_verify` 仍为 15/15。
+
+**本地 fixture 与数据库同步。** `npm run smoke:fulltext` 用本地 HTTP 服务覆盖：版本页 404 后回退到无版本页、清洗实体与 MathML `alttext`、缺 HTML 记 `missing`、FTS 命中、二次运行全部跳过；`smoke:workbench` 覆盖工作台“正文入库”阶段与任务字段。另以临时库验证 `syncAtlas` 在重建时保留仍属语料的正文、删除已不在语料的 `paper_texts` 与 FTS 行。
+
+**边界。** 该结果说明 arXiv HTML 对 2020–2023 年论文的覆盖并不完整：4/70 没有 HTML，工具不能凭空补出正文；也没有回退到 PDF 解析。正文是 LaTeXML 的清洗结果，公式优先取 `alttext`，复杂排版、图表内文字与部分上下标可能缺失；引用正文时应回到 arXiv 原页核对。抓取 70 篇约 4 分钟，受 arXiv 3.2 s/请求限制；工作台默认只抓代表论文，正是为了不把每次建图都拖到全量抓取。
+
 下图保留节点标注完成、方向分析补写前的界面状态；最新 11/11 方向内容以 `directions.json`、`review.md` 和更新后的 `workbench.html` 为准。
 
 ![formalized quantum gravity 节点标注完成时的桌面工作台（方向分析补写前）](C:/Users/phrixa/Desktop/第四期/科研-2/bohrium/formalized-quantum-gravity-labeled.png)
@@ -312,7 +328,7 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 暂无外部真实用户反馈，不能将本次开发中的需求迭代等同于第三方评价。
 
-本次会话中的实际使用反馈推动了多项明确修改：将“生成图谱”和“查看图谱”整合到同一工作台；在生成后默认调用当前模型撰写节点名称与概述；针对 QG 示例出现的 0/11 方向覆盖，追加真实 DSH 命令行生成，最终补全 11/11 叶子的 33 项 open problems，并要求改用命令行而非界面自动化。0.8.0 进一步把方向分析并入默认生成流程，按测试中遇到的实际问题修复截断丢批、根概述漏分支、空方向误计与在线核对写缓存。相应证据分别是自动打开测试、真实模型日志、0.8.0 真实模型与 headless 回归、方向文件与 CLI trace；首轮输出截断、根节点概述遗漏与重复节点条目也保留为改进证据。
+本次会话中的实际使用反馈推动了多项明确修改：将“生成图谱”和“查看图谱”整合到同一工作台；在生成后默认调用当前模型撰写节点名称与概述；针对 QG 示例出现的 0/11 方向覆盖，追加真实 DSH 命令行生成，最终补全 11/11 叶子的 33 项 open problems，并要求改用命令行而非界面自动化。0.8.0 进一步把方向分析并入默认生成流程，按测试中遇到的实际问题修复截断丢批、根概述漏分支、空方向误计与在线核对写缓存。0.9.0 增加 arXiv HTML 正文抓取与清洗入库，默认只抓代表论文，并把缺 HTML 与网络失败区分为可续跑状态。相应证据分别是自动打开测试、真实模型日志、0.8.0 真实模型与 headless 回归、0.9.0 的 66/70 正文入库与 FTS 检查；首轮输出截断、根节点概述遗漏、重复节点条目与 4 篇无 HTML 论文也保留为改进证据。
 
 ## 指南要求覆盖核对
 
@@ -322,7 +338,7 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 | 好任务：问题、具体 Task、实际 Prompt、输入与预期结果 | 第 1.1–1.2 节；包含三组真实任务及 QG 的实际工具流程和验收标准 |
 | 好作品：Skill 名称、来源、文件与资源路径 | 第 2.1 节已补充 `field-atlas`、`skill/field-atlas/SKILL.md`，并明确无额外资源目录及实际插件资源位置 |
 | 好方法：架构选择、方法取舍与表现 | 第 2.2 节及第 3.1 节网络调度 A/B；明确固定结构计算与模型判断的边界 |
-| 好效果：模型、任务完成情况、实际效果、原始产物、耗时 Token | 第 3.1 节真实产物表、模型与成本表及“0.8.0 易用性回归”；QG 补充 12 步 CLI usage 汇总，未测项目均明示 |
+| 好效果：模型、任务完成情况、实际效果、原始产物、耗时 Token | 第 3.1 节真实产物表、模型与成本表、“0.8.0 易用性回归”与“0.9.0 正文抓取与入库回归”；QG 补充 12 步 CLI usage 汇总，未测项目均明示 |
 | 对照原则 | 已补充相同默认模型、核心 Prompt、初始图谱与权限的 DSH 基础 Agent 对照；同时保留插件内部网络调度 A/B，两类证据分别呈现 |
 | 亮点与遗憾 | 第 3.2–3.3 节；包含根概述遗漏、Token 截断、聚类假边界和学科覆盖限制 |
 | 开发心得与失败尝试 | 第五部分；包含安装、宿主路由、网络等待、模型截断和 CLI 输入失败 |
@@ -330,15 +346,15 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 ## 附件与证据索引
 
-- `field-atlas-0.8.0.zip`：完整提交包，1897 个条目，约 18.3 MB。
+- `field-atlas-0.9.0.zip`：完整提交包，1900 个条目，约 18.4 MB。
 - `README.md`：任务动机、完整能力、安装运行、性能与限制。
-- `artifacts/verification-dsh-0.2.2.md`：DSH 版本、安装、工具调用、三次核对、性能 A/B、0.7.0 与 0.8.0 回归记录。
+- `artifacts/verification-dsh-0.2.2.md`：DSH 版本、安装、工具调用、三次核对、性能 A/B、0.7.0/0.8.0 回归与 0.9.0 正文入库记录。
 - `artifacts/machine-learning-for-gravitational-waves/review.md`：513 篇真实语料的逐方向综述。
 - `artifacts/machine-learning-for-gravitational-waves/survey.md`：边界信号复核及带否证条件的候选选题。
 - `artifacts/llm-agents-for-scientific-discovery/review.md`：455 篇跨领域语料的实际产物。
 - `samples/gravitational-wave-denoising-sample/`：可离线重放的 70 篇样例；`samples/expected-verify.txt` 记录在线 16/16 输出。
 - `bohrium/formalized-quantum-gravity/`：286 篇真实语料的完整图谱、SQLite、含 11 个方向分析的综述、15 份真实模型标注及缓存。
-- `bohrium/v080-real-model/atlas/`：0.8.0 真实 `deepseek-flash` 回归产物，含 5 份标注、4 个叶子的 12 项 open problems、`llm-labels.jsonl` 与 `llm-directions.jsonl`。
+- `bohrium/v080-real-model/atlas/`：0.8.0 真实 `deepseek-flash` 回归产物，含 5 份标注、4 个叶子的 12 项 open problems、`llm-labels.jsonl`、`llm-directions.jsonl`；0.9.0 又在同一图谱上完成 66/70 篇正文入库，`atlas.db` 含 `paper_texts`/`paper_texts_fts`，逐篇记录见 `fulltext.jsonl`。
 - `bohrium/v080-headless/out.jsonl`、`bohrium/v080-headless/atlas/`：安装 0.8.0 后的 DSH headless 工具调用轨迹与写入结果。
 - `bohrium/formalized-quantum-gravity/directions.json`：11/11 叶子、33 项 open problems、研究思考与跨领域证据。
 - `bohrium/formalized-quantum-gravity/dsh-directions-qg-trace.jsonl`：headless DSH 的真实工具调用、最终核对与逐步 Token usage；`dsh-directions-trace.jsonl` 保留首次未正确传入任务的失败轨迹，其 PTA 输出不计入效果。

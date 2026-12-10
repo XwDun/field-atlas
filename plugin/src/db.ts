@@ -117,8 +117,26 @@ CREATE TABLE IF NOT EXISTS directions (
   updated_at TEXT
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS papers_fts USING fts5(id UNINDEXED, title, abstract);
+CREATE TABLE IF NOT EXISTS paper_texts (
+  paper_id TEXT PRIMARY KEY,
+  title TEXT,
+  status TEXT NOT NULL,
+  source_url TEXT,
+  version TEXT,
+  http_status INTEGER,
+  chars INTEGER,
+  sections INTEGER,
+  html_sha1 TEXT,
+  text_sha1 TEXT,
+  cleaned_text TEXT,
+  sections_json TEXT,
+  fetched_at TEXT,
+  error TEXT
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS paper_texts_fts USING fts5(paper_id UNINDEXED, title, body);
 CREATE INDEX IF NOT EXISTS papers_leaf ON papers(leaf_id);
 CREATE INDEX IF NOT EXISTS papers_year ON papers(year);
+CREATE INDEX IF NOT EXISTS paper_texts_status ON paper_texts(status);
 CREATE INDEX IF NOT EXISTS nodes_parent ON nodes(parent_id);
 `
 
@@ -215,6 +233,11 @@ export function syncAtlas(db: DatabaseSync, manifest: AtlasManifest, tree: TreeN
       insertFts.run(paper.id, paper.title, paper.abstract)
     }
 
+    // Full texts are expensive to fetch and survive a rebuild for papers that
+    // are still in the corpus; stale paper ids are removed with their FTS rows.
+    db.exec('DELETE FROM paper_texts WHERE paper_id NOT IN (SELECT id FROM papers)')
+    db.exec('DELETE FROM paper_texts_fts WHERE paper_id NOT IN (SELECT id FROM papers)')
+
     const insertEdge = db.prepare('INSERT OR IGNORE INTO citations (src, dst) VALUES (?, ?)')
     const seen = new Set<string>()
     let edges = 0
@@ -271,6 +294,121 @@ export function syncAtlas(db: DatabaseSync, manifest: AtlasManifest, tree: TreeN
   } catch (error) {
     db.exec('ROLLBACK')
     throw error
+  }
+}
+
+export interface PaperTextRecord {
+  paperId: string
+  title: string
+  status: 'ok' | 'missing' | 'error'
+  sourceUrl: string
+  version?: string
+  httpStatus?: number
+  chars: number
+  sections: number
+  htmlSha1?: string
+  textSha1?: string
+  cleanedText?: string
+  sectionsJson?: string
+  fetchedAt: string
+  error?: string
+}
+
+/**
+ * Upsert one cleaned full text and its FTS copy in a single transaction. Rows
+ * with status missing/error keep the failure reason so a resume does not hammer
+ * arXiv for the same unavailable HTML.
+ */
+export function writePaperText(db: DatabaseSync, record: PaperTextRecord): void {
+  db.exec('BEGIN')
+  try {
+    db.prepare(
+      `INSERT INTO paper_texts
+        (paper_id, title, status, source_url, version, http_status, chars, sections, html_sha1, text_sha1, cleaned_text, sections_json, fetched_at, error)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(paper_id) DO UPDATE SET
+         title = excluded.title,
+         status = excluded.status,
+         source_url = excluded.source_url,
+         version = excluded.version,
+         http_status = excluded.http_status,
+         chars = excluded.chars,
+         sections = excluded.sections,
+         html_sha1 = excluded.html_sha1,
+         text_sha1 = excluded.text_sha1,
+         cleaned_text = excluded.cleaned_text,
+         sections_json = excluded.sections_json,
+         fetched_at = excluded.fetched_at,
+         error = excluded.error`,
+    ).run(
+      record.paperId,
+      record.title,
+      record.status,
+      record.sourceUrl,
+      record.version ?? null,
+      record.httpStatus ?? null,
+      record.chars,
+      record.sections,
+      record.htmlSha1 ?? null,
+      record.textSha1 ?? null,
+      record.cleanedText ?? null,
+      record.sectionsJson ?? null,
+      record.fetchedAt,
+      record.error ?? null,
+    )
+    db.prepare('DELETE FROM paper_texts_fts WHERE paper_id = ?').run(record.paperId)
+    if (record.status === 'ok' && record.cleanedText !== undefined) {
+      db.prepare('INSERT INTO paper_texts_fts (paper_id, title, body) VALUES (?, ?, ?)').run(
+        record.paperId,
+        record.title,
+        record.cleanedText,
+      )
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+export interface PaperTextStatus {
+  paperId: string
+  status: 'ok' | 'missing' | 'error'
+  chars: number
+}
+
+export function readPaperTextStatuses(db: DatabaseSync): Map<string, PaperTextStatus> {
+  const rows = db.prepare('SELECT paper_id, status, chars FROM paper_texts').all() as {
+    paper_id: string
+    status: 'ok' | 'missing' | 'error'
+    chars: number
+  }[]
+  return new Map(rows.map((row) => [row.paper_id, { paperId: row.paper_id, status: row.status, chars: row.chars }]))
+}
+
+export interface PaperTextStats {
+  total: number
+  ok: number
+  missing: number
+  errors: number
+  chars: number
+}
+
+export function readPaperTextStats(db: DatabaseSync): PaperTextStats {
+  const row = db.prepare(
+    `SELECT count(*) total,
+            sum(CASE WHEN status = 'ok' THEN 1 ELSE 0 END) ok,
+            sum(CASE WHEN status = 'missing' THEN 1 ELSE 0 END) missing,
+            sum(CASE WHEN status = 'error' THEN 1 ELSE 0 END) errors,
+            sum(CASE WHEN status = 'ok' THEN chars ELSE 0 END) chars
+     FROM paper_texts`,
+  ).get() as { total: number; ok: number | null; missing: number | null; errors: number | null; chars: number | null }
+  return {
+    total: row.total,
+    ok: row.ok ?? 0,
+    missing: row.missing ?? 0,
+    errors: row.errors ?? 0,
+    chars: row.chars ?? 0,
   }
 }
 

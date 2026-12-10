@@ -115,6 +115,11 @@ type DirectionExecutor = (
   signal: AbortSignal,
   onProgress: (stage: string, detail: string) => void,
 ) => Promise<{ applied: number; skipped: number; failed: string[]; total: number }>
+type FullTextExecutor = (
+  root: string,
+  signal: AbortSignal,
+  onProgress: (stage: string, detail: string) => void,
+) => Promise<{ ok: number; selected: number; missing: number; errors: number; chars: number }>
 type BuildJobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled'
 
 interface BuildJob {
@@ -133,11 +138,14 @@ interface BuildJob {
   labelled?: number
   directed?: number
   leafTotal?: number
+  fullTextOk?: number
+  fullTextTotal?: number
+  fullTextChars?: number
   warning?: string
   controller: AbortController
 }
 
-function buildInput(value: unknown): { options: Omit<BuildOptions, 'signal' | 'onProgress'>; autoLabel: boolean; autoDirections: boolean } {
+function buildInput(value: unknown): { options: Omit<BuildOptions, 'signal' | 'onProgress'>; autoLabel: boolean; autoDirections: boolean; autoFullText: boolean } {
   if (typeof value !== 'object' || value === null) throw new Error('请求必须是 JSON 对象')
   const body = value as Record<string, unknown>
   const field = typeof body.field === 'string' ? body.field.trim() : ''
@@ -174,6 +182,7 @@ function buildInput(value: unknown): { options: Omit<BuildOptions, 'signal' | 'o
     // Directions need node names; enabling them implies the labelling step.
     autoLabel: body.autoLabel === true || autoDirections,
     autoDirections,
+    autoFullText: body.autoFullText === true,
   }
 }
 
@@ -192,6 +201,9 @@ function publicJob(job: BuildJob): Record<string, unknown> {
     labelled: job.labelled,
     directed: job.directed,
     leafTotal: job.leafTotal,
+    fullTextOk: job.fullTextOk,
+    fullTextTotal: job.fullTextTotal,
+    fullTextChars: job.fullTextChars,
     warning: job.warning,
     elapsedMs: Date.now() - job.createdAt,
   }
@@ -203,6 +215,7 @@ export function registerWorkbenchRoutes(
   executeBuild: BuildExecutor,
   executeLabels?: LabelExecutor,
   executeDirections?: DirectionExecutor,
+  executeFullText?: FullTextExecutor,
 ): () => void {
   const webServer = (ctx as Context & { webServer: {
     register(route: { kind: 'prefix'; path: string; resource: (request: Request) => Promise<Response> }): () => void
@@ -235,13 +248,13 @@ export function registerWorkbenchRoutes(
           }
           const payload = url.searchParams.get('payload') ?? ''
           if (payload.length > 65_536) return jsonResponse({ error: '请求过大' }, 413)
-          let parsed: { options: Omit<BuildOptions, 'signal' | 'onProgress'>; autoLabel: boolean; autoDirections: boolean }
+          let parsed: { options: Omit<BuildOptions, 'signal' | 'onProgress'>; autoLabel: boolean; autoDirections: boolean; autoFullText: boolean }
           try {
             parsed = buildInput(JSON.parse(payload))
           } catch (error) {
             return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400)
           }
-          const { options, autoLabel, autoDirections } = parsed
+          const { options, autoLabel, autoDirections, autoFullText } = parsed
           const controller = new AbortController()
           const now = Date.now()
           const job: BuildJob = {
@@ -312,15 +325,41 @@ export function registerWorkbenchRoutes(
                   }
                 }
               }
+              if (autoFullText) {
+                if (!executeFullText) {
+                  job.warning = `${job.warning ? `${job.warning} ` : ''}正文抓取已跳过：当前环境没有可用的正文抓取服务。`
+                } else {
+                  job.stage = 'fulltext'
+                  job.detail = '正在抓取代表论文的 arXiv HTML 正文并写入数据库（约 2–4 分钟）'
+                  job.updatedAt = Date.now()
+                  try {
+                    const full = await executeFullText(result.root, controller.signal, (stage, detail) => {
+                      job.stage = stage
+                      job.detail = detail
+                      job.updatedAt = Date.now()
+                    })
+                    job.fullTextOk = full.ok
+                    job.fullTextTotal = full.selected
+                    job.fullTextChars = full.chars
+                    if (full.errors > 0 || full.missing > 0) {
+                      job.warning = `${job.warning ? `${job.warning} ` : ''}正文入库完成 ${full.ok}/${full.selected}，${full.missing} 篇 arXiv 无 HTML，${full.errors} 篇抓取失败；可稍后重试。`
+                    }
+                  } catch (error) {
+                    if (controller.signal.aborted) throw error
+                    job.warning = `${job.warning ? `${job.warning} ` : ''}正文抓取未完成：${error instanceof Error ? error.message : String(error)}；图谱与已有正文已保留。`
+                    job.updatedAt = Date.now()
+                  }
+                }
+              }
               job.status = 'done'
               job.stage = 'done'
+              const generated = ['图谱']
+              if (job.labelled) generated.push(`${job.labelled} 个节点概述`)
+              if (job.directed && job.leafTotal !== undefined) generated.push(`${job.directed}/${job.leafTotal} 个方向`)
+              if (job.fullTextOk !== undefined) generated.push(`${job.fullTextOk}/${job.fullTextTotal} 篇正文`)
               job.detail = job.warning
-                ? '图谱已生成；部分模型步骤未完成'
-                : job.directed
-                  ? `图谱、${job.labelled} 个节点概述与 ${job.directed}/${job.leafTotal} 个方向已生成，正在载入`
-                  : job.labelled
-                    ? `图谱与 ${job.labelled} 个节点概述已生成，正在载入`
-                    : '图谱已生成，正在载入工作台'
+                ? '图谱已生成；部分步骤未完成'
+                : `${generated.join('、')}已生成，正在载入工作台`
               job.updatedAt = Date.now()
             } catch (error) {
               job.status = controller.signal.aborted || (error instanceof Error && error.name === 'AbortError') ? 'cancelled' : 'error'
