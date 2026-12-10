@@ -135,7 +135,7 @@ concepts = ["gravitational wave|gravitational-wave",
   labels.json         最近一次 LLM 标注
   llm-labels.jsonl    自动标注的模型路由、提示词、输入、原始响应与截断重试记录
   llm-directions.jsonl 自动方向分析的逐叶子请求、响应、校验结果与证据过滤记录
-  fulltext.jsonl      每次正文抓取的 arXiv id、状态、URL、字数、错误与时间
+  fulltext.jsonl      追加式正文运行日志：run-start/run-end 与每篇 arXiv id、状态、URL、字数、错误
   run.log             每次 HTTP 请求、缓存命中与阶段计数
   cache/              原始响应（离线重放的依据）
   wiki/

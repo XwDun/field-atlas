@@ -273,7 +273,7 @@ dsh headless --json --permission-mode workspace-write --add-dir "<项目目录>"
 
 #### 0.9.0 正文抓取与入库回归（2026-12-10）
 
-**真实 arXiv HTML。** 对 `bohrium/v080-real-model/atlas`（70 篇、5 节点、4 个叶子）执行 `field_atlas_fulltext --scope all --refresh`。70 篇中 **66 篇**返回可用 HTML，清洗后共 **3,530,126 字符**；4 篇返回 HTTP 404，记为 `status=missing`（`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`），其余 0 错误。先对 12 篇代表论文执行同一路径，得到 12/12 成功、510,760 字符，验证默认代表论文范围。逐篇状态、URL、字数与错误写入 `bohrium/v080-real-model/atlas/fulltext.jsonl`，正文与 FTS 在 `atlas.db`。
+**真实 arXiv HTML。** 对 `bohrium/v080-real-model/atlas`（70 篇、5 节点、4 个叶子）执行 `field_atlas_fulltext --scope all --refresh`。70 篇中 **66 篇**返回可用 HTML，清洗后共 **3,530,126 字符**；4 篇返回 HTTP 404，记为 `status=missing`（`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`），其余 0 错误。先对 12 篇代表论文执行同一路径，得到 12/12 成功、510,760 字符，验证默认代表论文范围。逐篇状态、URL、字数与错误以追加方式写入 `bohrium/v080-real-model/atlas/fulltext.jsonl`（含 `run-start`/`run-end`），正文与 FTS 在 `atlas.db`。
 
 **续跑与库内核对。** 不传 `refresh` 再次执行：`0 attempted, 70 skipped`，不重复请求 arXiv。库内 `paper_texts` 为 66 条 `ok` + 4 条 `missing`；`paper_texts_fts MATCH 'quantum'` 命中 50 篇、`'gravitational'` 命中 66 篇；`cleaned_text` 中未残留 `ltx_`、`<p>` 或 `&amp;`。章节清洗后多数论文的首节为 `1 Introduction` 或 `I Introduction`；个别论文正文使用行内小标题，章节粒度较粗，但全文与检索不受影响。抓取前后 `field_atlas_verify` 仍为 15/15。
 

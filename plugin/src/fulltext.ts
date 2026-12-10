@@ -19,7 +19,7 @@ import {
   writePaperText,
   type PaperTextRecord,
 } from './db.ts'
-import { readJson, sha1, writeJson, writeText } from './util.ts'
+import { readJson, sha1, writeJson } from './util.ts'
 
 const USER_AGENT = 'dsh-field-atlas/0.9 (research tool; contact: local user)'
 
@@ -326,7 +326,11 @@ export async function fetchAtlasFullText(root: string, opts: FullTextOptions = {
   const host = new URL(baseUrl).host
   const delays: Record<string, number> = { 'arxiv.org': opts.delayMs ?? 3200 }
   if (host !== 'arxiv.org') delays[host] = opts.delayMs ?? 0
-  await writeText(logPath, '')
+  await appendFile(
+    logPath,
+    JSON.stringify({ event: 'run-start', scope, selected: selected.length, refresh: opts.refresh === true, at: new Date().toISOString() }) + '\n',
+    'utf8',
+  )
   const http = new HttpClient({
     cacheDir: join(root, 'cache'),
     offline: opts.offline === true,
@@ -385,6 +389,20 @@ export async function fetchAtlasFullText(root: string, opts: FullTextOptions = {
   const summaryDb = openAtlasDb(root)
   const stats = readPaperTextStats(summaryDb)
   summaryDb.close()
+  await appendFile(
+    logPath,
+    JSON.stringify({
+      event: 'run-end',
+      attempted,
+      skipped,
+      ok: stats.ok,
+      missing: stats.missing,
+      errors: stats.errors,
+      chars: stats.chars,
+      at: new Date().toISOString(),
+    }) + '\n',
+    'utf8',
+  )
   manifest.fullText = {
     scope,
     attempted,

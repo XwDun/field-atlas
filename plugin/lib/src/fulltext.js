@@ -12,7 +12,7 @@ import { appendFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { HttpClient, PermanentHttpError } from "./http.js";
 import { openAtlasDb, readPaperTextStats, readPaperTextStatuses, writePaperText, } from "./db.js";
-import { readJson, sha1, writeJson, writeText } from "./util.js";
+import { readJson, sha1, writeJson } from "./util.js";
 const USER_AGENT = 'dsh-field-atlas/0.9 (research tool; contact: local user)';
 const BLOCK_END = /<\/(?:p|div|section|article|h[1-6]|li|tr|figcaption|blockquote|pre|table|ul|ol|dl|dt|dd)>/gi;
 function decodeEntities(text) {
@@ -272,7 +272,7 @@ export async function fetchAtlasFullText(root, opts = {}) {
     const delays = { 'arxiv.org': opts.delayMs ?? 3200 };
     if (host !== 'arxiv.org')
         delays[host] = opts.delayMs ?? 0;
-    await writeText(logPath, '');
+    await appendFile(logPath, JSON.stringify({ event: 'run-start', scope, selected: selected.length, refresh: opts.refresh === true, at: new Date().toISOString() }) + '\n', 'utf8');
     const http = new HttpClient({
         cacheDir: join(root, 'cache'),
         offline: opts.offline === true,
@@ -328,6 +328,16 @@ export async function fetchAtlasFullText(root, opts = {}) {
     const summaryDb = openAtlasDb(root);
     const stats = readPaperTextStats(summaryDb);
     summaryDb.close();
+    await appendFile(logPath, JSON.stringify({
+        event: 'run-end',
+        attempted,
+        skipped,
+        ok: stats.ok,
+        missing: stats.missing,
+        errors: stats.errors,
+        chars: stats.chars,
+        at: new Date().toISOString(),
+    }) + '\n', 'utf8');
     manifest.fullText = {
         scope,
         attempted,

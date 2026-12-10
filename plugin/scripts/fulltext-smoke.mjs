@@ -4,7 +4,7 @@
  * without touching arXiv. Run with `npm run smoke:fulltext`.
  */
 import { createServer } from 'node:http'
-import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile, mkdir, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -141,8 +141,10 @@ try {
   })
   if (second.attempted !== 0 || second.skipped !== 3) problems.push(`resume attempted=${second.attempted} skipped=${second.skipped}`)
 
-  const manifestAfter = JSON.parse(await (await import('node:fs/promises')).readFile(join(root, 'atlas.json'), 'utf8'))
+  const manifestAfter = JSON.parse(await readFile(join(root, 'atlas.json'), 'utf8'))
   if (manifestAfter.fullText?.ok !== 2 || manifestAfter.fullText?.missing !== 1) problems.push(`manifest summary=${JSON.stringify(manifestAfter.fullText)}`)
+  const logText = await readFile(join(root, 'fulltext.jsonl'), 'utf8')
+  if (!logText.includes('"event":"run-start"') || !logText.includes('"event":"run-end"')) problems.push('log lacks run-start/run-end records')
 } finally {
   server.close()
   await rm(root, { recursive: true, force: true })

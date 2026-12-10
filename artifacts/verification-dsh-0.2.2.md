@@ -325,7 +325,7 @@ full text: 66/70 papers with cleaned HTML text (3530126 chars)
 this run: 70 attempted, 0 skipped, 4 missing HTML, 0 errors
 ```
 
-4 篇 HTTP 404 记为 `missing`：`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`。先对 12 篇代表论文执行同一路径，12/12 成功、510,760 字符。库内检查：`paper_texts` 66 条 `ok` + 4 条 `missing`；`paper_texts_fts MATCH 'quantum'` 命中 50 篇、`'gravitational'` 命中 66 篇；`cleaned_text` 中无 `ltx_`、`<p>`、`&amp;` 残留；抓取后 `field_atlas_verify` 仍 15/15。逐篇记录见 `bohrium/v080-real-model/atlas/fulltext.jsonl`。
+4 篇 HTTP 404 记为 `missing`：`2005.04140`、`2007.05889`、`2101.00195`、`2107.03607`。先对 12 篇代表论文执行同一路径，12/12 成功、510,760 字符。库内检查：`paper_texts` 66 条 `ok` + 4 条 `missing`；`paper_texts_fts MATCH 'quantum'` 命中 50 篇、`'gravitational'` 命中 66 篇；`cleaned_text` 中无 `ltx_`、`<p>`、`&amp;` 残留；抓取后 `field_atlas_verify` 仍 15/15。逐篇记录以追加方式写入 `bohrium/v080-real-model/atlas/fulltext.jsonl`，每次运行含 `run-start`/`run-end`。
 
 续跑（不传 `refresh`）：
 
@@ -357,6 +357,6 @@ FULLTEXT SMOKE OK: 2 cleaned, 1 missing, version fallback, FTS, resume
 
 ### 安装状态
 
-- 桌面 profile：`dsh-field-atlas@0.9.0`，`lib/src/fulltext.js` 存在，安装副本 smoke 返回七个工具；DSH 桌面在安装后重新启动（主进程启动时间 17:43:52）。
+- 桌面 profile：`dsh-field-atlas@0.9.0`，`lib/src/fulltext.js` 存在，安装副本 smoke 返回七个工具；DSH 桌面在安装后重新启动（主进程启动时间 17:55:00）。
 - headless profile：`dsh-field-atlas@0.9.0`，安装副本 smoke 返回七个工具。
 - 旧 0.8.0 tarball 与桌面安装目录保留在 `bohrium/desktop-install-backup-20261210-0.9.0/`，可回滚。
