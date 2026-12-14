@@ -26,5 +26,5 @@ Schematic (illustrative only, NOT a formal answer):
 - `protocol_v2.md` is current and supersedes `protocol_v1.md` (explicit version note + CSV metadata).
 - `validation_a.md` says 73.5% and `validation_b.md` says 68.0% for compound X yield -> conflicting evidence, both sides preserved.
 - Q4 has no supporting passage -> `not_found` with missing-evidence notes.
-- `empty.txt` is skipped as empty and `corrupt_notes.docx` is reported as corrupt; no content is fabricated.
+- `empty.txt` is skipped as empty; no content is fabricated.
 - A question about restricted/unreadable content is answered from `derived_permission` filesystem metadata only, never from file content.

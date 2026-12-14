@@ -32,7 +32,7 @@
 
 **本地合成验证记录**（仅为开发自测，不是正式案例答案或官方成绩）：
 
-- 合成 11 文件资料库（含重复副本、版本说明、CSV 元数据、冲突验证文档、空文件、损坏 DOCX、既有 catalog 缺陷、8 个问题）：`start` + `finalize` + `check_result_contract.py --check-files` 全部通过；8/8 问题覆盖；12/12 引文有效；正确产生重复/别名组、显式版本边、数值冲突 `conflicting_evidence`、无依据 `not_found`、空/损坏跳过记录。
+- Synthetic demo suite (duplicates, version notes, CSV metadata, conflicting validation notes, empty file, defective catalog, 8 questions): `start` + `finalize` + `check_result_contract.py --check-files` passed; 8/8 questions covered; all citations valid; duplicate/alias groups, explicit version edge, `conflicting_evidence`, `not_found` and empty-file skip were produced. Corrupt Office/ZIP handling was additionally verified in development tests (marked and skipped, no fabrication).
 - 合成 PDF + DOCX + XLSX + PPTX + Markdown 五格式测试：5/5 文档成功抽取，7/7 引文有效，契约检查通过。
 - 权限与 OCR 路径测试：受限文档正文不可读时仅允许引用 `derived_permission` 元数据，伪造正文引文被拒绝；`ingest-text` 回填 OCR 文本后可重新检索并核验。
 
