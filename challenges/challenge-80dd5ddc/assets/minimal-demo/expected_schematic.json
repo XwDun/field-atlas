@@ -1,0 +1,55 @@
+{
+  "_note": "ILLUSTRATIVE SCHEMATIC ONLY - synthetic demo, not an official case output and not a prepared answer for any fixed case.",
+  "case_id": "demo-case-01",
+  "status": "success_with_warnings",
+  "inventory_schematic": {
+    "documents": 11,
+    "readable": 9,
+    "skipped_or_failed": ["library/empty.txt (empty)", "library/corrupt_notes.docx (office_corrupt)"]
+  },
+  "duplicates_schematic": [
+    {
+      "group_id": "DUP001",
+      "kind": "exact_hash",
+      "canonical_doc_id": "D007",
+      "members": ["D007 library/protocol_v2.md", "D001 library/archive/protocol_v2_copy.md"],
+      "reason": "byte-identical files (identical SHA-256)"
+    }
+  ],
+  "versions_schematic": {
+    "current": "library/protocol_v2.md",
+    "superseded": "library/protocol_v1.md",
+    "edges": [{"from": "D007", "to": "D006", "relation": "supersedes", "explicit": true}]
+  },
+  "answers_schematic": [
+    {
+      "id": "Q1",
+      "status": "answered",
+      "answer": "The current protocol (protocol_v2.md) uses a sample size of 144 wells [C1].",
+      "claims": [{
+        "text": "The main assay uses a sample size of 144 wells.",
+        "citations": [{
+          "doc_id": "D007",
+          "path": "library/protocol_v2.md",
+          "sha256": "<sha256 of protocol_v2.md>",
+          "version": "v2",
+          "version_status": "current",
+          "locator": "library/protocol_v2.md :: Assay Protocol v2.0 > 1. Sample preparation para 3 L11",
+          "quote": "The main assay uses a sample size of 144 wells."
+        }]
+      }]
+    },
+    {
+      "id": "Q3",
+      "status": "conflicting_evidence",
+      "answer": "Conflicting evidence: validation A reports 73.5% while validation B reports 68.0% for compound X yield [C1][C2].",
+      "missing_evidence": ["authoritative resolution of conflicting values"]
+    },
+    {
+      "id": "Q4",
+      "status": "not_found",
+      "answer": null,
+      "missing_evidence": ["source document(s) covering the 2025 replication p-value"]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+name: versioned-research-library-qa
+version: 1.0.0
+schema: versioned-kb-qa/1.0
+python: ">=3.8"
+dependencies: "Python standard library only; optional pdftotext/pdfinfo, tesseract/pdftoppm, antiword/catdoc/pandoc/libreoffice"
+entrypoint: "scripts/kb_repair.py"
+self_check: "scripts/check_result_contract.py"

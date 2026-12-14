@@ -1,0 +1,50 @@
+{
+  "case_id": "demo-case-01",
+  "title": "Synthetic research-library repair demo (NOT an official case)",
+  "description": "Synthetic example for testing the skill only; all data are invented.",
+  "materials": "library",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "What sample size is reported for the main assay in the current protocol?"
+    },
+    {
+      "id": "Q2",
+      "question": "Which document is the current version of the assay protocol, and which earlier version does it supersede?"
+    },
+    {
+      "id": "Q3",
+      "question": "What is the measured yield of compound X in the validation cohort?"
+    },
+    {
+      "id": "Q4",
+      "question": "What was the p-value for the 2025 replication study?"
+    },
+    {
+      "id": "Q5",
+      "question": "Which files are listed as alias copies in the library metadata?"
+    },
+    {
+      "id": "Q6",
+      "question": "Which files are exact duplicates in the library?"
+    },
+    {
+      "id": "Q7",
+      "question": "What are the permissions of files in the library?"
+    },
+    {
+      "id": "Q8",
+      "question": "How many files are in the inventory?"
+    }
+  ],
+  "output_contract": {
+    "inventory": "list of all documents with hashes, paths and status",
+    "metadata": "canonical metadata records with provenance",
+    "versions": "version groups and explicit/inferred supersedes edges",
+    "duplicates": "exact and near duplicate groups with canonical choice",
+    "permissions": "permission/access report",
+    "answers": "source-linked answers with exact paragraph citations",
+    "operations": "operations log and recovery actions",
+    "uncertainty": "explicit uncertainty and missing-evidence items"
+  }
+}

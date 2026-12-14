@@ -1,0 +1,4 @@
+file,alias,version,status,access,owner,supersedes
+protocol_v1.md,Protocol v1,1.0,superseded,public,Demo Lab,
+protocol_v2.md,Protocol v2,2.0,current,public,Demo Lab,protocol_v1.md
+archive/protocol_v2_copy.md,Protocol v2 copy,2.0,current,public,Demo Lab,
