@@ -3,8 +3,8 @@
   "case_id": "demo-case-01",
   "status": "success_with_warnings",
   "inventory_schematic": {
-    "documents": 9,
-    "readable": 8,
+    "total_documents": 9,
+    "status_ok_documents": 8,
     "skipped_or_failed": [
       "library/empty.txt (empty)"
     ]
