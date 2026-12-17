@@ -191,6 +191,6 @@ python3 /skills/weekly-skill/scripts/check_result_contract.py \
   --result /tmp/kb-demo-out/result.json --check-files
 ```
 
-示意输出要点：`protocol_v2.md` 与 `archive/protocol_v2_copy.md` 哈希相同被识别为重复别名；`protocol_v2.md` 替代 `protocol_v1.md`；两个验证文档数值冲突被标 `conflicting_evidence`；缺少依据的问题返回 `not_found`；空文件与损坏 DOCX 如实跳过。详见 `assets/minimal-demo/DEMO.md`。
+示意输出要点：`protocol_v2.md` 与 `archive/protocol_v2_copy.md` 哈希相同被识别为重复别名；`protocol_v2.md` 替代 `protocol_v1.md`；两个验证文档数值冲突被标 `conflicting_evidence`；缺少依据的问题返回 `not_found`；空文件如实跳过；损坏 Office/PDF 等异常在开发测试中也会被标记并跳过。详见 `assets/minimal-demo/DEMO.md`。
 
 **正式案例禁止复用示例内容；必须读取实际输入并重新生成结果。**

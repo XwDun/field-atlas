@@ -768,6 +768,7 @@ def build_derived_chunks(
     duplicates: List[Dict[str, Any]],
     alias_groups: List[Dict[str, Any]],
     index_audit: Dict[str, Any],
+    recovery: Optional[Any] = None,
 ) -> List[Dict[str, Any]]:
     """Machine-derived metadata/version/permission records, kept separate from verbatim text."""
     derived: List[Dict[str, Any]] = []
@@ -894,6 +895,44 @@ def build_derived_chunks(
         text = f"Index audit for register file {source}: issue {issue.get('kind')}, detail {issue.get('detail')}, resolution original backed up and search index rebuilt from readable source documents."
         loc = f"{source} :: register/index audit (derived)"
         derived.append(make(d, text, "derived_index", loc, 0.55))
+    audit = index_audit or {}
+    regs = audit.get("registers_checked") or []
+    sqls = audit.get("sqlite_files") or []
+    backs = audit.get("backups") or []
+    issues = audit.get("issues") or []
+    if docs and (regs or sqls or backs):
+        anchor = docs[0]
+        if regs:
+            anchor = by_rel.get(str(regs[0].get("source")), anchor)
+        checked = ", ".join(str(r.get("source")) for r in regs[:10]) or "none"
+        rebuilt = ", ".join(str(x.get("rel_path")) for x in sqls[:10]) or "none"
+        text = (
+            f"Index audit and recovery summary: performed audit on existing register file(s) ({checked}) and existing binary index file(s) ({rebuilt}); "
+            f"checked {len(regs)} register(s) and {len(sqls)} binary index file(s); original register/index copies backed up: {len(backs)}; issues found: {len(issues)}; "
+            f"recovery actions: backed up original registers and rebuilt a fresh SQLite search index from the currently readable source documents; "
+            f"audit and recovery details are recorded in recovery_log.json and operations_log.jsonl."
+        )
+        loc = f"{anchor.get('rel_path')} :: index audit summary (derived)"
+        derived.append(make(anchor, text, "derived_index", loc, 0.58))
+    actions = []
+    if isinstance(recovery, dict):
+        actions = recovery.get("actions") or []
+    elif isinstance(recovery, list):
+        actions = recovery
+    if docs and actions:
+        parts = []
+        for a in actions[:30]:
+            if not isinstance(a, dict):
+                continue
+            parts.append(
+                f"{a.get('action')} target {a.get('target')} outcome {a.get('outcome')}"
+                + (f" reason {a.get('reason')}" if a.get("reason") else "")
+            )
+        if parts:
+            anchor = docs[0]
+            text = f"Recovery actions summary: {len(actions)} action(s) recorded: " + "; ".join(parts) + "."
+            loc = f"{anchor.get('rel_path')} :: recovery actions summary (derived)"
+            derived.append(make(anchor, text, "derived_recovery", loc, 0.56))
     return derived
 
 def build_sqlite(db_path: Path, case_id: str, docs: List[Dict[str, Any]], chunks: List[Dict[str, Any]], meta: Dict[str, Any]) -> Dict[str, Any]:
@@ -1247,6 +1286,8 @@ def classify_question_intent(text: str) -> str:
         return "inventory"
     if re.search(r"(?i)(metadata|author|alias|doi|arxiv|year|date|title|\u5143\u6570\u636e|\u4f5c\u8005|\u522b\u540d|\u5e74\u4efd|\u6807\u9898)", t):
         return "metadata"
+    if re.search(r"(?i)(recovery|recover|repair|backup|rebuild|audit|reindex|index|operation|quarantine|skipped|failed|failure|\u6062\u590d|\u4fee\u590d|\u5907\u4efd|\u91cd\u5efa|\u5ba1\u8ba1|\u7d22\u5f15|\u64cd\u4f5c|\u8df3\u8fc7|\u5931\u8d25)", t):
+        return "recovery"
     return "general"
 
 def intent_preferred_kinds(intent: str) -> List[str]:
@@ -1260,6 +1301,8 @@ def intent_preferred_kinds(intent: str) -> List[str]:
         return ["derived_inventory", "derived_metadata", "derived_permission"]
     if intent == "metadata":
         return ["derived_metadata", "derived_alias", "derived_permission"]
+    if intent == "recovery":
+        return ["derived_index", "derived_recovery", "derived_permission", "derived_inventory"]
     return []
 
 
@@ -1319,7 +1362,7 @@ def retrieve_for_question(db_path: Path, q: Dict[str, Any], topk: int = 12) -> D
         cit["sentence"] = hit.get("quote")
         citations.append(cit)
         claim_text = hit.get("quote") or core.norm_ws(hit.get("text") or "")[:400]
-        if (hit.get("role") == "metadata_register" or hit.get("kind") in ("record", "table_row")) and hit.get("section"):
+        if not str(hit.get("kind") or "").startswith("derived_") and (hit.get("role") == "metadata_register" or hit.get("kind") in ("record", "table_row")) and hit.get("section"):
             claim_text = f"{hit.get('section')}: {claim_text}"
         return {
             "claim_id": f"CL{idx}",
@@ -1367,6 +1410,7 @@ def retrieve_for_question(db_path: Path, q: Dict[str, Any], topk: int = 12) -> D
         ordered = sorted(primary, key=lambda h: (_display_rank(h), h.get("score", 0.0)), reverse=True)
         top_role = ordered[0].get("role") if ordered else None
         second_threshold = 0.55 if top_role == "metadata_register" else 0.70
+        max_selected = 3 if intent in ("inventory", "permissions", "duplicates", "versions", "metadata", "recovery") else 2
         for h in ordered:
             if h["coverage"] < max(0.20, top_cov * second_threshold) and selected:
                 continue
@@ -1380,7 +1424,7 @@ def retrieve_for_question(db_path: Path, q: Dict[str, Any], topk: int = 12) -> D
             seen_paragraphs.add(pkey)
             if qkey:
                 seen_quotes.add(qkey)
-            if len(selected) >= 2:
+            if len(selected) >= max_selected:
                 break
         for idx, h in enumerate(selected, 1):
             claims.append(add_claim(h, idx))

@@ -270,6 +270,16 @@ def decode_bytes(data: bytes) -> Dict[str, Any]:
 # Permissions & file classification
 # ---------------------------------------------------------------------------
 
+def is_path_within(child: Path, parent: Path) -> bool:
+    """True when child resolves inside parent (component-wise, symlink-safe)."""
+    try:
+        c = os.path.normcase(os.path.realpath(str(child)))
+        p = os.path.normcase(os.path.realpath(str(parent)))
+        return os.path.commonpath([c, p]) == p
+    except (ValueError, OSError):
+        return False
+
+
 def file_access_info(path: Path, root: Path) -> Dict[str, Any]:
     info: Dict[str, Any] = {
         "path": str(path),
@@ -297,7 +307,7 @@ def file_access_info(path: Path, root: Path) -> Dict[str, Any]:
             info["symlink_target"] = os.readlink(path)
             resolved = path.resolve(strict=False)
             root_res = root.resolve(strict=False)
-            info["inside_root"] = str(resolved).lower().startswith(str(root_res).lower())
+            info["inside_root"] = is_path_within(resolved, root_res)
             info["access_class"] = "symlink_inside_root" if info["inside_root"] else "blocked_symlink_escape"
             if not info["inside_root"]:
                 info["reason"] = "symlink target lies outside the declared input root"
@@ -327,6 +337,33 @@ def file_access_info(path: Path, root: Path) -> Dict[str, Any]:
         info["access_class"] = "blocked_symlink_escape"
         info["reason"] = "symlink target lies outside the input root"
         return info
+    if os.name != "nt":
+        # Respect POSIX search (execute) bits on ancestor directories, even when running as root.
+        try:
+            root_res = root.resolve(strict=False)
+            starts = {path.parent}
+            try:
+                starts.add(path.resolve(strict=False).parent)
+            except OSError:
+                pass
+            for start in starts:
+                cur = start.resolve(strict=False)
+                while True:
+                    try:
+                        pst = cur.stat()
+                        pmode = stat.S_IMODE(pst.st_mode)
+                    except OSError:
+                        break
+                    if not (pmode & 0o111):
+                        info["readable"] = False
+                        info["access_class"] = "permission_restricted"
+                        info["reason"] = f"parent directory lacks execute/search permission: {cur}"
+                        return info
+                    if cur == root_res or cur.parent == cur:
+                        break
+                    cur = cur.parent
+        except OSError:
+            pass
     if os.name != "nt" and not info["read_bits"]:
         info["readable"] = False
         info["access_class"] = "permission_restricted"
@@ -1674,7 +1711,7 @@ def discover_inputs(root: Path, case_data: Dict[str, Any], case_path: Path, work
         rp = str(p.resolve(strict=False)).lower()
         for d in declared_resolved:
             ds = str(d).lower()
-            if rp == ds or rp.startswith(ds + os.sep) or (d.is_file() and rp == ds):
+            if rp == ds or is_path_within(p, d):
                 return True
         return False
 
@@ -1861,12 +1898,12 @@ def extract_questions(case_data: Dict[str, Any], task_md: str = "") -> List[Dict
     # task.md fallback: explicit Q/Question/问题 lines or numbered question sentences
     if task_md:
         for line in task_md.splitlines():
-            m = re.match(r"^\s*(?:Q\s*\d+|Question\s*\d+|问题\s*\d+)\s*[:：.)\-]\s*(.+)$", line, re.I)
+            m = re.match(r"^\s*(?:#{1,6}\s*)?(?:[-*]\s*)?(?:Q\s*\d+|Question\s*\d+|问题\s*\d+)\s*[:：.)\-]\s*(.+)$", line, re.I)
             if m and m.group(1).strip():
                 add_item(m.group(1).strip(), "task.md", len(questions) + 1, "question")
                 continue
-            if re.match(r"^\s*(?:\d+[.)]|[-*])\s+.+[?？]\s*$", line):
-                add_item(re.sub(r"^\s*(?:\d+[.)]|[-*])\s+", "", line).strip(), "task.md", len(questions) + 1, "question")
+            if re.match(r"^\s*(?:#{1,6}\s*)?(?:\d+[.)]|[-*])\s+.+[?？]\s*$", line):
+                add_item(re.sub(r"^\s*(?:#{1,6}\s*)?(?:\d+[.)]|[-*])\s+", "", line).strip(), "task.md", len(questions) + 1, "question")
     # Recursively collect nested question containers (e.g. case.task.questions), skipping schemas.
     def _walk_questions(obj, path="", depth=0):
         if depth > 4:

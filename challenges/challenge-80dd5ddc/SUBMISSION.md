@@ -43,3 +43,24 @@
 - 主要文件：`SKILL.md`、`scripts/kb_repair.py`、`scripts/kb_core.py`、`scripts/kb_index.py`、`scripts/kb_contract.py`、`scripts/check_result_contract.py`、`references/*.md`、`assets/minimal-demo/`。
 - Public GitHub work link: https://github.com/XwDun/field-atlas/tree/main/challenges/challenge-80dd5ddc (also recorded in `GITHUB_URL.txt`).
 - 本提交包不含任何账号凭证或 API Key，也不含预制正式答案。
+
+## 本次改进（相对上一版）
+
+- **引文坐标权威化**：`finalize` 现在以实际匹配段落为准重算 `locator/section/page/paragraph/line_start/line_end/char_start/char_end`，并以清单为准校正 `version/version_status/sha256`；Agent 若提供错误坐标或版本，会被纠正并在 `supplied_coordinates` / `supplied_version_values` 中留痕，而不是把错误定位写进结果。
+- **契约解析增强**：修复 `output_contract` 为 JSON Schema（`type` / `title` / `required` / `properties`）时把 `type` 误当字段的问题；继续支持 list / dict / `fields` / 嵌套模板。
+- **权限与路径边界增强**：POSIX 下同时检查文件读位与父目录 execute/search 位；symlink containment 使用组件级 `commonpath`，避免 `/input2` 前缀绕过；逃逸/断链 symlink 仍只记录、不读取。
+- **检索与派生事实增强**：新增索引审计/恢复摘要派生记录；恢复/索引类问题走专门 intent；综合类问题最多保留 3 条相关引文；`derived_*` 记录不再被错误加上表头前缀。
+- **文档同步**：最小示例仅保留纯文本 fixture，所有示例输出均标明为合成示意。
+
+## 合成消融对照（仅本地示意，非官方成绩）
+
+在 `assets/minimal-demo` 的 8 个合成问题上做了一次可复现的本地消融：朴素基线只取普通正文分块的 top-1 片段，不启用版本状态、重复/别名、派生元数据与冲突检测；本 Skill 启用完整流程。
+
+| 指标 | 朴素 top-1 基线 | 本 Skill |
+|---|---|---|
+| 8 问中给出完整/部分正确答案 | 2/8（Q1 正确；Q2 仅命中 current 未说明 supersedes） | 8/8（Q1/Q2/Q5/Q6/Q7/Q8 answered，Q3 conflicting_evidence，Q4 not_found） |
+| 证据冲突检出 | 0/1（Q3 只取 73.5%，漏掉 68.0%） | 1/1（保留双方引文） |
+| 派生元数据/权限/清单/版本综合问答 | 未覆盖 Q5-Q8 | 覆盖 Q5-Q8 |
+| 引文逐字校验 | 未做结构化引文校验 | 13/13 引文通过（demo 最终结果） |
+
+该对照只说明本 Skill 在合成示例上的机制有效性，不冒充官方 3 案例评分；官方对照由平台统一生成。

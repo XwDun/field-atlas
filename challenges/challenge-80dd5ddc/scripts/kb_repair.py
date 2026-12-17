@@ -544,29 +544,32 @@ def verify_and_enrich_answers(
                     if ms:
                         doc = ms[0][1]
                         c["doc_id"] = doc["doc_id"]
-                if doc is None:
-                    c["verified"] = False
-                    c["verification_error"] = "cited document not found in inventory"
-                    invalid.append({"answer_id": aid, "claim_id": cl.get("claim_id"), "reason": c["verification_error"], "citation": c})
-                    verified_cits.append(c)
-                    continue
-                c["doc_id"] = doc["doc_id"]
                 c["path"] = doc.get("rel_path")
                 c["rel_path"] = doc.get("rel_path")
-                c["sha256"] = c.get("sha256") or doc.get("sha256")
-                c["version"] = c.get("version") or doc.get("version_label")
-                c["version_status"] = c.get("version_status") or doc.get("version_status")
                 if doc.get("sha256") and c.get("sha256") and c["sha256"] != doc["sha256"]:
                     c["verified"] = False
                     c["verification_error"] = "provided sha256 does not match inventory hash"
                     invalid.append({"answer_id": aid, "claim_id": cl.get("claim_id"), "reason": c["verification_error"], "citation": c})
-                    verified_cits.append(c); continue
+                    verified_cits.append(c)
+                    continue
+                c["sha256"] = doc.get("sha256")
+                supplied_version = {}
+                for fld, doc_fld in (("version", "version_label"), ("version_status", "version_status")):
+                    supplied = c.get(fld)
+                    authoritative = doc.get(doc_fld)
+                    if supplied not in (None, "") and authoritative not in (None, "") and str(supplied) != str(authoritative):
+                        supplied_version[fld] = supplied
+                    if authoritative is not None:
+                        c[fld] = authoritative
+                if supplied_version:
+                    c["supplied_version_values"] = supplied_version
                 qnorm = core.norm_ws(c.get("quote"))
                 if not qnorm:
                     c["verified"] = False
                     c["verification_error"] = "empty quote"
                     invalid.append({"answer_id": aid, "claim_id": cl.get("claim_id"), "reason": c["verification_error"], "citation": c})
-                    verified_cits.append(c); continue
+                    verified_cits.append(c)
+                    continue
                 match_chunk = None
                 restricted_doc = doc.get("status") in ("permission_restricted", "permission_denied") or not doc.get("readable")
                 if restricted_doc:
@@ -582,35 +585,56 @@ def verify_and_enrich_answers(
                         c["verified"] = False
                         c["verification_error"] = "citation points to restricted/unreadable document; only derived metadata records (not source content) may be cited"
                         invalid.append({"answer_id": aid, "claim_id": cl.get("claim_id"), "reason": c["verification_error"], "citation": c})
-                        verified_cits.append(c); continue
+                        verified_cits.append(c)
+                        continue
                 else:
                     if c.get("chunk_id") and c["chunk_id"] in chunk_by_id:
                         cand = chunk_by_id[c["chunk_id"]]
                         if cand["doc_id"] == doc["doc_id"] and qnorm in core.norm_ws(cand.get("text") or ""):
                             match_chunk = cand
                     if match_chunk is None:
-                        for cand in chunks_by_doc.get(doc["doc_id"], []):
-                            if qnorm in core.norm_ws(cand.get("text") or ""):
-                                match_chunk = cand
-                                break
+                        candidates = [cand for cand in chunks_by_doc.get(doc["doc_id"], []) if qnorm in core.norm_ws(cand.get("text") or "")]
+                        if candidates:
+                            def _coord_rank(cand):
+                                rank = 0
+                                for supplied_key, cand_key in (("page", "page"), ("paragraph", "paragraph_no"), ("section", "section")):
+                                    sv = c.get(supplied_key)
+                                    cv = cand.get(cand_key)
+                                    if sv is not None and cv is not None and str(sv) == str(cv):
+                                        rank += 1
+                                if c.get("locator") and c.get("locator") == cand.get("locator"):
+                                    rank += 2
+                                return rank
+                            candidates.sort(key=_coord_rank, reverse=True)
+                            match_chunk = candidates[0]
                 if match_chunk is None:
                     c["verified"] = False
                     c["verification_error"] = "quote not found verbatim in any extracted paragraph of the cited document"
                     invalid.append({"answer_id": aid, "claim_id": cl.get("claim_id"), "reason": c["verification_error"], "citation": c})
-                    verified_cits.append(c); continue
+                    verified_cits.append(c)
+                    continue
                 if str(match_chunk.get("kind") or "").startswith("derived_"):
                     c["metadata_only"] = True
                     c["support_kind"] = "derived_from_inventory"
-                if not c.get("locator"):
-                    c["locator"] = match_chunk.get("locator")
-                c["chunk_id"] = c.get("chunk_id") or match_chunk.get("chunk_id")
-                c["section"] = c.get("section") or match_chunk.get("section")
-                c["page"] = c.get("page") if c.get("page") is not None else match_chunk.get("page")
-                c["paragraph"] = c.get("paragraph") if c.get("paragraph") is not None else match_chunk.get("paragraph_no")
-                c["line_start"] = c.get("line_start") if c.get("line_start") is not None else match_chunk.get("line_start")
-                c["line_end"] = c.get("line_end") if c.get("line_end") is not None else match_chunk.get("line_end")
-                c["char_start"] = c.get("char_start") if c.get("char_start") is not None else match_chunk.get("char_start")
-                c["char_end"] = c.get("char_end") if c.get("char_end") is not None else match_chunk.get("char_end")
+                # Coordinates come from the matched chunk, never from an unverified agent-supplied locator.
+                supplied_coords = {}
+                coord_map = (("locator", "locator"), ("section", "section"), ("page", "page"), ("paragraph", "paragraph_no"), ("line_start", "line_start"), ("line_end", "line_end"), ("char_start", "char_start"), ("char_end", "char_end"))
+                for fld, mfld in coord_map:
+                    supplied = c.get(fld)
+                    actual = match_chunk.get(mfld)
+                    if supplied not in (None, "") and actual not in (None, "") and str(supplied) != str(actual):
+                        supplied_coords[fld] = supplied
+                if supplied_coords:
+                    c["supplied_coordinates"] = supplied_coords
+                c["locator"] = match_chunk.get("locator") or c.get("locator")
+                c["section"] = match_chunk.get("section")
+                c["page"] = match_chunk.get("page")
+                c["paragraph"] = match_chunk.get("paragraph_no")
+                c["line_start"] = match_chunk.get("line_start")
+                c["line_end"] = match_chunk.get("line_end")
+                c["char_start"] = match_chunk.get("char_start")
+                c["char_end"] = match_chunk.get("char_end")
+                c["chunk_id"] = match_chunk.get("chunk_id")
                 c["quote"] = qnorm
                 c["quote_sha256"] = core.sha256_bytes(qnorm.encode("utf-8"))
                 if c.get("quote_sha256_original") and c["quote_sha256_original"] != c["quote_sha256"]:
@@ -1247,7 +1271,7 @@ def cmd_start(args):
         else:
             d["chunk_count"] = 0
     # Add machine-derived metadata/version/duplicate/permission records as separately labelled chunks.
-    derived_chunks = idx.build_derived_chunks(docs, versions, duplicates, alias_groups, index_audit)
+    derived_chunks = idx.build_derived_chunks(docs, versions, duplicates, alias_groups, index_audit, recovery)
     chunks.extend(derived_chunks)
     for d in docs:
         d["chunk_count"] = sum(1 for c in chunks if c.get("doc_id") == d["doc_id"])
@@ -1765,7 +1789,7 @@ def cmd_ingest_text(args):
     doc_for_chunk["paragraphs"] = paras
     new_content = idx.chunk_document(doc_for_chunk, paras)
     chunks.extend(new_content)
-    derived = idx.build_derived_chunks(docs_meta, analysis.get("versions") or {}, analysis.get("duplicates") or [], analysis.get("alias_groups") or [], analysis.get("index_audit") or {})
+    derived = idx.build_derived_chunks(docs_meta, analysis.get("versions") or {}, analysis.get("duplicates") or [], analysis.get("alias_groups") or [], analysis.get("index_audit") or {}, analysis.get("recovery") or {})
     chunks.extend(derived)
     for d in docs_meta:
         d["chunk_count"] = sum(1 for c in chunks if c.get("doc_id") == d.get("doc_id"))

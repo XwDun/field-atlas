@@ -176,7 +176,8 @@ def extract_contract(case_data: Dict[str, Any]) -> Dict[str, Any]:
                                 schemas[k] = sub.get(k)
             # include other field-like keys not metadata
             for k, v in raw.items():
-                if k in ("fields", "required_fields", "required", "properties", "schema_version", "description", "notes"):
+                lk = str(k).lower()
+                if k in ("fields", "required_fields", "required", "properties", "schema_version", "description", "notes") or lk in META_KEYS or lk in SCHEMA_KEYS:
                     continue
                 keys.append(str(k)); schemas[k] = v
         else:

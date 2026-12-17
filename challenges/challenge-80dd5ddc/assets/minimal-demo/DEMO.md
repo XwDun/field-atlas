@@ -5,7 +5,7 @@ All files and numbers here are invented to demonstrate the workflow of `kb_repai
 
 Contents:
 - `case.json` - a synthetic `output_contract`, material root `library`, and 8 questions covering content QA, version identity, numeric conflict, unanswerable question, aliases, duplicates, permissions and inventory.
-- `library/` - 11 tiny files including a duplicate copy, an administrative version note, a CSV metadata register, an existing defective `catalog.json`, a conflicting pair of validation notes, an empty file and a corrupt DOCX.
+- `library/` - 9 tiny text files including a duplicate copy, an administrative version note, a CSV metadata register, an existing defective `catalog.json`, a conflicting pair of validation notes, and an empty file.
 
 Run from the repository root:
 
@@ -27,4 +27,4 @@ Schematic (illustrative only, NOT a formal answer):
 - `validation_a.md` says 73.5% and `validation_b.md` says 68.0% for compound X yield -> conflicting evidence, both sides preserved.
 - Q4 has no supporting passage -> `not_found` with missing-evidence notes.
 - `empty.txt` is skipped as empty; no content is fabricated.
-- A question about restricted/unreadable content is answered from `derived_permission` filesystem metadata only, never from file content.
+- Restricted/unreadable files (exercised in development tests) can only be cited via machine-derived `derived_permission` metadata, never via file content.
