@@ -302,7 +302,8 @@ export function registerWorkbenchRoutes(
   executeFullText?: FullTextExecutor,
 ): () => void {
   const webServer = (ctx as Context & { webServer: {
-    register(route: { kind: 'prefix'; path: string; resource: (request: Request) => Promise<Response> }): () => void
+    register(route: { kind: 'prefix'; path: string; resource?: (request: Request) => Promise<Response>; handler?: (req: any, res: any) => void }): () => void
+    registerFetch?: unknown
   } }).webServer
   const jobs = new Map<string, BuildJob>()
   const fulltextJobs = new Map<string, FullTextJob>()
@@ -337,10 +338,7 @@ export function registerWorkbenchRoutes(
     }
   }
 
-  return webServer.register({
-    kind: 'prefix',
-    path: '/field-atlas',
-    resource: async (request: Request): Promise<Response> => {
+  const resource = async (request: Request): Promise<Response> => {
       const url = new URL(request.url)
       if (url.pathname === '/field-atlas/api/build') {
         if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method not allowed' }, 405)
@@ -714,7 +712,42 @@ export function registerWorkbenchRoutes(
           headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
         })
       }
-      return jsonResponse({ error: 'not found' }, 404)
-    },
-  })
+    return jsonResponse({ error: 'not found' }, 404)
+  }
+  // Science Space 0.11.12 exposes the plugin HTTP layer as Node
+  // (req, res) handlers and exposes registerFetch for exact Fetch routes.
+  // DeepSeek Harness 0.2.2 exposes register({ resource }) instead. Keep one
+  // implementation and adapt the transport at the boundary.
+  if (typeof webServer.registerFetch === 'function') {
+    return webServer.register({
+      kind: 'prefix',
+      path: '/field-atlas',
+      handler: (req: any, res: any): void => {
+        const headers = new Headers()
+        for (const [name, value] of Object.entries(req.headers ?? {})) {
+          if (value === undefined) continue
+          headers.set(name, Array.isArray(value) ? value.join(', ') : String(value))
+        }
+        const request = new Request(new URL(req.url ?? '/field-atlas/', 'http://field-atlas.local'), {
+          method: req.method ?? 'GET',
+          headers,
+        })
+        void resource(request).then(async (response) => {
+          res.statusCode = response.status
+          response.headers.forEach((value, name) => res.setHeader(name, value))
+          const bytes = req.method === 'HEAD' ? undefined : new Uint8Array(await response.arrayBuffer())
+          res.end(bytes)
+        }).catch((error) => {
+          if (res.headersSent) {
+            res.end()
+            return
+          }
+          res.statusCode = 500
+          res.setHeader('content-type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }))
+        })
+      },
+    })
+  }
+  return webServer.register({ kind: 'prefix', path: '/field-atlas', resource })
 }

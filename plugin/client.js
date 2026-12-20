@@ -24,9 +24,9 @@ window.__ModuleLoader__.load({
 
     function WorkbenchFrame({ root } = {}) {
       const src = React.useMemo(() => {
-        // A document-relative route works for http(s), reverse-proxy prefixes,
-        // and the desktop dsh-app:// forwarding scheme alike.
-        const url = new URL('field-atlas/', document.baseURI)
+        // Science Space maps webServer routes at the origin root. An absolute
+        // root path also works in DSH and survives reverse-proxy prefixes.
+        const url = new URL('/field-atlas/', document.baseURI)
         if (typeof root === 'string' && root) url.searchParams.set('root', root)
         return url.href
       }, [root])

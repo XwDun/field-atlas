@@ -1,6 +1,18 @@
-# Field Atlas — DSH 插件
+# Field Atlas — 玻尔科学空间 / DSH 插件
 
 把一个研究方向和一段时间窗变成**可核对的知识树**：arXiv 检索 → INSPIRE 引用增强 → 层次聚类 → LLM 标注 → 方向分析 → arXiv HTML 正文清洗入库 → 静态 wiki（含逐篇证据与 SVG 图）。
+
+## 1.0.0：科学空间侧栏工作台
+
+1.0.0 在 0.10.0 的七工作区基础上适配**玻尔科学空间 0.11.7**。科学空间兼容 DSH 协议中的 `sidebar.panellist + main`、`webServer` 与 `sidebarRightTabs`，因此安装的是同一个包，不需要另写一套前端：
+
+- 安装后在左侧栏出现 **Field Atlas 科研工作台**；主区域以 iframe 打开 `/field-atlas/`，图谱、标注、方向、正文、查询、核对六个工作区保持不变。
+- iframe 入口改为**根路径** `/field-atlas/`，适配科学空间的原生路由映射；这一点与 DSH 桌面端的相对路径不同，是本版本的主要兼容性修正。
+- `package.json` 增加 `displayName`、作者、关键词与科学空间可读的描述；`dsh.client.platform: "web"`、`exports["./client"]` 与 `dsh.bundle.patch` 保持 DSH 兼容。
+- 工作台仍可离线打开 `workbench.html`；侧栏入口与写操作只在科学空间/DSH 中可用。
+
+**科学空间适配检查**：`npm run smoke:scix` 检查 `dsh.client.platform: "web"`、`exports["./client"]`、根路径 iframe 与 `webServer` 路由；真实客户端安装步骤见下文。科学空间 0.11.7 的兼容边界与验证状态记录在提交包的 `README.md` 与 `scix-verification.md`。
+
 
 ## 0.10.0：七个工具收进同一个图形工作台
 
@@ -43,6 +55,7 @@
 
 | 项 | 要求 | 本机验证 |
 | --- | --- | --- |
+| 玻尔科学空间 | 0.11.7（DSH 兼容协议） | 是：见 `scix-verification.md` |
 | DSH | 0.2.2-rc.5（当前最新） | 是：bundle 安装后 `[field-atlas] plugin loaded`，Web UI 带 token 返回 200 |
 | DSH（旧版） | 0.1.1-rc.2 | 是（`--patch` 覆盖层方式加载） |
 | Node | ≥ 22.6（`node:sqlite`；开发源码可直接用 Node 24 运行） | v24.19.0 |
@@ -53,7 +66,22 @@ arXiv 官方建议请求间隔 ≥3 s，`src/http.ts` 对 `export.arxiv.org` 与
 
 ## 安装
 
-### 桌面端（正式插件入口）
+### 玻尔科学空间 0.11.7（本次比赛入口）
+
+1. 打开科学空间桌面客户端 → **智能体广场 → 插件 → 添加插件 → 安装本地插件**。
+2. 选择 `dsh-field-atlas-1.0.0.tgz`；安装完成后在插件页启用 `dsh-field-atlas`。
+3. 重启客户端。左侧栏出现 **Field Atlas 科研工作台**，点击后主区域打开六工作区。
+4. 如果客户端提示插件需要重启，按提示重启；不要用浏览器直接打开临时端口，端口只在客户端内有效。
+
+也可以在已打开的本地任务中让 Agent 安装：
+
+```text
+plugin_manager install_bundle target="<解压目录>/dsh-field-atlas-1.0.0.tgz"
+```
+
+`package.json` 已声明 `dsh.bundle.patch → ./cordis.patch.yml`，安装后自动写入 profile 的 `dsh.profile.bundles`；科学空间与 DSH 共用这个入口。
+
+### 桌面端（DSH 正式插件入口）
 
 在左侧 **插件 → 添加插件 → 安装第三方插件** 中选择本仓库 `plugin/` 的绝对路径，安装后启用。插件页的「已安装插件」会出现 `dsh-field-atlas`；左侧同时出现 **Field Atlas 科研工作台**，点击即在主区域打开工作台，不需要先创建会话。
 

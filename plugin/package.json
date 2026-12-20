@@ -1,8 +1,17 @@
 {
   "name": "dsh-field-atlas",
-  "version": "0.10.0",
-  "private": true,
-  "description": "Field Atlas: arXiv + INSPIRE knowledge-tree workbench for DeepSeek Harness",
+  "version": "1.0.0",
+  "private": false,
+  "displayName": "Field Atlas 科研工作台",
+  "description": "Field Atlas: an evidence-linked arXiv knowledge-tree workbench for Bohrium Science Space and DeepSeek Harness",
+  "author": "Xingwen Dun",
+  "keywords": [
+    "science-space",
+    "deepseek-harness",
+    "arxiv",
+    "literature-review",
+    "knowledge-tree"
+  ],
   "type": "module",
   "main": "lib/src/index.js",
   "exports": {
@@ -32,6 +41,7 @@
     "smoke:fulltext": "node scripts/fulltext-smoke.mjs",
     "smoke:workbench": "node scripts/workbench-build-smoke.mjs",
     "smoke:query": "node scripts/query-smoke.mjs",
+    "smoke:scix": "node scripts/scix-smoke.mjs",
     "atlas": "node lib/scripts/atlas-cli.js"
   },
   "devDependencies": {

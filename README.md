@@ -1,6 +1,8 @@
 # 个人科研插件：领域测绘工作台（Field Atlas）
 
-一个 DSH 插件：输入研究方向与时间窗，自动从 arXiv 取语料、用 INSPIRE 补引用关系、把论文组织成知识树，并把 arXiv HTML 正文清洗后写入本地数据库，生成可由人逐条核对的 LLM wiki。目标不是"生成一篇综述"，而是把"这个领域由哪几块组成、每块的证据是什么、哪两块之间少有往来"变成可检查的对象。
+> **玻尔科学空间版 1.0.0**：支持 0.11.7–0.11.12。安装包见 [v1.0.0 Release](https://github.com/XwDun/field-atlas/releases/tag/v1.0.0)，源码在 [`plugin/`](plugin/)，配套 Skill 在 [`skill/field-atlas/`](skill/field-atlas/)。下方工具与工作台能力说明同时适用于科学空间版；0.11.12 的插件 HTTP `handler(req,res)` 适配已包含在 1.0.0 中。
+
+一个 DSH / 玻尔科学空间插件：输入研究方向与时间窗，自动从 arXiv 取语料、用 INSPIRE 补引用关系、把论文组织成知识树，并把 arXiv HTML 正文清洗后写入本地数据库，生成可由人逐条核对的 LLM wiki。目标不是"生成一篇综述"，而是把"这个领域由哪几块组成、每块的证据是什么、哪两块之间少有往来"变成可检查的对象。
 
 ## 一、真实困难：进入新方向时缺的是结构，不是论文
 
@@ -84,7 +86,9 @@
 
 测试环境：**DSH 0.2.2-rc.5**（`dsh --version`，当前最新）、Node v24.19.0、Windows 11。插件运行时无 npm 依赖，交付包已包含编译后的 `lib/` JavaScript，用户无需构建；0.1.1-rc.2 上也以 `--patch` 覆盖层方式验证过。
 
-**桌面端正式安装**：在 **插件 → 添加插件 → 安装第三方插件** 中选择 `<仓库绝对路径>\plugin`，安装并启用后，「已安装插件」出现 `dsh-field-atlas`，左侧出现 **Field Atlas 科研工作台**。Electron 独占管理 desktop profile，因此不要用 `dsh plugin --profile desktop add`，也不要用手工文件路径 insert 代替安装。
+**玻尔科学空间 1.0.0（0.11.7–0.11.12）**：从 [v1.0.0 Release](https://github.com/XwDun/field-atlas/releases/tag/v1.0.0) 下载 `dsh-field-atlas-1.0.0.tgz`，进入 **智能体广场 → 插件 → 添加插件 → 安装本地插件**，启用 `dsh-field-atlas` 后按提示重启。左侧栏出现 **Field Atlas 科研工作台**。0.11.12 的 `webServer.register` 使用 Node `handler(req,res)`，1.0.0 已按宿主能力自动适配；安装验证记录见 [`submission/scix/scix-verification.md`](submission/scix/scix-verification.md)。
+
+**桌面端正式安装（DSH）**：在 **插件 → 添加插件 → 安装第三方插件** 中选择 `<仓库绝对路径>\plugin`，安装并启用后，「已安装插件」出现 `dsh-field-atlas`，左侧出现 **Field Atlas 科研工作台**。Electron 独占管理 desktop profile，因此不要用 `dsh plugin --profile desktop add`，也不要用手工文件路径 insert 代替安装。
 
 命令行 / Web profile 推荐装成 profile bundle（0.2.x 原生方式）：
 
